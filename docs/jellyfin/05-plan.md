@@ -915,7 +915,8 @@ live stream on the server.
     2 min 20 s resumed without the server stopping anything.
   - Catch-up: a finished recording keeps neither channel nor airing times
     (it turns into a plain `Movie` with `DateCreated`), so it is matched by
-    title and start window; played from the guide on iPhone.
+    title, start window and the airing's midpoint; played from the guide on
+    iPhone.
   - Screenshots: `~/dusk-qa/jellyfin/J-09/` (iPhone and Apple TV: guide,
     Home shelf, live player, channel list, switched channel, recording).
   - Open:
@@ -930,6 +931,14 @@ live stream on the server.
       on-demand player); not looked into.
     - Series recordings (Jellyfin files them as episodes) are matched by
       show title in tests only; the recording that ran was a film.
+    - A recording looked up right after its airing ended is still a
+      `Recording` item (kind `.unknown` in the mapper) and the hit is kept
+      for the session; playing it in that state was not tried (the recording
+      played here had already become a `Movie`).
+    - The copies-off re-tune (after an engine error on a copied stream) never
+      ran against a server.
+    - Guide reads are one unpaged Programs request; not tried on lineups
+      with thousands of channels.
     - The iOS gear menu's channel list could not be opened from XCUITest
       (synthetic taps do not open that `Menu`); switching on iOS was checked
       through the guide.

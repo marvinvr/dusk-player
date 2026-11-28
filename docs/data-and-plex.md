@@ -1038,9 +1038,11 @@ jellyfin-demo has no tuner):
 - Catch-up = the user's recordings (`/LiveTv/Recordings`, one list per
   minute for a lookup pass). A recording in progress names its airing
   (`ChannelName`, `StartDate`; `ChannelId` null); a finished one becomes a
-  plain `Movie`/`Episode` that keeps only its title and `DateCreated`. Match:
-  the show (or episode) title and a start from 15 min before the airing to
-  its end, plus the channel when the entry still names it.
+  plain `Movie`/`Episode` that keeps only its title, `DateCreated` and
+  `RunTimeTicks`. Match: the show (or episode) title, a start from 15 min
+  before the airing to its end, a recording that covers the airing's midpoint
+  (so a pre-padded recording does not also claim the airing before), plus the
+  channel when the entry still names it.
 
 ## Playback URL Handling
 Files: `Providers/Plex/PlexPlayback.swift` (requests), routed by

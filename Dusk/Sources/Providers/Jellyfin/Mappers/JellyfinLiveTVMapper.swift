@@ -114,11 +114,13 @@ enum JellyfinLiveTVMapper {
     /// Measured on 12.4: while it records, an entry is a `Recording` with
     /// `ChannelName`, `StartDate` and `EndDate` (`ChannelId` null); once done
     /// it is a plain `Movie` / `Episode` in the recordings folder that keeps
-    /// only its title and `DateCreated` (when recording began, so the start
-    /// less any padding). So: the show's title, and a start (or creation)
-    /// from `recordingLeadIn` before the airing to before its end; the
-    /// channel too when the entry still names it. A failed or cancelled
-    /// recording is none.
+    /// only its title, `DateCreated` (when recording began, so the start less
+    /// any padding) and `RunTimeTicks`. So: the show's title, a start (or
+    /// creation) from `recordingLeadIn` before the airing to before its end,
+    /// and, when the recording's end is known (`EndDate`, or creation plus
+    /// runtime), a recording that covers the airing's midpoint, so a padded
+    /// start does not also claim the airing before; the channel too when the
+    /// entry still names it. A failed or cancelled recording is none.
     static func recording(for program: LiveProgram, in recordings: [JellyfinRecordingDTO]) -> JellyfinRecordingDTO? {
         guard let begins = program.beginsAt, let ends = program.endsAt else { return nil }
         let titles = Set([program.seriesTitle, program.title.nilIfEmpty].compactMap { $0?.lowercased() })
@@ -130,6 +132,9 @@ enum JellyfinLiveTVMapper {
             guard names.contains(where: titles.contains),
                   let start = recording.startDate?.date ?? recording.item.dateCreated?.date,
                   start >= begins.addingTimeInterval(-recordingLeadIn), start < ends else { return false }
+            let midpoint = begins.addingTimeInterval(ends.timeIntervalSince(begins) / 2)
+            let end = recording.endDate?.date ?? recording.item.runTimeTicks.map { start.addingTimeInterval($0.seconds) }
+            if let end, start > midpoint || end < midpoint { return false }
             if let id = recording.channelID?.nilIfEmpty, let channelID {
                 return JellyfinID.same(id, channelID)
             }

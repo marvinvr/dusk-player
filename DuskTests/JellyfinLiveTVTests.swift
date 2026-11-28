@@ -173,6 +173,17 @@ struct JellyfinLiveTVTests {
         #expect(JellyfinLiveTVMapper.recording(for: otherShow, in: finished) == nil)
     }
 
+    @Test("a padded recording of the second of two same-title airings does not claim the first")
+    func backToBackAirings() throws {
+        // News 17:30–18:00 and 18:00–18:30; the 18:00 one was recorded with a
+        // minute of pre-padding, so it was created inside the first airing.
+        let padded = try recordings(#"{"Name":"News","Id":"rec-late","Type":"Movie","DateCreated":"2026-11-28T17:59:00.0000000Z","RunTimeTicks":18600000000}"#)
+        let first = try airing("News", start: "2026-11-28T17:30:00Z", end: "2026-11-28T18:00:00Z")
+        let second = try airing("News", start: "2026-11-28T18:00:00Z", end: "2026-11-28T18:30:00Z")
+        #expect(JellyfinLiveTVMapper.recording(for: first, in: padded) == nil)
+        #expect(JellyfinLiveTVMapper.recording(for: second, in: padded)?.item.id == "rec-late")
+    }
+
     @Test("a series recording matches by show; a padded start still counts; failed recordings do not")
     func recordingEdges() throws {
         let program = try airing("World Report", episode: "Episode 12", start: "2026-11-28T15:30:00Z", end: "2026-11-28T16:00:00Z")
