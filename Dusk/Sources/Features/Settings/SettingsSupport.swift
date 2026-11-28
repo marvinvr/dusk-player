@@ -14,7 +14,9 @@ enum SettingsSupport {
     }
 
     static let playbackDefaultsFooterText = "AI Upscaling can use more power."
-    static let audioLanguageFooterText = "Until you change them here, languages follow your Plex account."
+    static func audioLanguageFooterText(product: String) -> String {
+        "Until you change them here, languages follow your \(product) account."
+    }
     static let subtitlesFooterText = "Auto turns subtitles on when the audio isn’t in your subtitle language."
     static let subtitlesAdvancedFooterText = "Forced subtitles translate foreign dialogue and signs."
 

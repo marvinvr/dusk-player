@@ -2882,13 +2882,13 @@ final class DownloadManager {
         if let plexError = error as? MediaServiceError {
             switch plexError {
             case .notAuthenticated, .unauthorized:
-                return "Plex authentication expired. Sign in again, then retry the download."
+                return "\(media.accountProductName) authentication expired. Sign in again, then retry the download."
             case .noServerConnected:
-                return "No Plex server is connected."
+                return "No \(media.accountProductName) server is connected."
             case .invalidURL:
                 return "The server did not provide a downloadable file URL."
             case .httpError(let statusCode):
-                return "The Plex server rejected the download with HTTP \(statusCode)."
+                return "The \(media.accountProductName) server rejected the download with HTTP \(statusCode)."
             case .networkError:
                 return "The network connection was interrupted."
             default:
@@ -2906,7 +2906,7 @@ final class DownloadManager {
             case NSURLErrorNetworkConnectionLost:
                 return "The network connection was interrupted."
             case NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost:
-                return "Could not reach the Plex server."
+                return "Could not reach the \(media.accountProductName) server."
             default:
                 return error.localizedDescription
             }

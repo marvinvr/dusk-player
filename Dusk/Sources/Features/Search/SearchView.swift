@@ -33,8 +33,9 @@ struct SearchRootContent: View {
     #endif
 
     /// Same words as the empty state's title.
-    /// Seerr results join in when it's set up, but the words stay Plex's.
-    private var searchPrompt: String { "Search Plex" }
+    /// Seerr results join in when it's set up, but the words stay the
+    /// account's ("Search Plex", "Search Jellyfin").
+    private var searchPrompt: String { "Search \(media.accountProductName)" }
 
     var body: some View {
         ZStack {
@@ -189,8 +190,8 @@ private extension SearchRootContent {
                 systemImage: "film.stack",
                 title: "No Results",
                 message: searchesSeerr
-                    ? "Nothing in Plex or Seerr matches “\(trimmedQuery(vm))”."
-                    : "Nothing in Plex matches “\(trimmedQuery(vm))”."
+                    ? "Nothing in \(media.accountProductName) or Seerr matches “\(trimmedQuery(vm))”."
+                    : "Nothing in \(media.accountProductName) matches “\(trimmedQuery(vm))”."
             )
         } else if vm.results.isEmpty {
             FeatureEmptyStateView(

@@ -216,18 +216,18 @@ struct MacPlayerErrorCard: View {
         .environment(\.colorScheme, .dark)
     }
 
-    static func reason(for error: PlaybackError) -> String {
+    static func reason(for error: PlaybackError, product: String) -> String {
         switch error {
         case .unsupportedFormat:
             return "This video's format can't be played on this Mac."
         case .sourceUnavailable:
-            return "Plex couldn't find or open the file on the server."
+            return "\(product) couldn't find or open the file on the server."
         case .networkError:
             return "The connection to the server was interrupted."
         case .serverUnreachable:
-            return "The Plex server can't be reached."
+            return "The \(product) server can't be reached."
         case .unauthorized:
-            return "Your Plex sign-in has expired."
+            return "Your \(product) sign-in has expired."
         case .unknown(let message):
             return reason(forMessage: message)
         }

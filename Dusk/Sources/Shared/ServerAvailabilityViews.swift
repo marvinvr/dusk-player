@@ -11,6 +11,7 @@ import SwiftUI
 /// is perfectly usable. None of them is ever a modal blocker.
 struct ServerAvailabilityStateView: View {
     @Environment(ServerConnectionCoordinator.self) private var connections
+    @Environment(MediaService.self) private var media
 
     let availability: ServerAvailability
     @State private var showsServerPriority = false
@@ -35,7 +36,7 @@ struct ServerAvailabilityStateView: View {
                     buttonTitle: "Server Priority"
                 )
             case let .unreachable(reason):
-                unreachableState(message: reason ?? Self.unreachableMessage)
+                unreachableState(message: reason ?? unreachableMessage)
             case .ready:
                 EmptyView()
             }
@@ -51,14 +52,16 @@ struct ServerAvailabilityStateView: View {
         #endif
     }
 
-    static let unreachableMessage = "Dusk can't reach any of your Plex servers right now."
+    private var unreachableMessage: String {
+        "Dusk can't reach any of your \(media.accountProductName) servers right now."
+    }
 
     /// Why a still-pending pool is actually stuck: the first connect pass has
     /// finished, nothing is running, and it left us without a single server
     /// state to show.
     private var startupFailureMessage: String? {
         guard connections.hasCompletedFirstPass, !connections.isConnecting else { return nil }
-        return connections.lastError ?? Self.unreachableMessage
+        return connections.lastError ?? unreachableMessage
     }
 
     @ViewBuilder

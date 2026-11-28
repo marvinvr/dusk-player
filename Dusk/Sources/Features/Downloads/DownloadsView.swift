@@ -25,6 +25,7 @@ struct DownloadsView: View {
 /// is the enclosing stack's path, used to push routes from the queue sheet.
 struct DownloadsRootContent: View {
     @Environment(DownloadManager.self) private var downloadManager
+    @Environment(MediaService.self) private var media
     @Environment(OfflinePlaybackSyncManager.self) private var offlinePlaybackSyncManager
     @Binding var path: NavigationPath
     @State private var isShowingQueue = false
@@ -328,11 +329,12 @@ struct DownloadsRootContent: View {
             return "Downloads continue when you leave Dusk, unless you swipe it away."
         }
         #endif
-        let hasPendingConversion = downloadManager.queuedRecords.contains {
+        let pendingConversion = downloadManager.queuedRecords.first {
             $0.downloadQuality != .original && ($0.status == .queued || $0.status == .preparing)
         }
-        if hasPendingConversion {
-            return "Keep Dusk open while Plex prepares converted downloads. Your device stays awake while this queue is open."
+        if let pendingConversion {
+            let product = media.serverProductName(for: pendingConversion.serverID)
+            return "Keep Dusk open while \(product) prepares converted downloads. Your device stays awake while this queue is open."
         }
         return "Your device will stay awake while this queue is open and downloads are active."
     }
@@ -769,6 +771,7 @@ private struct MacDownloadedRow: View {
 
 private struct MacDownloadQueueRow: View {
     @Environment(DownloadManager.self) private var downloadManager
+    @Environment(MediaService.self) private var media
 
     let record: DownloadedMediaRecord
 
@@ -841,7 +844,7 @@ private struct MacDownloadQueueRow: View {
         case .queued:
             return record.totalBytes.map { "Queued · \(size($0))" } ?? "Queued"
         case .preparing:
-            return record.downloadQuality == .original ? "Preparing" : "Preparing on Plex"
+            return record.downloadQuality == .original ? "Preparing" : "Preparing on \(media.serverProductName(for: record.serverID))"
         case .downloading:
             var parts = ["\(Int((record.progress * 100).rounded()))%"]
             if let total = record.totalBytes, total > 0 {
@@ -1041,6 +1044,7 @@ private struct DownloadsPosterGrid<Item: Identifiable, Content: View>: View {
 
 private struct DownloadQueueRow: View {
     @Environment(DownloadManager.self) private var downloadManager
+    @Environment(MediaService.self) private var media
 
     let record: DownloadedMediaRecord
     let onOpen: (AppNavigationRoute) -> Void
@@ -1156,8 +1160,9 @@ private struct DownloadQueueRow: View {
 
     private var preparationStatusText: String {
         guard record.downloadQuality != .original else { return "Preparing" }
-        guard let progress = record.preparationProgress else { return "Preparing on Plex" }
-        return "Preparing on Plex · \(Int((progress * 100).rounded()))%"
+        let product = media.serverProductName(for: record.serverID)
+        guard let progress = record.preparationProgress else { return "Preparing on \(product)" }
+        return "Preparing on \(product) · \(Int((progress * 100).rounded()))%"
     }
 
     private var statusColor: Color {
@@ -1177,7 +1182,7 @@ private struct DownloadQueueRow: View {
             if let progress = record.preparationProgress {
                 CircularProgressView(progress: progress)
                     .frame(width: 24, height: 24)
-                    .accessibilityLabel("Preparing on Plex")
+                    .accessibilityLabel("Preparing on \(media.serverProductName(for: record.serverID))")
                     .accessibilityValue("\(Int((progress * 100).rounded())) percent")
             } else {
                 ProgressView()

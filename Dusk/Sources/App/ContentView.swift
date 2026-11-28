@@ -168,7 +168,7 @@ struct ContentView: View {
 
             if let homeBootstrapError {
                 ContentUnavailableView {
-                    Label("Couldn’t Load Plex", systemImage: "person.2.slash")
+                    Label("Couldn’t Load \(media.accountProductName)", systemImage: "person.2.slash")
                 } description: {
                     Text(homeBootstrapError)
                 } actions: {
@@ -206,7 +206,7 @@ struct ContentView: View {
                         .font(DuskFont.glyphLarge(ios: .largeTitle))
                         .foregroundStyle(Color.duskTextSecondary)
 
-                    Text("Couldn’t Load Plex")
+                    Text("Couldn’t Load \(media.accountProductName)")
                         .font(DuskFont.sectionHeader(ios: .headline))
                         .foregroundStyle(Color.duskTextPrimary)
 

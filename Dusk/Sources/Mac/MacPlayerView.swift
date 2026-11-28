@@ -538,7 +538,7 @@ private struct MacPlayerSessionView: View {
             MacPlayerErrorCard(
                 // An episode by its own title ("Pilot"), not the show's.
                 title: playback.activeItemDetails?.title ?? placeholder?.title,
-                reason: MacPlayerErrorCard.reason(for: error),
+                reason: MacPlayerErrorCard.reason(for: error, product: media.serverProductName(for: playback.activeItemDetails?.serverID)),
                 detail: MacPlayerErrorCard.detail(for: error),
                 primary: errorPrimaryAction(error),
                 onClose: dismissPlayer

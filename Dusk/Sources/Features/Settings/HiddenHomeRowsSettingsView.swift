@@ -158,7 +158,9 @@ final class HiddenHomeRowsSettingsViewModel {
     }
 
     static let loadErrorMessage = "Couldn't load your Home rows from Plex."
-    static let saveErrorMessage = "Couldn't save the change to your Plex server."
+    static func saveErrorMessage(product: String) -> String {
+        "Couldn't save the change to your \(product) server."
+    }
 
     private(set) var groups: [LibraryGroup] = []
     private(set) var isLoading = false
@@ -240,7 +242,7 @@ final class HiddenHomeRowsSettingsViewModel {
             )
         } catch {
             replace(previous, in: group)
-            saveError = Self.saveErrorMessage
+            saveError = Self.saveErrorMessage(product: media.serverProductName(for: serverID))
         }
     }
 

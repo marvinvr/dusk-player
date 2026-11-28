@@ -13,6 +13,7 @@ struct LiveTVView: View {
 }
 
 struct LiveTVRootContent: View {
+    @Environment(MediaService.self) private var media
     @Environment(PlaybackCoordinator.self) private var playback
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
@@ -62,7 +63,7 @@ struct LiveTVRootContent: View {
                 FeatureEmptyStateView(
                     systemImage: "dot.radiowaves.left.and.right",
                     title: Self.unavailableTitle,
-                    message: "Set up a tuner and program guide on this Plex server, or add an IPTV source in Settings, to watch live channels."
+                    message: "Set up a tuner and program guide on this \(media.accountProductName) server, or add an IPTV source in Settings, to watch live channels."
                 )
             } else if let error = viewModel.guideError {
                 FeatureErrorView(

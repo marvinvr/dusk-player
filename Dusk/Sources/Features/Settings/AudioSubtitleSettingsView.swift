@@ -4,6 +4,7 @@ import SwiftUI
 /// looks for and when subtitles turn on (`SubtitleSelectionPolicy`).
 struct AudioSubtitleSettingsView: View {
     @Environment(UserPreferences.self) private var preferences
+    @Environment(MediaService.self) private var media
 
     var body: some View {
         Group {
@@ -33,7 +34,7 @@ struct AudioSubtitleSettingsView: View {
                 Text("Audio")
                     .foregroundStyle(Color.duskTextSecondary)
             } footer: {
-                Text(SettingsSupport.audioLanguageFooterText)
+                Text(SettingsSupport.audioLanguageFooterText(product: media.accountProductName))
                     .foregroundStyle(Color.duskTextSecondary)
             }
             .duskSettingsRowBackground()
@@ -99,7 +100,7 @@ struct AudioSubtitleSettingsView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: TVSettingsMetrics.sectionSpacing) {
                 TVSettingsPageTitle("Audio & Subtitles")
-                TVSettingsSection(title: "Audio", footer: SettingsSupport.audioLanguageFooterText) {
+                TVSettingsSection(title: "Audio", footer: SettingsSupport.audioLanguageFooterText(product: media.accountProductName)) {
                     TVSettingsMenuRow(
                         title: "Language",
                         options: SettingsSupport.audioLanguageOptions(including: preferences.defaultAudioLanguage),

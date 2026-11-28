@@ -89,7 +89,7 @@ struct LibraryOrderSettingsView: View {
                     }
                 }
             } footer: {
-                Text("Other Plex apps use this order too.")
+                Text("Other \(media.accountProductName) apps use this order too.")
                     .foregroundStyle(Color.duskTextSecondary)
             }
             .duskSettingsRowBackground()
@@ -124,7 +124,7 @@ struct LibraryOrderSettingsView: View {
                 if !visibleLibraries.isEmpty {
                     TVSettingsSection(
                         title: "Order",
-                        footer: "Other Plex apps use this order too."
+                        footer: "Other \(media.accountProductName) apps use this order too."
                     ) {
                         ForEach(Array(visibleLibraries.enumerated()), id: \.element.id) { index, library in
                             if index > 0 {

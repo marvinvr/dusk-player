@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ActorDetailView: View {
+    @Environment(MediaService.self) private var media
     @State private var viewModel: ActorDetailViewModel
 
     private let horizontalPadding: CGFloat = DuskPosterMetrics.detailHorizontalPadding
@@ -213,7 +214,7 @@ struct ActorDetailView: View {
                 .font(DuskFont.rowTitle(ios: .headline))
                 .foregroundStyle(Color.primary)
 
-            Text("This actor doesn't have any movies or shows available in your connected Plex library.")
+            Text("This actor doesn't have any movies or shows available in your connected \(media.accountProductName) library.")
                 .font(DuskFont.caption(ios: .subheadline))
                 .foregroundStyle(Color.primary.opacity(0.76))
                 .fixedSize(horizontal: false, vertical: true)
