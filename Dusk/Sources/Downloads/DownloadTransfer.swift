@@ -60,10 +60,16 @@ enum DownloadBackgroundSessionRegistry {
 ///   idle. Live transfers are moved to the background session before Dusk can
 ///   be suspended (`DownloadManager.moveLiveTransfersToBackgroundSession`).
 ///
+/// - **Segmented** jobs (`SegmentedDownloadTransfers`) carry a converted
+///   download that arrives as an HLS segment plan (Jellyfin), in a background
+///   session of their own.
+///
 /// Task identifiers are only unique per session. Live tasks are reported with
-/// negative identifiers (`-(taskIdentifier + 1)`) so a record's
-/// `downloadTaskIdentifier` names exactly one task. Live tasks never survive
-/// the process, so relaunch reconciliation only ever sees background ones.
+/// negative identifiers (`-(taskIdentifier + 1)`) and segmented jobs from
+/// `SegmentedDownloadTransfers.identifierBase` up, so a record's
+/// `downloadTaskIdentifier` names exactly one transfer. Live tasks never
+/// survive the process, and segmented jobs are restarted by the queue, so
+/// relaunch reconciliation only ever sees background ones.
 final class DownloadTransferController: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     private struct ProgressSnapshot {
         let date: Date
@@ -97,9 +103,16 @@ final class DownloadTransferController: NSObject, URLSessionDownloadDelegate, @u
         return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }()
 
-    init(maximumConnectionsPerHost: Int, eventHandler: @escaping @Sendable (DownloadTransferEvent) -> Void) {
+    private let segments: SegmentedDownloadTransfers
+
+    init(
+        maximumConnectionsPerHost: Int,
+        segmentsDirectory: URL,
+        eventHandler: @escaping @Sendable (DownloadTransferEvent) -> Void
+    ) {
         self.maximumConnectionsPerHost = max(1, maximumConnectionsPerHost)
         self.eventHandler = eventHandler
+        segments = SegmentedDownloadTransfers(directory: segmentsDirectory, eventHandler: eventHandler)
         super.init()
         _ = session
     }
@@ -181,7 +194,36 @@ final class DownloadTransferController: NSObject, URLSessionDownloadDelegate, @u
         completionHandler(TransportSecurity.allowsRedirect(request, original: task.originalRequest) ? request : nil)
     }
 
+    /// Starts a segmented converted download and returns its job identifier.
+    func startSegments(
+        _ plan: HLSSegmentPlan,
+        globalKey: String,
+        allowsExpensiveNetworkAccess: Bool,
+        allowsConstrainedNetworkAccess: Bool
+    ) throws -> Int {
+        try segments.start(
+            plan: plan,
+            globalKey: globalKey,
+            allowsExpensiveNetworkAccess: allowsExpensiveNetworkAccess,
+            allowsConstrainedNetworkAccess: allowsConstrainedNetworkAccess
+        )
+    }
+
+    /// Drops a segmented download's saved segments (deleted or retried).
+    func discardSegments(globalKey: String) {
+        segments.discard(globalKey: globalKey)
+    }
+
+    /// Deletes saved segments of every record not in `globalKeys`.
+    func pruneSegments(keeping globalKeys: Set<String>) {
+        segments.prune(keeping: globalKeys)
+    }
+
     func pause(taskIdentifier: Int) {
+        if SegmentedDownloadTransfers.owns(taskIdentifier) {
+            segments.pause(identifier: taskIdentifier)
+            return
+        }
         findDownloadTask(taskIdentifier: taskIdentifier) { [weak self] task in
             guard let self, let task else { return }
             self.stateLock.lock()
@@ -198,6 +240,10 @@ final class DownloadTransferController: NSObject, URLSessionDownloadDelegate, @u
     }
 
     func cancel(taskIdentifier: Int) {
+        if SegmentedDownloadTransfers.owns(taskIdentifier) {
+            segments.cancel(identifier: taskIdentifier)
+            return
+        }
         findDownloadTask(taskIdentifier: taskIdentifier) { [weak self] task in
             guard let self, let task else { return }
             self.stateLock.lock()

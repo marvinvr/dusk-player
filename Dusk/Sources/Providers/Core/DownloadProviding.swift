@@ -65,6 +65,44 @@ protocol DownloadProviding: Sendable {
         jobID: String,
         via transport: any DownloadConversionTransport
     ) async throws
+
+    // MARK: Segmented conversions
+
+    /// How this provider makes a converted copy. The job steps above are
+    /// `.serverJob`'s; `.segmentedStream` uses `segmentedConversion`.
+    var conversionKind: DownloadConversionKind { get }
+    /// `.segmentedStream`: the converted copy as an HLS segment plan
+    /// (`ConvertedDownload.segments`). Asked again each time the download
+    /// starts or resumes, so the plan's requests carry the current session.
+    @MainActor func segmentedConversion(
+        itemID: String,
+        sourceMedia: MediaVersion,
+        mediaIndex: Int,
+        quality: DownloadQuality
+    ) async throws -> ConvertedDownload
+}
+
+extension DownloadProviding {
+    var conversionKind: DownloadConversionKind { .serverJob }
+
+    @MainActor func segmentedConversion(
+        itemID: String,
+        sourceMedia: MediaVersion,
+        mediaIndex: Int,
+        quality: DownloadQuality
+    ) async throws -> ConvertedDownload {
+        throw MediaServiceError.notImplemented
+    }
+}
+
+/// How a provider makes a converted download (docs/jellyfin/04-architecture.md §15.2).
+enum DownloadConversionKind: Sendable, Equatable {
+    /// A server job prepares one file, which is then transferred (Plex's
+    /// Download Queue).
+    case serverJob
+    /// The server streams the conversion as HLS fragmented MP4; the device
+    /// saves every segment and joins them into one file (Jellyfin).
+    case segmentedStream
 }
 
 // MARK: - Converted downloads
@@ -122,6 +160,25 @@ struct ConvertedDownload: Sendable {
     let request: URLRequest
     let media: MediaVersion
     let expectedBytes: Int64?
+    /// Set for a `.segmentedStream` conversion; `request` is then its init
+    /// segment and `expectedBytes` nil (the size is known once joined).
+    var segments: HLSSegmentPlan? = nil
+}
+
+/// A converted copy the server streams as HLS fragmented MP4, complete from
+/// the first playlist request: one init segment and every media segment. Each
+/// segment is its own transfer; `FragmentedMP4Joiner` joins them into one MP4
+/// that both engines play.
+struct HLSSegmentPlan: Sendable {
+    /// Equal for every plan that yields the same output (item, version,
+    /// quality, audio track, segment count). Segments saved under one plan
+    /// are kept when a later plan (a new server session) resumes the download.
+    let fingerprint: String
+    let initSegment: URLRequest
+    let segments: [URLRequest]
+    /// Sent when the download stops (finished, paused, cancelled), so the
+    /// server ends its encode instead of waiting for it to idle out.
+    let stop: URLRequest?
 }
 
 enum DownloadPreparationError: LocalizedError {

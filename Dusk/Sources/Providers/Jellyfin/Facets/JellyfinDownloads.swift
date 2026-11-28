@@ -2,7 +2,8 @@ import Foundation
 
 /// Jellyfin's downloads (docs/jellyfin/04-architecture.md §15, 02 §14):
 ///
-/// - Original only until J-08b adds the converted presets.
+/// - Every preset: Original is the file, the others are the server's HLS
+///   transcode saved segment by segment (`JellyfinConvertedDownloads.swift`).
 /// - The original is `GET /Items/{sourceID}/Download` with the token in the
 ///   `Authorization` header. The source id picks the version (an alternate
 ///   version is its own item); the server checks the user's
@@ -20,7 +21,7 @@ struct JellyfinDownloads: DownloadProviding {
         self.server = server
     }
 
-    nonisolated func qualities(for item: MediaItemID) -> [DownloadQuality] { [.original] }
+    nonisolated func qualities(for item: MediaItemID) -> [DownloadQuality] { DownloadQuality.allCases }
 
     func originalFileRequest(for part: MediaPart, directPlayURL: URL, credential: String) -> URLRequest? {
         guard let client = try? server.client() else { return nil }
@@ -49,7 +50,7 @@ struct JellyfinDownloads: DownloadProviding {
         try await JellyfinMetadataSnapshotFormat.fetch(key, client: server.client())
     }
 
-    // MARK: Converted downloads (J-08b)
+    // MARK: Server-job conversions (Plex's; Jellyfin has no download queue)
 
     func conversionHeaders(clientIdentifier: String, credential: String) -> [String: String] { [:] }
 

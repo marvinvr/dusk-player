@@ -81,7 +81,11 @@ struct DownloadActionButton: View {
                 Text(deleteConfirmationMessage)
             }
             .sheet(isPresented: $isShowingQualitySelection) {
-                DownloadQualitySelectionSheet(qualities: qualities, offersKeepNext: type == .show) { quality, keepNext in
+                DownloadQualitySelectionSheet(
+                    qualities: qualities,
+                    offersKeepNext: type == .show,
+                    conversionKind: downloadManager.downloadConversionKind(for: id)
+                ) { quality, keepNext in
                     isShowingQualitySelection = false
                     if let keepNext {
                         startSmartDownloads(count: keepNext, quality: quality)
@@ -354,6 +358,8 @@ struct DownloadQualitySelectionSheet: View {
     var qualities: [DownloadQuality] = DownloadQuality.allCases
     /// Shows get the Episodes choice (all, or keep the next N unwatched).
     var offersKeepNext = false
+    /// How the server converts: a prepared file (wait first) or a stream.
+    var conversionKind: DownloadConversionKind = .serverJob
     /// The chosen quality, and the Keep Next count when one was picked.
     let onDownload: (DownloadQuality, Int?) -> Void
 
@@ -394,7 +400,12 @@ struct DownloadQualitySelectionSheet: View {
                             Text("Quality")
                         }
                     } footer: {
-                        Text("Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open while Plex prepares it; the download then continues in the background.")
+                        switch conversionKind {
+                        case .serverJob:
+                            Text("Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open while Plex prepares it; the download then continues in the background.")
+                        case .segmentedStream:
+                            Text("Other qualities are converted while they download and leave out embedded subtitles.")
+                        }
                     }
                 }
             }

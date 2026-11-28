@@ -42,6 +42,11 @@ struct DownloadFileStore: Sendable {
         rootDirectory.appendingPathComponent("Subtitles", isDirectory: true)
     }
 
+    /// Saved segments of converted downloads in progress (`SegmentedDownloadTransfers`).
+    var segmentsDirectory: URL {
+        rootDirectory.appendingPathComponent("Segments", isDirectory: true)
+    }
+
     func prepareRootDirectory() throws {
         try FileManager.default.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: metadataDirectory, withIntermediateDirectories: true)

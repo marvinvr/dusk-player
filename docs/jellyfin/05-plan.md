@@ -881,6 +881,57 @@ engines. **If the spike fails, switch to the progressive transfer** (04
 a playable file whose size is within 15 % of bitrate × duration; interrupting
 and resuming completes.
 
+- **As built (2026-11-28).** The spike passed; no progressive fallback.
+  - Facet: `DownloadProviding.conversionKind` (`.serverJob` default,
+    Jellyfin `.segmentedStream`) and `segmentedConversion(…)`, which returns
+    a `ConvertedDownload` with an `HLSSegmentPlan` (04 §15.2). Defaults in a
+    protocol extension keep `PlexDownloads` untouched. `DownloadManager` skips
+    the queue steps for it and persists nothing new (no queue ids, no record
+    fields); each start or resume asks for a fresh plan.
+  - Jellyfin (`JellyfinConvertedDownloads.swift`): fMP4 HLS, H.264 + stereo
+    AAC, 30 s segments, `MaxStreamingBitrate` = preset + 384 kbit/s so the
+    video gets the preset's bitrate, `DeviceId` `{id}-download` so the encode
+    never shares a job with playback. Every preset is offered.
+  - Transfer: `SegmentedDownloadTransfers`, a second background session (one
+    connection, every missing segment queued in order), segments under
+    `Downloads/Segments/{hash}/` with a token-free manifest; joined by
+    `FragmentedMP4Joiner` (renumbers `mfhd`: an encoder restart counts from 1
+    and AVFoundation stops reading there).
+  - Quality sheet footer: Plex keeps its text; a streamed conversion says
+    "Other qualities are converted while they download and leave out embedded
+    subtitles."
+  - Audio is stereo AAC for every preset (5.1 is dropped even at 1080p): a
+    choice made here for size and compatibility, open for Marvin.
+  - Verified against jellyfin-demo (iPhone simulator, `~/dusk-qa/jellyfin/J-08b/`):
+    Knives Out (2 h 10, DV MKV) at 720p · 4 Mbps completed in ~41 min across
+    a background period (nsurlsessiond kept fetching, segments delivered on
+    wake) and a kill + relaunch (requeued, resumed from 17 saved segments with
+    the same job id). The joined 1.35 GB MP4 plays on AVPlayer and on VLCKit
+    (forced) at full length; AVFoundation decodes a frame at 2:08:20. Big Buck
+    Bunny 480p completed; Paddington 2 320p paused (segments kept, none added),
+    resumed from them, then Cancel removed the record, the segments and every
+    pending task.
+  - **Size acceptance not met.** The server's encoder caps the bitrate rather
+    than filling it. Sintel (888 s, 1080p source), size vs bitrate × duration:
+    12 Mbps 31 %, 8 Mbps 44 %, 4 Mbps 44 %, 2 Mbps 75 %, 1 Mbps 83 %,
+    0.7 Mbps 92 %; Knives Out 4 Mbps 34 %. All six files play to the end.
+    12 and 8 Mbps gave 412 and 395 MB, so those two entries give nearly the
+    same file. Only output sizes were measured; whether the server's encoding
+    settings could change this was not explored. A progressive transfer uses
+    the same encoder, so it would not help.
+  - Gaps, for Marvin on a device: suspension while locked for a long film
+    (the simulator does not suspend like a device); a download started while
+    Dusk is already in the background gets discretionary tasks; a server
+    whose user may not transcode fails the preparation with a message instead
+    of hiding the presets (the stored policy has no transcode flag); the
+    storage check has no size estimate for a streamed conversion (the reserve
+    still applies); embedded text subtitles are not carried into a converted
+    copy (external sidecars are); joining needs the segments and the output
+    on disk together (about twice the file); two converted downloads at once
+    (Download Season, Keep Next at a preset) were not run: they share the
+    `-download` DeviceId and the one connection; profile 5 and 7 sources were
+    not tried.
+
 ### J-09 Live TV — L, R
 
 Lineup, guide window, on-now shelf, tune and close, channel switch, live

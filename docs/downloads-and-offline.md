@@ -35,6 +35,7 @@ Application Support/Dusk/Downloads/
   Artwork/<path-hash>.jpg
   ResumeData/<global-key-hash>.resume
   Subtitles/<global-key-hash>/<stream-id>.<ext>
+  Segments/<global-key-hash>/job.json, init.mp4, NNNNN.m4s   (segmented conversion in progress)
   Profiles/<profile-id>/Movies/<Title>/<Title>.<ext>
   Profiles/<profile-id>/TV Shows/<Show>/Season NN/S<season>E<episode> - <Episode>.<ext>
   Profiles/<profile-id>/Other/<Title>/<Title>.<ext>
@@ -65,8 +66,8 @@ DownloadActionButton
 Movies, episodes, seasons, and shows present a native quality picker. Original
 is the default and keeps the direct-file path; clips also keep Original. The
 picker lists `DownloadManager.downloadQualities(for:)` (the server's
-`DownloadProviding.qualities`); with one choice (Jellyfin until J-08b) the
-movie/episode/season button downloads Original directly and the show sheet keeps
+`DownloadProviding.qualities`; Plex and Jellyfin both offer every preset); with
+one choice the movie/episode/season button downloads Original directly and the show sheet keeps
 only its Episodes section. A record is queued with Original when its server does
 not offer the asked preset (a remembered one, a Smart Downloads rule). The start
 affordances (button, Mac menu, episode rows, Keep Next) are hidden when
@@ -138,6 +139,41 @@ to the original server media metadata.
 
 Converted copies may omit embedded subtitles; choose Original to retain the
 source's embedded tracks.
+
+### Segmented Conversion (Jellyfin)
+
+A provider whose `DownloadProviding.conversionKind` is `.segmentedStream` has
+no server job (docs/jellyfin/04-architecture.md §15.2). `prepareConvertedDownload`
+skips the queue steps and asks `MediaService.segmentedConversion` for a
+`ConvertedDownload` whose `segments` is an `HLSSegmentPlan`: the init segment and
+every media segment of the server's HLS fragmented-MP4 transcode (Jellyfin:
+`PlaybackInfo` with `JellyfinDownloadProfile`, H.264 + stereo AAC, 30 s
+segments, the stream's own `DeviceId`), plus a stop request. Nothing is
+persisted for it: no queue ids, no client identifier. Every start or resume asks
+for a fresh plan, since its URLs carry the session token.
+
+`DownloadTransferController.startSegments` hands the plan to
+`SegmentedDownloadTransfers`:
+
+- A background session of its own (`com.dusk-player.app.downloads.segments`,
+  one connection, so requests never run ahead of the server's encoder). Every missing segment gets a task, created in
+  order, so bytes keep moving while Dusk is suspended; finished files wait in
+  `nsurlsessiond` until Dusk wakes.
+- Segments are saved under `Segments/<global-key-hash>/` with a manifest
+  (global key, plan fingerprint, job id, count; never a URL). The record's
+  `downloadTaskIdentifier` is the job id (from `identifierBase`, 2^40, up). A
+  pause, a relaunch (the record is requeued, as for any lost transfer) or a new
+  server session keeps them; a plan with the same fingerprint fetches only what
+  is missing and reuses the job id.
+- A failed segment is retried (4 attempts) before the record fails; its saved
+  segments stay for the retry.
+- When all are saved, `FragmentedMP4Joiner` writes one `.mp4` (byte-wise, with
+  every `mfhd` renumbered: each encoder restart counts from 1, and AVFoundation
+  stops at the first number that does not rise) and the job reports
+  `.finished`, so `completeDownload` runs unchanged. The converted part has no
+  size and `totalBytes` stays nil: the joined size is known only at the end.
+- Delete discards the segments; launch prunes those of records no longer in
+  flight. Pause, cancel and finish send the plan's stop request.
 
 ## External Subtitles
 

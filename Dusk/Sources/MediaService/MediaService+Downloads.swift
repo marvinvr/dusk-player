@@ -132,6 +132,31 @@ extension MediaService {
         try await conversionProvider(context).removeConversionJob(queueID: queueID, jobID: jobID, via: conversionTransport(context))
     }
 
+    /// How the server makes a converted copy. A server without a session is
+    /// asked nothing: `.serverJob`, whose first step then finds no connection.
+    func downloadConversionKind(serverID: String) -> DownloadConversionKind {
+        pool.connection(for: serverID)?.provider?.downloads.conversionKind ?? .serverJob
+    }
+
+    /// `.segmentedStream`: the converted copy's segment plan, on the
+    /// context's server, checked against the owning profile on both sides of
+    /// the await.
+    func segmentedConversion(
+        context: DownloadConversionContext,
+        itemID: String,
+        sourceMedia: MediaVersion,
+        mediaIndex: Int,
+        quality: DownloadQuality
+    ) async throws -> ConvertedDownload {
+        try validateConversionContext(context)
+        let prepared = try await conversionProvider(context).segmentedConversion(
+            itemID: itemID, sourceMedia: sourceMedia, mediaIndex: mediaIndex, quality: quality
+        )
+        try Task.checkCancellation()
+        try validateConversionContext(context)
+        return prepared
+    }
+
     private func conversionProvider(_ context: DownloadConversionContext) throws -> any DownloadProviding {
         guard let downloads = context.connection.provider?.downloads else { throw MediaServiceError.noServerConnected }
         return downloads

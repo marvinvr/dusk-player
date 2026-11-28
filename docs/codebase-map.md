@@ -266,6 +266,8 @@ Downloads:
 
 - `DownloadManager` owns queue state and public download actions.
 - `DownloadTransferController` owns `URLSessionDownloadDelegate`.
+- `SegmentedDownloadTransfers` (segmented converted downloads, Jellyfin) and
+  `FragmentedMP4Joiner` join an HLS fMP4 segment plan into one file.
 - `DownloadFileStore` owns local paths and persistence.
 - `OfflinePlaybackSyncManager` queues watch-state/timeline changes made offline.
 

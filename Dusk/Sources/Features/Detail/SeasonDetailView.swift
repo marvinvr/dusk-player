@@ -68,7 +68,10 @@ struct SeasonDetailView: View {
             Task { await viewModel.refresh() }
         }
         .sheet(item: $episodeToDownload) { episode in
-            DownloadQualitySelectionSheet(qualities: downloadManager.downloadQualities(for: episode.id)) { quality, _ in
+            DownloadQualitySelectionSheet(
+                qualities: downloadManager.downloadQualities(for: episode.id),
+                conversionKind: downloadManager.downloadConversionKind(for: episode.id)
+            ) { quality, _ in
                 episodeToDownload = nil
                 Task {
                     await downloadManager.queueDownload(episode: episode, quality: quality)

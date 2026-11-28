@@ -949,8 +949,8 @@ where behaviour neutrality required it:
 - Each step is sent through a `DownloadConversionTransport`, implemented by
   the facade. It checks the owning profile and the server state around every
   await.
-- `ConvertedDownload` is a struct (request, media, expected bytes). The
-  `.segments` case arrives with J-08b.
+- `ConvertedDownload` is a struct (request, media, expected bytes). J-08b
+  added an optional `segments` plan (§15.2) rather than an enum case.
 - Snapshots have no session, so `snapshot`/`decodeSnapshot` became a
   sessionless `MetadataSnapshotFormat` (`storageName`, `fetchRequest`, typed
   decodes), reached by `ProviderKind` through the factory. The facade does
@@ -982,6 +982,33 @@ ffmpeg when a later segment is requested after an idle gap. J-08b starts with
 a spike that must show a 2 h film completing across an app suspension. **If
 the spike fails, the fallback is the progressive `stream.mp4` transfer that
 restarts from zero when interrupted**; the presets still ship either way.
+
+**As built (J-08b).** The spike passed; no progressive fallback.
+
+- `DownloadProviding.conversionKind` (`.serverJob` default, Jellyfin
+  `.segmentedStream`) and `segmentedConversion(itemID:sourceMedia:mediaIndex:quality:)`
+  return a `ConvertedDownload` whose optional `segments` is an `HLSSegmentPlan`
+  (fingerprint, init request, segment requests, stop request). Default
+  implementations keep Plex's facet unchanged. The manager skips the queue
+  steps for it and persists nothing new: no queue ids, no record fields.
+- Profile (`JellyfinDownloadProfile`): fMP4 HLS, H.264 + AAC stereo,
+  `SegmentLength` 30, Width/Height caps, no copies, default audio track, no
+  subtitle, `MaxStreamingBitrate` = preset + 384 kbit/s (the server's stereo AAC
+  allowance, so the video gets the preset's bitrate as on Plex). The master URL's
+  `DeviceId` becomes `{deviceId}-download`, so the encode never shares a job
+  with playback and J-06's session confirmation never reads it.
+- Transfer: `SegmentedDownloadTransfers`, a second background session, one task
+  per missing segment created in order, segments saved under
+  `Segments/{hash(globalKey)}/` with a token-free manifest. Joined by
+  `FragmentedMP4Joiner`, which renumbers `mfhd`.
+- Measured on jellyfin-demo 12.4: an idle gap or a new `PlaybackInfo` session
+  restarts the encoder with continuous `tfdt` and a byte-identical init, but
+  fragment sequence numbers restart at 1 and AVFoundation stops at the first
+  one that does not increase; an H.264 + AAC init is readable for the Dolby
+  Vision 8.1 MKV and an SDR HEVC MKV (J-06's unreadable init asked for
+  `eac3,ac3,aac`; that the Dolby audio caused it is inferred from its `dby1`
+  brand); the media playlist is complete VOD (261 × 30 s for Knives Out).
+  Profile 5 and 7 sources were not tried.
 
 ### 15.3 Storage format and migration
 

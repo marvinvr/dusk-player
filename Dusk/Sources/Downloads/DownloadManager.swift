@@ -143,7 +143,8 @@ final class DownloadManager {
     /// applies from the next launch; the background session cannot be
     /// reconfigured while its transfers live on).
     @ObservationIgnored private lazy var transferController = DownloadTransferController(
-        maximumConnectionsPerHost: preferences.maximumActiveDownloads.rawValue
+        maximumConnectionsPerHost: preferences.maximumActiveDownloads.rawValue,
+        segmentsDirectory: fileStore.segmentsDirectory
     ) { [weak self] event in
         Task { @MainActor [weak self] in
             self?.handleTransferEvent(event)
@@ -167,6 +168,9 @@ final class DownloadManager {
         rekeyLegacyServerIdentifiers()
         reconcileCompletedFiles()
         _ = transferController
+        transferController.pruneSegments(keeping: Set(storedRecords.filter {
+            $0.status != .completed && $0.status != .cancelled
+        }.map(\.globalKey)))
         startNetworkMonitoring()
         observeServerConnectivity()
         connectedServerIDs = Set(media.pool.connections.map(\.serverID))
@@ -500,6 +504,11 @@ final class DownloadManager {
     /// The qualities the item's server can download, Original first.
     func downloadQualities(for id: MediaItemID) -> [DownloadQuality] {
         media.downloadQualities(for: id)
+    }
+
+    /// How the item's server converts a download preset.
+    func downloadConversionKind(for id: MediaItemID) -> DownloadConversionKind {
+        id.serverID.map { media.downloadConversionKind(serverID: $0) } ?? .serverJob
     }
 
     /// Whether the user may start a download from the item's server. What is
@@ -1607,6 +1616,7 @@ final class DownloadManager {
             }
             var request: URLRequest
             let transferPart: MediaPart
+            var segmentPlan: HLSSegmentPlan?
             if record.downloadQuality != .original {
                 guard let mediaIndex = details.media.firstIndex(where: { $0.id == media.id }) else {
                     throw MediaServiceError.invalidURL
@@ -1616,6 +1626,7 @@ final class DownloadManager {
                 guard let preparedPart = prepared.media.parts.first else { throw MediaServiceError.invalidURL }
                 transferPart = preparedPart
                 request = prepared.request
+                segmentPlan = prepared.segments
                 let encodedMedia = try JSONEncoder().encode(prepared.media)
                 update(globalKey: record.globalKey) {
                     $0.convertedMediaData = encodedMedia
@@ -1641,15 +1652,26 @@ final class DownloadManager {
             request.cachePolicy = .reloadIgnoringLocalCacheData
             request.allowsExpensiveNetworkAccess = !preferences.downloadsWifiOnly
             request.allowsConstrainedNetworkAccess = !preferences.downloadsWifiOnly
-            let resumeData = fileStore.resumeData(relativePath: latest.resumeDataPath)
+            let resumeData = segmentPlan == nil ? fileStore.resumeData(relativePath: latest.resumeDataPath) : nil
             transferBytesReceivedKeys.remove(record.globalKey)
-            let taskIdentifier = try transferController.start(
-                request: request,
-                resumeData: resumeData,
-                globalKey: record.globalKey,
-                live: usesLiveTransfers,
-                priority: transferPriority(for: record.globalKey)
-            )
+            let taskIdentifier: Int
+            if let segmentPlan {
+                // Saved segments are the resume point; there is no resume data.
+                taskIdentifier = try transferController.startSegments(
+                    segmentPlan,
+                    globalKey: record.globalKey,
+                    allowsExpensiveNetworkAccess: request.allowsExpensiveNetworkAccess,
+                    allowsConstrainedNetworkAccess: request.allowsConstrainedNetworkAccess
+                )
+            } else {
+                taskIdentifier = try transferController.start(
+                    request: request,
+                    resumeData: resumeData,
+                    globalKey: record.globalKey,
+                    live: usesLiveTransfers,
+                    priority: transferPriority(for: record.globalKey)
+                )
+            }
             if resumeData != nil { fileStore.deleteResumeData(relativePath: latest.resumeDataPath) }
             update(globalKey: record.globalKey) {
                 $0.status = .downloading
@@ -1691,6 +1713,10 @@ final class DownloadManager {
     ) async throws -> ConvertedDownload {
         guard let profileID = record.accountProfileID else { throw MediaServiceError.notAuthenticated }
         try checkPreparation(record)
+        if media.downloadConversionKind(serverID: record.serverID) == .segmentedStream {
+            return try await prepareSegmentedDownload(record: record, profileID: profileID,
+                                                      sourceMedia: sourceMedia, mediaIndex: mediaIndex)
+        }
         guard var latest = self.record(globalKey: record.globalKey) else { throw CancellationError() }
         if latest.queueClientIdentifier == nil {
             latest.queueClientIdentifier = UUID().uuidString
@@ -1786,6 +1812,24 @@ final class DownloadManager {
             update(globalKey: record.globalKey) { $0.status = .queued }
             throw CancellationError()
         }
+    }
+
+    /// A conversion the server streams as segments (Jellyfin): no server job
+    /// and nothing to persist first. Each start asks for a fresh plan, which
+    /// carries the current session; saved segments of the same output count.
+    private func prepareSegmentedDownload(
+        record: DownloadedMediaRecord, profileID: String, sourceMedia: MediaVersion, mediaIndex: Int
+    ) async throws -> ConvertedDownload {
+        let context = try media.captureConversionContext(
+            serverID: record.serverID, profileID: profileID, clientIdentifier: record.globalKey
+        )
+        let prepared = try await media.segmentedConversion(
+            context: context, itemID: record.itemID, sourceMedia: sourceMedia,
+            mediaIndex: mediaIndex, quality: record.downloadQuality
+        )
+        try checkPreparation(record)
+        guard prepared.segments != nil else { throw MediaServiceError.invalidURL }
+        return prepared
     }
 
     /// Bounded recovery also applies when a prepared file expires during a
@@ -2958,6 +3002,9 @@ final class DownloadManager {
             deletingDownloadIDs.insert(record.globalKey)
             if let taskIdentifier = record.downloadTaskIdentifier {
                 transferController.cancel(taskIdentifier: taskIdentifier)
+            }
+            if record.downloadQuality != .original {
+                transferController.discardSegments(globalKey: record.globalKey)
             }
         }
 
