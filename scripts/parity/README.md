@@ -9,6 +9,19 @@ simulator runtime update. `baseline/recorded.json` names them by tree hash
 (`app_trees` for `Dusk/`, `DuskTopShelf/`, `project.yml`). The tree was main
 at `55a2ef6`. Check out such a tree, record, then return.
 
+The one exception is a screen that Phase J changes on purpose, for a
+Plex-only install as well. It is re-recorded on the tree that made the change,
+and only its PNGs are replaced. Its request log and `recorded.json` keep
+describing the original tree; `recorded.json` → `rerecorded` lists each such
+screen with its tree and the reason:
+
+- 2026-11-28, J-14: `server-priority` on iPhone, iPad and Apple TV. J-13 added
+  the Add Server row (05-plan J-13, "a Plex-only install shows no new UI
+  anywhere except the one Add Server row"). G2 for the screen was unchanged.
+  On Apple TV the launch focus lands on the new row in about one run in three
+  (the baseline has it on the tab bar), so `tv/server-priority` can fail G3
+  once; re-run it before calling it a regression.
+
 | Check | Command | Baseline |
 | --- | --- | --- |
 | G1 unit tests | `scripts/parity/units.py check` (runs `scripts/test_units.py`, ~20 min) | `baseline/units.json` |
