@@ -229,10 +229,13 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             lastVideoQualityRefresh = nil
             smoothedVideoBitrate = nil
             didReportDroppedFrames = false
+            videoWatchdog.reset()
         }
     }
     /// One `dropped_frames` report per session.
     @ObservationIgnored private var didReportDroppedFrames = false
+    /// Re-seeks in place when the picture degrades while the clock runs.
+    @ObservationIgnored private var videoWatchdog = VLCVideoDegradationWatchdog()
     private(set) var currentVideoQuality: PlaybackVideoQuality?
     @ObservationIgnored private var lastVideoQualityRefresh: Date?
     @ObservationIgnored private var smoothedVideoBitrate: Double?
@@ -1710,8 +1713,9 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         if !didReportDroppedFrames, let stats = mediaPlayer.media?.statistics,
            DroppedFrameThreshold.isExceeded(dropped: Int(stats.lostPictures), displayed: Int(stats.displayedPictures)) {
             didReportDroppedFrames = true
-            ErrorReporter.report(.droppedFrames, engine: .vlcKit, count: Int(stats.lostPictures))
+            ErrorReporter.report(.droppedFrames, engine: .vlcKit, count: Int(stats.lostPictures), position: currentTime)
         }
+        checkVideoPipeline(now: now)
 
         // libvlc's rate is in bytes per microsecond and swings with every demux
         // burst, so it is averaged and only used when Plex has no better figure.
@@ -1728,6 +1732,53 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         if settled != currentVideoQuality {
             currentVideoQuality = settled
         }
+    }
+
+    /// Field reports: after minutes of clean VLCKit playback the picture turns
+    /// choppy (libvlc drops late pictures) or freezes while the audio carries
+    /// on, and seeking to the same spot plays smoothly again. This does that
+    /// seek for the viewer. See `VLCVideoDegradationWatchdog`.
+    private func checkVideoPipeline(now: Date) {
+        guard let stats = mediaPlayer.media?.statistics else { return }
+        let eligible = state == .playing
+            && vlcReportedPlaying
+            && pendingSeekTarget == nil
+            && hasAppliedStartPosition
+            && steadyPlaybackTicks >= 4
+            && abs(mediaPlayer.rate - 1) < 0.01
+            && duration > 0
+            && mediaPlayer.isSeekable
+            && mediaPlayer.hasVideoOut
+            && coordinatedItemIdentifier == nil
+            && currentSource?.isLiveStream == false
+        let sample = VLCVideoDegradationWatchdog.Sample(
+            date: now,
+            position: observedPlayerTime,
+            displayed: Int(stats.displayedPictures),
+            lost: Int(stats.lostPictures),
+            rendererDropped: rawVideoOutput == nil ? 0 : videoEnhancementRenderer?.totalDroppedFrames ?? 0
+        )
+        guard let symptom = videoWatchdog.evaluate(sample, eligible: eligible) else { return }
+
+        let reason: AnalyticsErrorReason
+        let dropped: Int?
+        switch symptom {
+        case let .lateFrames(count):
+            // Repeats get their own reason: the rate limiter folds the same
+            // signature within 10 minutes, and a repeat is the "re-seek did
+            // not cure it" signal.
+            reason = videoWatchdog.recoveries > 1 ? .lateFramesReseekRepeat : .lateFramesReseek
+            dropped = count
+        case .frozenPicture:
+            reason = .frozenPictureReseek
+            dropped = nil
+        }
+        vlcKitEngineLogger.notice(
+            "VLCKit video watchdog: \(reason.rawValue, privacy: .public) (dropped in window \(dropped ?? 0, privacy: .public), displayed \(stats.displayedPictures, privacy: .public), lost \(stats.lostPictures, privacy: .public)) at \(sample.position, format: .fixed(precision: 1), privacy: .public)s; re-seeking in place (\(self.videoWatchdog.recoveries, privacy: .public)/\(VLCVideoDegradationWatchdog.maximumRecoveries, privacy: .public))"
+        )
+        ErrorReporter.report(.droppedFrames, reason: reason, engine: .vlcKit, count: dropped, position: sample.position)
+        // Local, never coordinated: the watchdog only runs outside SharePlay.
+        seekLocally(to: sample.position)
     }
 
     fileprivate func updateTime(timeMs: Int32, lengthMs: Int32) {

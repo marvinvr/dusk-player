@@ -90,7 +90,8 @@ The one exception is the anonymous event reporting described in `analytics.md`,
 sent to our own self-hosted Rybbit instance. It is opt-out in Settings and bound
 by hard rules: a closed event and error vocabulary, no Plex-derived data beyond
 the allowlisted technical profile on error reports (codec, container, HDR
-format, resolution bucket, Plex server version, connection type classes),
+format, resolution bucket, Plex server version, connection type classes, and
+the whole-minute playback position on dropped-frame and stall reports),
 error codes but never error messages, an
 app-generated random identifier rather than anything device- or account-derived,
 and no retry queue on device. Those rules are what keep the published privacy

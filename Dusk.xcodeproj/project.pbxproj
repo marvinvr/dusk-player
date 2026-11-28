@@ -312,6 +312,7 @@
 		3ACE44D9D5BD990A9E8BFB24 /* PlexService+Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = E633961171327398791E552E /* PlexService+Playback.swift */; };
 		3AE9493A98F2D88EF5F63AE0 /* ShowDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88E0CEE228B108E654D2D3FD /* ShowDetailView.swift */; };
 		3B28E5E120554AAFE1E78E37 /* PlexService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F130EA9B63C28644580E81B6 /* PlexService.swift */; };
+		3BA00153376B0C23170EAD5D /* VLCVideoDegradationWatchdogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 617CE1DF00AB2203F1E52A0C /* VLCVideoDegradationWatchdogTests.swift */; };
 		3C2F9E854E01651F0D1A62F9 /* PlaylistDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC0889FAB39DE5F6CA77A8D /* PlaylistDetailView.swift */; };
 		3C46B306614B06DAD136329F /* AudioOffsetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BF3D45ECDF04BE0293956B1 /* AudioOffsetTests.swift */; };
 		3C51469C765A478667CC2425 /* DownloadFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC728F5DE92EFB0707BBE997 /* DownloadFileStore.swift */; };
@@ -366,6 +367,7 @@
 		475D1E7FBE211E59E91DD4AA /* SiriTitleMatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E36D9204A97644783EA96756 /* SiriTitleMatchingTests.swift */; };
 		4764280F57C5475DBC99FE84 /* TVQuickPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD735E97ABB615C1405BE55D /* TVQuickPlay.swift */; };
 		4773E4B5E36B7A58C87905A3 /* MacPlayerMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438642C3D6246C7502CD9F50 /* MacPlayerMenu.swift */; };
+		4849E5866DA1FE82F81CA749 /* VLCVideoDegradationWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B3795AC7FBDD92991E0A49 /* VLCVideoDegradationWatchdog.swift */; };
 		484F535586432045883E58C4 /* PlexService+PlayQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = C43937068D7202707688418D /* PlexService+PlayQueue.swift */; };
 		4896B597B25AA6EA4E2439FA /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF112C2CD6A3121CE87B5DF9 /* MoreView.swift */; };
 		48DFE4928C4BBBA93CEDAA95 /* OfflineFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38E757502A4D5D4FBEBF27A /* OfflineFallback.swift */; };
@@ -468,6 +470,7 @@
 		5BDE1C552C641D96D72F2779 /* PlexPlaylist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2109CE82FB41941F29EA8D0B /* PlexPlaylist.swift */; };
 		5C28DF3414774829C7C07B80 /* PlatformTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DD538A97714F684D5783454 /* PlatformTypes.swift */; };
 		5CB028C895026CAC695F3CCB /* SeerrImageURLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D70729CC40780F68582092 /* SeerrImageURLTests.swift */; };
+		5CFB9F0E580A1937D15D41B6 /* VLCVideoDegradationWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B3795AC7FBDD92991E0A49 /* VLCVideoDegradationWatchdog.swift */; };
 		5CFF7F90CDE734B8B1CC1932 /* PlaybackCoordinator+SpatialAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ABCEFDAC2C5DF0C8DB8C0AE /* PlaybackCoordinator+SpatialAudio.swift */; };
 		5D02C2ED5881BA915700E550 /* PlaybackAirPlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA99FC8FBAC9A33C54767BB /* PlaybackAirPlayController.swift */; };
 		5D5412E0665FB5E5B80E8ACB /* LibraryRecommendationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C0D6A670C2ABA47CDBE6A2 /* LibraryRecommendationEngine.swift */; };
@@ -546,6 +549,7 @@
 		6A998B132BD12C11E20F94BB /* PictureInPictureStartRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4057F43DB5C4F98A06D917 /* PictureInPictureStartRequestTests.swift */; };
 		6AE1EF5AB85019CE805BF7E7 /* HomeWatchlistShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C5A084495F657B7C17C80A /* HomeWatchlistShelf.swift */; };
 		6B05795C120BB19552235829 /* DetailSharedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 348F1B5EF3D8AD8AE52485B2 /* DetailSharedViews.swift */; };
+		6B3CB01A2A0AC5C7AE4415E2 /* VLCVideoDegradationWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B3795AC7FBDD92991E0A49 /* VLCVideoDegradationWatchdog.swift */; };
 		6B704B50AB07FF5C6183B38D /* ShowTrackPreferenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6634157E10A377EE2ACF5A0 /* ShowTrackPreferenceTests.swift */; };
 		6B7A81BEEC48B7F2B39682E2 /* MacSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 706EBFDE96615C7192F8B82E /* MacSidebar.swift */; };
 		6BC58BD82B29478E0DA0FAFC /* PlexService+Subtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F021B7FD231064CABD32B41 /* PlexService+Subtitles.swift */; };
@@ -1138,6 +1142,7 @@
 		DCE0CE91A1D0DC8C77797878 /* ServerAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A067A5BFA04A7B11FCF48EED /* ServerAvailability.swift */; };
 		DD32CD2536C5003D5418EB53 /* PlayerUpNextOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F09C85294EBFDDC944AE87 /* PlayerUpNextOverlayView.swift */; };
 		DD354CD48519507F850756EE /* DoviBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A37F161D5207983207B147A /* DoviBridge.swift */; };
+		DD64812E0C9DD9B1930A4AD3 /* VLCVideoDegradationWatchdogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 617CE1DF00AB2203F1E52A0C /* VLCVideoDegradationWatchdogTests.swift */; };
 		DE0689C715E6F49E40D725C6 /* ServerConnectionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FC23599DFC642C5B1C521C /* ServerConnectionCoordinator.swift */; };
 		DEA32114D1829829BFB23A60 /* MacUIItemMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5750D5911576A0D02EEF3E52 /* MacUIItemMenu.swift */; };
 		DEEB8AC389A6CD6621E82A8E /* ShowTrackPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37D7220987E8FEF6EE7A34F /* ShowTrackPreferences.swift */; };
@@ -1569,6 +1574,7 @@
 		5F7620F01084B7FE9DE2D413 /* SeerrRequestStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeerrRequestStateTests.swift; sourceTree = "<group>"; };
 		5FABA212CEF54442E338EF5F /* MediaFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaFormatting.swift; sourceTree = "<group>"; };
 		60FF3BD831FAEDC473CFDCBA /* PlexService+LiveTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlexService+LiveTV.swift"; sourceTree = "<group>"; };
+		617CE1DF00AB2203F1E52A0C /* VLCVideoDegradationWatchdogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VLCVideoDegradationWatchdogTests.swift; sourceTree = "<group>"; };
 		626FEE28813E63C65C481790 /* VideoDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDetailViewModel.swift; sourceTree = "<group>"; };
 		639F034A9989DA389277B92E /* HomeRecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRecommendationEngine.swift; sourceTree = "<group>"; };
 		63E4168938707C67A8369F76 /* TopShelfLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopShelfLink.swift; sourceTree = "<group>"; };
@@ -1690,6 +1696,7 @@
 		A09EA98DBA7E79D3476F1D39 /* PlayerControlsTVOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerControlsTVOverlay.swift; sourceTree = "<group>"; };
 		A0F514D5703704182646605D /* MacRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacRootView.swift; sourceTree = "<group>"; };
 		A16A787818CD97608D047095 /* PlexWatchlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexWatchlist.swift; sourceTree = "<group>"; };
+		A1B3795AC7FBDD92991E0A49 /* VLCVideoDegradationWatchdog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VLCVideoDegradationWatchdog.swift; sourceTree = "<group>"; };
 		A2659BD9217AC0B6B4E59535 /* SmartDownloadPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartDownloadPlannerTests.swift; sourceTree = "<group>"; };
 		A32B832AD12BBD3A42D6A602 /* IPTVRetunePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPTVRetunePolicyTests.swift; sourceTree = "<group>"; };
 		A3658E173CAB9A21489A636A /* Dusk-tvOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Dusk-tvOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -2334,6 +2341,7 @@
 				A71A082582DC33E7B57165B7 /* VideoEnhancementSubtitleTests.swift */,
 				F1880682B4529285B646136A /* VLCCachingPolicyTests.swift */,
 				C29735651028409F8840C6B4 /* VLCKitPausedResumeSeekTests.swift */,
+				617CE1DF00AB2203F1E52A0C /* VLCVideoDegradationWatchdogTests.swift */,
 			);
 			path = DuskTests;
 			sourceTree = "<group>";
@@ -2698,6 +2706,7 @@
 				058C7E86E87AED03DB7C58CE /* VLCKitRendererIOS.swift */,
 				D3F28906FAE7F9A4115A4616 /* VLCKitRendererMacOS.swift */,
 				A904B86FC535FC7ADFADE196 /* VLCKitRendererTVOS.swift */,
+				A1B3795AC7FBDD92991E0A49 /* VLCVideoDegradationWatchdog.swift */,
 			);
 			path = Playback;
 			sourceTree = "<group>";
@@ -3369,6 +3378,7 @@
 				8C90BB9AA36F60BF87DB025D /* VLCKitRendererIOS.swift in Sources */,
 				923A4F277EECBAC2EFC01719 /* VLCKitRendererMacOS.swift in Sources */,
 				14E190A902F59C65163E62CF /* VLCKitRendererTVOS.swift in Sources */,
+				6B3CB01A2A0AC5C7AE4415E2 /* VLCVideoDegradationWatchdog.swift in Sources */,
 				538C3423962B6693DEFAFBDE /* VideoDetailView.swift in Sources */,
 				74498FE9FB87DAA7B8BA72FF /* VideoDetailViewModel.swift in Sources */,
 				30C280A37E619C93EF431992 /* VideoEnhancement.swift in Sources */,
@@ -3745,6 +3755,7 @@
 				A75C125DE10FC430D7D30211 /* VLCKitRendererIOS.swift in Sources */,
 				9D3D4F3E6B8827F3DF6194D6 /* VLCKitRendererMacOS.swift in Sources */,
 				57000B53E50ADEAEA44AFD06 /* VLCKitRendererTVOS.swift in Sources */,
+				5CFB9F0E580A1937D15D41B6 /* VLCVideoDegradationWatchdog.swift in Sources */,
 				F2730A8DB481BF0F43DC1AC3 /* VideoDetailView.swift in Sources */,
 				F30C34478475DA728B649CBC /* VideoDetailViewModel.swift in Sources */,
 				A6A278D5558446C28C57C476 /* VideoEnhancement.swift in Sources */,
@@ -3852,6 +3863,7 @@
 				1F95E71C2F0F4102D5B853B8 /* TrueHDAudioRoutingTests.swift in Sources */,
 				06969E95560A095277713E42 /* VLCCachingPolicyTests.swift in Sources */,
 				2C6566DB54C57D0678D383CC /* VLCKitPausedResumeSeekTests.swift in Sources */,
+				3BA00153376B0C23170EAD5D /* VLCVideoDegradationWatchdogTests.swift in Sources */,
 				0F79AC75E0A125F6DE9814C2 /* VideoEnhancementSubtitleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -4219,6 +4231,7 @@
 				74642BA96EEF8324D9F8FF4B /* VLCKitRendererIOS.swift in Sources */,
 				7BD8251CE669D0EE2F537936 /* VLCKitRendererMacOS.swift in Sources */,
 				BB654257E67F98D4E9CFCF28 /* VLCKitRendererTVOS.swift in Sources */,
+				4849E5866DA1FE82F81CA749 /* VLCVideoDegradationWatchdog.swift in Sources */,
 				67AD2D50950482CB92637957 /* VideoDetailView.swift in Sources */,
 				AA7EDBE93F150608924D068E /* VideoDetailViewModel.swift in Sources */,
 				DF9F902DD7445408A006F358 /* VideoEnhancement.swift in Sources */,
@@ -4317,6 +4330,7 @@
 				E327E8FA140AE7A4D84E9637 /* TrueHDAudioRoutingTests.swift in Sources */,
 				FA20184975A808F251E2F45B /* VLCCachingPolicyTests.swift in Sources */,
 				F9334880368F9C85204F255F /* VLCKitPausedResumeSeekTests.swift in Sources */,
+				DD64812E0C9DD9B1930A4AD3 /* VLCVideoDegradationWatchdogTests.swift in Sources */,
 				9637E5A6AC511E8A1E67260F /* VideoEnhancementSubtitleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

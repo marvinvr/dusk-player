@@ -73,6 +73,15 @@ final class VideoEnhancementRenderer {
     /// Count of frames replaced before they could be drawn: the live "GPU can't
     /// keep up" signal that drives adaptive quality. Guarded by `frameLock`.
     nonisolated(unsafe) private var droppedFrameCount = 0
+    /// Same drops, never reset: read by VLCKit's video watchdog
+    /// (`VLCVideoDegradationWatchdog`), which works on its own deltas.
+    nonisolated(unsafe) private var _totalDroppedFrames = 0
+
+    nonisolated var totalDroppedFrames: Int {
+        frameLock.lock()
+        defer { frameLock.unlock() }
+        return _totalDroppedFrames
+    }
 
     /// Adaptive quality: when the GPU cannot sustain the source frame rate the
     /// coalescing path drops frames, which the viewer sees as judder. Instead of
@@ -181,6 +190,7 @@ final class VideoEnhancementRenderer {
             // The previous frame is replaced before it was drawn: a dropped
             // frame, i.e. the renderer is behind the source frame rate.
             droppedFrameCount &+= 1
+            _totalDroppedFrames &+= 1
         }
         pendingFrame = frame
         let shouldSchedule = !isDraining
