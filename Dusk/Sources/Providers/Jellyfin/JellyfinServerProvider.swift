@@ -6,9 +6,8 @@ import Foundation
 ///
 /// Images are J-03's `JellyfinImages`; the catalog is J-02's (collections
 /// J-07, photos J-10); home rows J-04's; direct play, reports, watched state,
-/// markers and scrub previews J-05's; playlists J-07's; downloads J-08a's;
-/// subtitle search and pre-rolls J-11's. Server streams (J-06) are still a
-/// placeholder; Live TV (J-09) stays nil until its package lands.
+/// markers and scrub previews J-05's; server streams J-06's; playlists J-07's;
+/// downloads J-08a's; Live TV J-09's; subtitle search and pre-rolls J-11's.
 final class JellyfinServerProvider: MediaServerProvider {
     let descriptor: ServerDescriptor
     let account: JellyfinAccountProvider
@@ -50,7 +49,7 @@ final class JellyfinServerProvider: MediaServerProvider {
     var images: any ImageProviding { JellyfinImages() }
     var playlists: any PlaylistProviding { JellyfinPlaylists(server: self) }
     var downloads: any DownloadProviding { JellyfinDownloads(server: self) }
-    var liveTV: (any LiveTVProviding)? { nil }
+    var liveTV: (any LiveTVProviding)? { JellyfinLiveTV(server: self) }
     var subtitleSearch: (any SubtitleSearchProviding)? { JellyfinSubtitleSearch(server: self) }
     var rating: (any UserRatingProviding)? { nil }
 }

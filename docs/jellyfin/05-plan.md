@@ -890,6 +890,50 @@ Plex. **Accept:** the Live TV tab, guide grid (iOS, tvOS) and Home shelf show
 the test lineup; a channel plays and switches; closing the player ends the
 live stream on the server.
 
+- **As built (2026-11-28).** Verified against a **local Jellyfin 12.4.0
+  container** with an M3U tuner and an XMLTV guide (three silent test
+  channels, one recording), not jellyfin-demo: T-0 left the demo tuner for
+  later and jellyfin-demo still has no channels. There, Dusk shows no Live
+  TV tab, as it should.
+  - `JellyfinLiveTV` (facet), `JellyfinLiveTVMapper`, `JellyfinAPI+LiveTV`
+    (the Live TV calls moved out of `JellyfinAPI.swift`), `JellyfinRecordingDTO`;
+    guide-entry fields added to J-00a's `JellyfinProgramDTO`. Flow and
+    measured server facts: `docs/data-and-plex.md` → Live TV, Jellyfin part.
+  - Hooks in other packages' files: `JellyfinServerProvider.liveTV` (one
+    line); `JellyfinPlaybackSessions.requests` (J-05) puts the channel and
+    `LiveStreamId` into live reports and reports them as `Transcode`;
+    `LiveTVProviding.release` (default no-op, so Plex sends nothing new),
+    `MediaService.releaseLiveTVTune` and the coordinator's stale-tune guard
+    in `playLiveTV` (three lines).
+  - Discovery by channel count: `/LiveTv/Info` says `IsEnabled` and lists no
+    tuners on every server, with or without a tuner.
+  - The stopped report with `LiveStreamId` ends ffmpeg and closes the live
+    stream (server log: "Closing live stream … closed successfully");
+    checked for close on both platforms and for a channel switch in the
+    tvOS player's Channel tab (the old stream closes before the new one
+    plays); closing a stream twice is a `204`. A live session paused for
+    2 min 20 s resumed without the server stopping anything.
+  - Catch-up: a finished recording keeps neither channel nor airing times
+    (it turns into a plain `Movie` with `DateCreated`), so it is matched by
+    title and start window; played from the guide on iPhone.
+  - Screenshots: `~/dusk-qa/jellyfin/J-09/` (iPhone and Apple TV: guide,
+    Home shelf, live player, channel list, switched channel, recording).
+  - Open:
+    - Nothing ran against jellyfin-demo with a tuner, nor against a real
+      HDHomeRun / IPTV backend; MPEG-2 or HEVC tuners (re-encoded to H.264,
+      since AVPlayer plays HEVC only from fMP4 HLS and live transcodes are TS)
+      are untested.
+    - `release` is covered by tests at the request level only: in the
+      simulator every tune after the first of a channel finished in
+      milliseconds (the server caches the probe), too fast to leave mid-tune.
+    - The recording player shows `0:00` as duration (the TS recording in the
+      on-demand player); not looked into.
+    - Series recordings (Jellyfin files them as episodes) are matched by
+      show title in tests only; the recording that ran was a film.
+    - The iOS gear menu's channel list could not be opened from XCUITest
+      (synthetic taps do not open that `Menu`); switching on iOS was checked
+      through the guide.
+
 ### J-10 Photos — M
 
 Albums incl. plain folders, album contents, timeline with the shared client

@@ -95,11 +95,18 @@ final class JellyfinPlaybackSessions {
     ) -> (start: JellyfinRequest<JellyfinNoContent>, follow: JellyfinRequest<JellyfinNoContent>) {
         var body = JellyfinPlaybackReportDTO(itemID: JellyfinID.normalized(event.item.itemID))
         body.mediaSourceID = event.versionID.map(JellyfinID.normalized) ?? body.itemID
+        // Live TV (J-09): the channel plays, not the guide entry, and the
+        // stopped report that names the stream closes it.
+        if let live = JellyfinLiveReportKey(rawValue: event.liveSessionPath) {
+            body.itemID = live.channelID
+            body.liveStreamID = live.liveStreamID
+        }
         body.playSessionID = event.sessionID
         body.positionTicks = JellyfinTicks(milliseconds: max(0, event.positionMs))
 
         var start = body
-        start.playMethod = playMethod(event.playMethod)
+        // A live session plays the server's HLS of the stream.
+        start.playMethod = body.liveStreamID == nil ? playMethod(event.playMethod) : .transcode
         start.canSeek = true
         start.isPaused = false
         start.audioStreamIndex = event.audioStreamID.flatMap(Int.init)

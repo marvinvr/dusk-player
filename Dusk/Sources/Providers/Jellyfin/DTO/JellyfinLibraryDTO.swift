@@ -219,8 +219,12 @@ struct JellyfinProgramDTO: Decodable, Hashable, Sendable {
     let episodeTitle: String?
     let overview: String?
     let channelID: String?
+    /// With `Fields=ChannelInfo`.
+    let channelName: String?
+    let channelNumber: String?
     let startDate: JellyfinDate?
     let endDate: JellyfinDate?
+    let runTimeTicks: JellyfinTicks?
     let isMovie: Bool?
     let isSeries: Bool?
     let isNews: Bool?
@@ -230,6 +234,7 @@ struct JellyfinProgramDTO: Decodable, Hashable, Sendable {
     let isPremiere: Bool?
     let isRepeat: Bool?
     let imageTags: [String: String]?
+    let backdropImageTags: [String]?
 
     enum CodingKeys: String, CodingKey {
         case id = "Id"
@@ -237,8 +242,11 @@ struct JellyfinProgramDTO: Decodable, Hashable, Sendable {
         case episodeTitle = "EpisodeTitle"
         case overview = "Overview"
         case channelID = "ChannelId"
+        case channelName = "ChannelName"
+        case channelNumber = "ChannelNumber"
         case startDate = "StartDate"
         case endDate = "EndDate"
+        case runTimeTicks = "RunTimeTicks"
         case isMovie = "IsMovie"
         case isSeries = "IsSeries"
         case isNews = "IsNews"
@@ -248,6 +256,7 @@ struct JellyfinProgramDTO: Decodable, Hashable, Sendable {
         case isPremiere = "IsPremiere"
         case isRepeat = "IsRepeat"
         case imageTags = "ImageTags"
+        case backdropImageTags = "BackdropImageTags"
     }
 }
 
@@ -261,6 +270,7 @@ struct JellyfinProgramsQueryDTO: Encodable, Sendable {
     var limit: Int?
     var fields: [JellyfinItemField]?
     var enableTotalRecordCount: Bool?
+    var enableUserData: Bool?
 
     init(channelIDs: [String], minEndDate: Date?, maxStartDate: Date?) {
         self.channelIDs = channelIDs
@@ -277,5 +287,6 @@ struct JellyfinProgramsQueryDTO: Encodable, Sendable {
         case limit = "Limit"
         case fields = "Fields"
         case enableTotalRecordCount = "EnableTotalRecordCount"
+        case enableUserData = "EnableUserData"
     }
 }

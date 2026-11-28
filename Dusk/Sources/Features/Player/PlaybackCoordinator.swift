@@ -492,7 +492,10 @@ final class PlaybackCoordinator {
                 channel: channel,
                 allowsDirectPlay: allowsDirectPlay
             )
-            guard currentPlaybackAttemptID == attemptID else { return }
+            guard currentPlaybackAttemptID == attemptID else {
+                media.releaseLiveTVTune(tune, provider: lineup.provider)
+                return
+            }
 
             let resolver = StreamResolver.evaluateLiveTV(
                 media: tune.media,

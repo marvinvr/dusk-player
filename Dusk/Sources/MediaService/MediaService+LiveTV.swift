@@ -170,6 +170,12 @@ extension MediaService {
             .tune(channel, source: provider, allowsDirectPlay: allowsDirectPlay)
     }
 
+    /// Gives back a tune the player never started (`LiveTVProviding.release`).
+    func releaseLiveTVTune(_ tune: LiveTuneResult, provider: LiveTVProvider) {
+        guard let liveTV = liveTV(for: provider, serverID: tune.serverID) else { return }
+        Task { await liveTV.release(tune) }
+    }
+
     private static let liveTVDiscoveryGrace: Duration = .seconds(2)
 }
 

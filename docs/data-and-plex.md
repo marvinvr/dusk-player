@@ -884,7 +884,7 @@ Files: `MediaService+LiveTV.swift` (discovery across servers, and routes),
 (the `Live*` models, memberwise only), `Providers/Plex/DTO/PlexLiveTVDTO.swift`
 (every Live TV response shape and its lenient decoding) and
 `Providers/Plex/Mappers/PlexLiveTVMapper.swift` (DTO → `Live*`, including the
-id/time fallbacks, tune media and the server id on `LiveTVProvider`).
+id/time fallbacks, tune media and the server id on `LiveTVProvider`). Jellyfin's files are listed under its own part below.
 
 - Routing: each `MediaService` Live TV method resolves the facet of the
   source's server (`liveTV(for:)`: the source's `serverID`, else
@@ -1004,6 +1004,43 @@ id/time fallbacks, tune media and the server id on `LiveTVProvider`).
 - Program-guide history is metadata, not a recording catalogue. A tuned HLS
   session can seek only inside Plex's sliding time-shift window; never imply
   that an arbitrary past guide item is playable.
+
+Jellyfin (`Providers/Jellyfin/Facets/JellyfinLiveTV.swift`,
+`Mappers/JellyfinLiveTVMapper.swift`, `JellyfinAPI+LiveTV.swift`; J-09,
+measured on a 12.4 container with an M3U tuner and an XMLTV guide, since
+jellyfin-demo has no tuner):
+- One Live TV per server. `source()` is the server when the user's policy has
+  `EnableLiveTvAccess` and `/LiveTv/Channels?limit=1` counts a channel;
+  `/LiveTv/Info` cannot tell (`IsEnabled` always true, `Tuners` empty even
+  with a tuner). 403/404 = none. `dvrID`/`gridKey` stay inert, no devices
+  (one guide section).
+- Channels `/LiveTv/Channels` (sorted by number like Plex); every guide read
+  is one `POST /LiveTv/Programs` (no `ChannelIds` = all channels,
+  `Fields=Overview,ChannelInfo`). Both bounds are inclusive, so the facet
+  filters by the window and the lineup files each entry id once. `Name` is
+  the show, `EpisodeTitle` the episode (→ `grandparentTitle` / `title`).
+  Entries of today that ended stay in the guide.
+- Tune: `POST /Items/{channelId}/PlaybackInfo` with `AutoOpenLiveStream`, no
+  direct play, one HLS MPEG-TS transcoding profile (H.264; AAC/AC-3/E-AC-3).
+  Always the answer's `TranscodingUrl`, never the tuner URL. The server
+  copies H.264 + AAC as is (confirmed via `TranscodingInfo`); the tune counts
+  that as direct play, so an engine error re-tunes with copies off. A first
+  tune of a channel takes ~3–6 s (the server probes the stream), later ones
+  are instant (cached probe). Live streams' `MediaStreams` all have `Index`
+  -1, so the tuned media lists what the HLS delivers, not tracks.
+- The play session is registered in `JellyfinServerStreams` (ping, stop
+  encoding through the playback facet). Reports carry the channel as
+  `ItemId` and the `LiveStreamId` (`JellyfinLiveReportKey` in
+  `LiveTuneResult.reportKey`); the stopped report ends ffmpeg and closes the
+  live stream on the server. A tune the player never started (viewer left or
+  switched while tuning) is given back by `LiveTVProviding.release`
+  (`/LiveStreams/Close`; Plex: no-op).
+- Catch-up = the user's recordings (`/LiveTv/Recordings`, one list per
+  minute for a lookup pass). A recording in progress names its airing
+  (`ChannelName`, `StartDate`; `ChannelId` null); a finished one becomes a
+  plain `Movie`/`Episode` that keeps only its title and `DateCreated`. Match:
+  the show (or episode) title and a start from 15 min before the airing to
+  its end, plus the channel when the entry still names it.
 
 ## Playback URL Handling
 Files: `Providers/Plex/PlexPlayback.swift` (requests), routed by

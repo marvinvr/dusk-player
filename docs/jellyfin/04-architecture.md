@@ -885,8 +885,11 @@ protocol LiveTVProviding {
   view model still decides when to fall back to `guide(days:)`: a Plex quirk
   (a grid that ignores the time range) a Jellyfin facet can answer with
   `airings` per day.
-- No `closeTune`: Dusk closes nothing for a live session today (the stream's
-  close is the playback facet's). Jellyfin's `/LiveStreams/Close` adds it.
+- A started live session ends with its stopped report (Jellyfin: the report
+  names the `LiveStreamId`, which closes the stream) and the playback facet's
+  stream close. `release(_:)` (J-09) gives back a tune the player never
+  started (left or switched while tuning): Jellyfin `/LiveStreams/Close`,
+  Plex a no-op.
 - Plex keeps its provider discovery, `gridKey`, channel matcher and tune
   session inside `Providers/Plex`. `PlexLiveChannelMatcher` is Plex-private
   (`Providers/Plex/PlexLiveChannelMatcher.swift`; features file airings through
@@ -894,9 +897,10 @@ protocol LiveTVProviding {
   (`LiveTVDevice`, `LiveTVLineup.groupedByDevice`); only fetching and mapping
   `/livetv/dvrs/{id}` is Plex's, and the lineup simply has one section when a
   provider reports no devices.
-- Still Plex-shaped, left for J-09: `LiveTVProvider`'s `dvrID`, `gridKey`,
-  `channelsKey` and `watchNowKey`, and `LiveChannel.gridKey`/`tuneIdentifier`
-  (IPTV and tests build these memberwise).
+- Still Plex-shaped: `LiveTVProvider`'s `dvrID`, `gridKey`, `channelsKey`
+  and `watchNowKey`, and `LiveChannel.gridKey`/`tuneIdentifier` (IPTV and
+  tests build these memberwise). J-09 left them and fills them with inert
+  values (`0`, `""`) for Jellyfin.
 - Jellyfin: `/LiveTv/Channels`, `POST /LiveTv/Programs`,
   `/LiveTv/Programs/Recommended?IsAiring=true`, tune = `PlaybackInfo` with
   `AutoOpenLiveStream`, close = `/LiveStreams/Close`, recordings by

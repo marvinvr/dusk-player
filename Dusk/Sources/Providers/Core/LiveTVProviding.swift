@@ -56,4 +56,13 @@ protocol LiveTVProviding: Sendable {
         source: LiveTVProvider,
         allowsDirectPlay: Bool
     ) async throws -> LiveTuneResult
+
+    /// Gives back a tune the player never started (the viewer left or picked
+    /// another channel while it was tuning). A started session ends with its
+    /// stopped report instead. Nothing to do by default.
+    @MainActor func release(_ tune: LiveTuneResult) async
+}
+
+extension LiveTVProviding {
+    @MainActor func release(_ tune: LiveTuneResult) async {}
 }

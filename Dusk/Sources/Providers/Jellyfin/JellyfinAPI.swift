@@ -401,40 +401,6 @@ enum JellyfinAPI {
         .noContent(.delete, "/Items/\(id)")
     }
 
-    // MARK: Live TV (§15)
-
-    static func liveTVInfo() -> JellyfinRequest<JellyfinLiveTVInfoDTO> {
-        .json(.get, "/LiveTv/Info")
-    }
-
-    static func guideInfo() -> JellyfinRequest<JellyfinGuideInfoDTO> {
-        .json(.get, "/LiveTv/GuideInfo")
-    }
-
-    static func channels(limit: Int? = nil, addCurrentProgram: Bool = true,
-                         enableFavoriteSorting: Bool = true) -> JellyfinRequest<Items> {
-        var query = JellyfinQuery()
-        query.add("limit", limit)
-        query.add("addCurrentProgram", addCurrentProgram)
-        query.add("enableFavoriteSorting", enableFavoriteSorting)
-        // Envelope only: channel shapes are unverified (no tuner on jellyfin-demo).
-        return .json(.get, "/LiveTv/Channels", query: query.items, isUserScoped: true)
-    }
-
-    static func programs(_ programsQuery: JellyfinProgramsQueryDTO) -> JellyfinRequest<JellyfinQueryResult<JellyfinProgramDTO>> {
-        let body = JellyfinRequestBody { context in
-            var programsQuery = programsQuery
-            if programsQuery.userID == nil { programsQuery.userID = context.userID }
-            return programsQuery
-        }
-        // Envelope only: program shapes are unverified (no tuner on jellyfin-demo).
-        return .json(.post, "/LiveTv/Programs", body: body)
-    }
-
-    static func closeLiveStream(liveStreamID: String) -> JellyfinRequest<JellyfinNoContent> {
-        .noContent(.post, "/LiveStreams/Close", query: [URLQueryItem(name: "liveStreamId", value: liveStreamID)])
-    }
-
     // MARK: URLs handed to players and downloaders (§10, §11, §14)
 
     /// Direct play: `206` with byte ranges. `DirectStreamUrl` is not populated
