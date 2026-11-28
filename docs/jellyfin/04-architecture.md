@@ -502,7 +502,7 @@ newest-first list, so there is no server grouping to replace (a Jellyfin
 `items(matching:kind:title:year:)`, `playbackHistory` and `genreChoices`; the
 trailer is an extra, or `MediaDetails.remoteTrailerURL` for a web-only one. Callers outside
 the catalog's files that still pass Plex sort strings or filter parameters go
-through `PlexCatalog.raw…` routes (listed in `docs/data-and-plex.md`).
+through `PlexCatalog.raw…` routes (listed in `docs/providers-plex.md` → Library, Search, Hubs, And Detail Endpoints).
 
 **Ratings.** `Rating { source: .critic | .audience | .community | .user, style, value, scale }`
 where `style` carries the presentation Plex's `ratingImage` implies

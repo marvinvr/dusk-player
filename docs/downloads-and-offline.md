@@ -152,6 +152,14 @@ segments, the stream's own `DeviceId`), plus a stop request. Nothing is
 persisted for it: no queue ids, no client identifier. Every start or resume asks
 for a fresh plan, since its URLs carry the session token.
 
+The preset bitrate is a ceiling on Jellyfin, not a target. Dusk sends it as
+`MaxStreamingBitrate` (preset + 384 kbit/s for the audio); a software x264
+encoder turns that into `-maxrate` on a constant-quality (CRF) encode, so a
+file comes out well under bitrate × duration when the picture needs less
+(jellyfin-demo, Sintel 1080p: 31 % at 12 Mbps, 44 % at 8 and 4 Mbps, 92 % at
+0.7 Mbps; 12 and 8 Mbps give nearly the same file). Only the server's encoder
+settings change that; it is a platform difference, not a client bug.
+
 `DownloadTransferController.startSegments` hands the plan to
 `SegmentedDownloadTransfers`:
 

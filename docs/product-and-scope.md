@@ -5,9 +5,9 @@ the focused topic docs and keep this file to intent, constraints, and non-goals.
 
 ## Product Shape
 
-Dusk is a native Swift/SwiftUI Plex client for Apple platforms. It is built for
-people who run their own Plex servers and want a focused client for browsing and
-playing their libraries without promoted content or extra service layers.
+Dusk is a native Swift/SwiftUI Plex and Jellyfin client for Apple platforms. It
+is built for people who run their own Plex or Jellyfin servers and want a
+focused client for browsing and playing their libraries without promoted content or extra service layers.
 
 This is a personal/small-audience project. Favor straightforward, maintainable
 code over enterprise abstractions, broad plugin systems, or premature provider
@@ -15,20 +15,22 @@ boundaries.
 
 ## Core Principles
 
-- Plex is the source of truth for metadata, watch state, library contents, and
-  server identity.
+- The media server (Plex or Jellyfin) is the source of truth for metadata, watch
+  state, library contents, and server identity.
 - Persistence is limited to auth tokens, user preferences, explicit
   downloads/offline state, and caches that are documented in the relevant topic
-  doc. Cross-device settings that Plex itself models (library order) are stored
-  in the Plex account, not in a Dusk-private sync store.
-- Playback starts direct when using Plex-hosted media. Manual transcoding is a
+  doc. Cross-device settings that the server itself models (library order) are
+  stored in the Plex account or the Jellyfin user, not in a Dusk-private sync
+  store.
+- Playback starts direct when using server-hosted media. Manual transcoding is a
   per-session player Quality action only; no stored quality setting may start
   video transcoding automatically. An explicitly selected AirPlay route may use
   Plex HLS to satisfy the receiver's format constraints; this is an output-route
   requirement, not a persisted playback-quality default.
 - SwiftUI UI should be shared where practical and platform-aware where needed.
-- Plex-specific service code is acceptable. Do not introduce generic provider
-  abstractions until a second backend is actually being implemented.
+- Provider-specific code lives in that provider's facets under `Providers/`;
+  code outside `Providers/` and the sign-in flow never names a provider type
+  (`data-layer.md` → Provider Layering).
 - Dependencies should stay minimal. VLCKit is vendored manually; system
   frameworks and URLSession are preferred elsewhere.
 
@@ -46,9 +48,10 @@ boundaries.
 
 Current product pillars:
 
-- Plex sign-in, server discovery, and server switching.
+- Plex and Jellyfin sign-in, server discovery, and server switching.
 - Home hubs, library browsing, genre filtering, search, and detail screens.
-- Plex Live TV discovery, program guide browsing, and time-shifted playback.
+- Plex and Jellyfin Live TV discovery and program guide browsing; Plex
+  time-shifted playback.
 - Hybrid playback through AVPlayer and VLCKit.
 - Subtitle and audio track selection.
 - Manual player Quality selection for Plex transcoding.
@@ -57,18 +60,20 @@ Current product pillars:
 - Offline downloads and delayed watch-state sync.
 - Native AirPlay from iPhone/iPad to AirPlay-enabled receivers, with Dusk
   retaining playback control, Plex timeline reporting, and continuous playback.
-- SharePlay watch-together sessions on iPhone, iPad, and Apple TV for Plex
-  library video, with per-participant local streaming and synchronized transport.
-- Plex video playlists (1.8): a Playlists destination, play/resume/shuffle with
-  play-through and Up Next, Add to Playlist everywhere, remove/reorder (iOS),
-  rename/delete; smart playlists are play/shuffle/delete only. Videos libraries,
+- SharePlay watch-together sessions on iPhone, iPad, and Apple TV for Plex and
+  Jellyfin library video, with per-participant local streaming and synchronized
+  transport.
+- Plex and Jellyfin video playlists (Plex 1.8, Jellyfin 2.0): a Playlists
+  destination, play/resume/shuffle with play-through and Up Next, Add to
+  Playlist everywhere, remove/reorder (iOS), rename/delete; smart playlists are play/shuffle/delete only. Videos libraries,
   their folders and collections play through their list the same way.
   Later: Download Playlist and offline playlists, an in-player queue view,
   tvOS reorder, photo playlists, a Home row, repeat.
 
-Future ideas such as Jellyfin, DVR scheduling, or
-broader provider abstractions are not current architecture
-requirements. Do not shape today's code around them without an explicit task.
+Jellyfin support landed in 2.0, visible to everyone (no launch flag). Future
+ideas such as DVR scheduling or broader provider abstractions are not current
+architecture requirements. Do not shape today's code around them without an
+explicit task.
 
 ## Dependency And Licensing Decisions
 
@@ -76,8 +81,8 @@ requirements. Do not shape today's code around them without an explicit task.
   linked dynamically for LGPL compliance; only its license/version are tracked.
 - XcodeGen owns the generated Xcode project; edit `project.yml`, then regenerate
   when project structure changes.
-- Image loading uses the app's Plex-aware image pipeline and URL caching rather
-  than a third-party image dependency.
+- Image loading uses the app's provider-aware image pipeline and URL caching
+  rather than a third-party image dependency.
 - Networking uses async/await and URLSession. Avoid Combine unless wrapping
   callback-driven APIs such as player engines.
 
@@ -99,8 +104,8 @@ policy accurate — treat a change that breaks one of them as a policy change, n
 a code change.
 
 Beyond that endpoint, network traffic should be limited to Plex account/server
-APIs, selected Plex servers, artwork and media URLs derived from Plex,
-explicitly initiated Apple Group Activities sessions (which share only the
+APIs, selected Plex and Jellyfin servers, artwork and media URLs derived from
+them, explicitly initiated Apple Group Activities sessions (which share only the
 selected item's server-scoped identity and display metadata with participants),
 explicitly opted-in Trakt authentication and finished-item history sync (see
 `trakt.md`), and explicitly requested external links such as project/license pages.

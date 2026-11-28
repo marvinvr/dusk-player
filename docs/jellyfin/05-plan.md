@@ -328,7 +328,7 @@ provider).
 - **Scope.** `scripts/check_provider_boundary.sh` and fixing what it finds;
   `FakeMediaServerProvider` in the test target with two example view-model
   tests; rewrite the three overturned rules (`AGENTS.md`,
-  `docs/codebase-map.md`, `docs/playback.md`) and `docs/data-and-plex.md` →
+  `docs/codebase-map.md`, `docs/playback.md`) and `docs/data-layer.md` →
   provider layering; full §3 gate.
 - **Accept.** G1 – G7 on iOS, tvOS and macOS. Tag `provider-abstraction-done`.
 - **As built (2026-11-28).** Done: routing and self-healing moved verbatim into
@@ -532,7 +532,7 @@ keys, person and chapter images. **Accept:** matrix rows "posters",
 - **As built (2026-11-28).**
   - `Providers/Jellyfin/Facets/JellyfinCatalog.swift` plus
     `JellyfinBrowseVocabulary` (sorts, filters, A–Z as pure functions). Full
-    mapping in `docs/data-and-plex.md` → Library, Search, Hubs, And Detail
+    mapping in `docs/providers-jellyfin.md` → Library, Search, Hubs, And Detail
     Endpoints.
   - New catalog members, each Plex's request moved over unchanged:
     `genreChoices` (the genre menu, which used to read raw `/filters`),
@@ -655,7 +655,7 @@ for the shared data; dismiss and hide behave the same on screen; first-paint
 gate unchanged.
 
 - **As built (2026-11-28).** `JellyfinHome` + `JellyfinHomeRowSpec`; details in
-  `docs/data-and-plex.md` (Jellyfin's Home rows).
+  `docs/providers-jellyfin.md` → Library, Search, Hubs, And Detail Endpoints (Jellyfin's Home rows).
   - Rows use Plex's identifiers, titles and types for the same row of a
     library (`movie.recentlyadded.<id>`, "Recently Added in Movies"), so
     `mergeKey` and the library tab's string checks need no change and J-13
@@ -949,7 +949,7 @@ live stream on the server.
   - `JellyfinLiveTV` (facet), `JellyfinLiveTVMapper`, `JellyfinAPI+LiveTV`
     (the Live TV calls moved out of `JellyfinAPI.swift`), `JellyfinRecordingDTO`;
     guide-entry fields added to J-00a's `JellyfinProgramDTO`. Flow and
-    measured server facts: `docs/data-and-plex.md` → Live TV, Jellyfin part.
+    measured server facts: `docs/providers-jellyfin.md` → Live TV.
   - Hooks in other packages' files: `JellyfinServerProvider.liveTV` (one
     line); `JellyfinPlaybackSessions.requests` (J-05) puts the channel and
     `LiveStreamId` into live reports and reports them as `Transcode`;
@@ -1001,7 +1001,7 @@ grouping, viewer, tvOS slideshow. **Accept:** matrix rows for the six shared
 albums.
 - **As built (2026-11-28).**
   - `JellyfinCatalog.photoPage` forwards to `JellyfinPhotos` (one line). The
-    queries and their order are in `docs/data-and-plex.md` → Photo Libraries.
+    queries and their order are in `docs/providers-jellyfin.md` → Photo Libraries.
     No shared code changed: the grid, viewer and slideshow work unchanged on
     `PhotoItem`.
   - Order against plex-demo: the root albums, the `2026` folder (Birthday,
@@ -1242,9 +1242,62 @@ UI anywhere except the one "Add Server" row.
 
 Full matrix (§6) on iPhone, iPad, Apple TV and Mac; fix list worked off or
 filed; a Jellyfin mode for the screenshot mock; `docs/` updated
-(`data-and-plex.md` split into provider docs, `playback.md`,
+(the data-layer doc split into `data-layer.md`, `providers-plex.md` and `providers-jellyfin.md`, `playback.md`,
 `downloads-and-offline.md`, `seerr-integration.md`, `analytics.md`). There is
 no launch-argument gate to remove (§1).
+
+- **As built (2026-11-28).**
+  - Gate on main `293de2cf` + J-14: G1 green (iOS 1291 cases / 1262 passed,
+    tvOS 1308 / 1278, 0 failed; this is the first test run over J-08b's last
+    fixes). G7 clean. Compile iOS, tvOS, macOS (no Mac test target). G2/G3:
+    only `server-priority` differed on iPhone, iPad and Apple TV, which is J-13's
+    Add Server row. Its PNGs were re-recorded (`scripts/parity/README.md`, the
+    exception, and `recorded.json` → `rerecorded`); request logs unchanged.
+    On Apple TV the launch focus lands on the new row in about one run in
+    three. G6: everything matches except the Home recommendation shelves' locally
+    filtered genre pages (`loadLocallyFilteredCandidates`), whose genres and
+    pages come from `dailySeed`, so the 11-27 baseline cannot match another
+    day. One `movie-detail` run hit a plex.tv timeout through the proxy and
+    passed on re-run.
+  - Jellyfin mode for the screenshot mock: `-DuskScreenshotJellyfin <url>` +
+    `scripts/jellyfin/mock_jellyfin.py` (record against jellyfin-demo, replay
+    from `scripts/jellyfin/mock-snapshot/`); `docs/screenshots.md` → Jellyfin
+    mode. Without the argument nothing changes (G2/G3).
+  - Fixed: Plex wording on Jellyfin screens (J-11's open item and the rest of
+    the same kind). Search prompt and empty state, "Couldn't Load …",
+    the unreachable message, actor empty state, Library Order footer and save
+    error, audio language footer, hidden-rows save error, Live TV empty state,
+    download errors and "Preparing on …", Mac player errors. All of these now use the account's or server's product
+    name, so Plex's text is byte-identical.
+  - Docs: `data-and-plex.md` split into `data-layer.md`,
+    `providers-plex.md`, `providers-jellyfin.md` (verbatim moves, every
+    reference updated); README, product-and-scope and AGENTS no longer call
+    Dusk Plex-only; `downloads-and-offline.md` states the converted-size fact
+    below.
+  - Matrix (§6), iPhone and Apple TV against jellyfin-demo through the
+    recording proxy (`~/dusk-qa/jellyfin/J-14/`), compared with G6's plex-demo
+    shots: Home, Movies grid, movie, show, season, episode, search match
+    except allowed rows (no rating line or Rate star, episode content rating,
+    the Videos library's tab). Earlier packages' live checks stand for the
+    rest; nothing was re-run on iPad or Mac (never launched on the Mac).
+  - J-08b sizes: Dusk sends the preset as `MaxStreamingBitrate`; Jellyfin's
+    software x264 encode uses it as `-maxrate` on a CRF encode, so files come
+    out under bitrate × duration. A platform difference, not fixable in the
+    client: proposed for the §6 allowed list (Marvin), with the 12/8 Mbps
+    entries giving nearly the same file.
+  - Open:
+    - tvOS: a screenshot route to Search or Settings lands on Movies / TV
+      Shows on Jellyfin, where Videos and Photos tabs join after their probes.
+      Selection seems to follow the tab index when tabs are inserted. A user
+      would only see it if tabs change while a later tab is selected; not
+      fixed (shared tab shell, unverified on device).
+    - Still not run live: J-13's cold-launch restore of Plex + linked
+      Jellyfin and cross-provider watched fan-out (no plex.tv sign-in outside
+      screenshot mode; the smoke proxy blocks plex.tv writes).
+    - Plex wording left where Jellyfin never reaches it (Plex Home PIN
+      screens, smart playlists, Watchlist "Not on your Plex servers",
+      `MediaServiceError` texts without a service at hand, the App Intents
+      descriptions).
 
 ## 6. Side-by-side matrix
 

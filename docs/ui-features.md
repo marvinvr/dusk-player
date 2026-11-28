@@ -1,7 +1,8 @@
 # Dusk UI Feature Layer
 
 Operational notes for agents changing SwiftUI screens, feature view models, and shared UI
-in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-plex.md`.
+in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md` and the provider docs
+(`docs/providers-plex.md`, `docs/providers-jellyfin.md`).
 
 ## App And Navigation Shell
 
@@ -707,7 +708,7 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
   `onRemoveFromContinueWatching` adds the "Remove from Continue Watching" action
   (`HomeProviding.dismissFromContinueWatching`: Plex `PUT /actions/removeFromContinueWatching`;
   Jellyfin clears the resume point and keeps a dismissed Next Up episode out until the
-  show moves on, `docs/data-and-plex.md`); the hero supplies it because its
+  show moves on, `docs/providers-jellyfin.md` → Library, Search, Hubs, And Detail Endpoints); the hero supplies it because its
   items are always the Continue Watching hub. `HomeViewModel.removeFromContinueWatching`
   drops the item optimistically, then reloads to reconcile. A resumable movie,
   episode or video (`canPlayFromStartFromContextMenu`, a rewatch too) leads with
@@ -790,7 +791,7 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
 - The order is read and written through `MediaService`; the view model never talks to
   plex.tv itself. Entries for disabled servers, cloud providers, and servers whose
   sections failed to load are carried through untouched — never write an order for a
-  server Dusk could not read. Storage format and traps: `docs/data-and-plex.md`.
+  server Dusk could not read. Storage format and traps: `docs/providers-plex.md` → Library, Search, Hubs, And Detail Endpoints (account library order).
 
 ### Hidden Rows (Home)
 

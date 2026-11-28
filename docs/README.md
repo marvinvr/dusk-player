@@ -30,13 +30,20 @@ that owns the behavior you are changing.
 - `codebase-map.md`: source layout, ownership boundaries, and where new code goes.
 - `product-and-scope.md`: product intent, platform targets, non-goals, and
   long-lived project constraints.
-- `data-and-plex.md`: `MediaService`, Plex models, requests, images, and API shape.
-- `seerr-integration.md`: optional Plex-token Seerr connection, merged search,
-  request-only detail flows, and missing-season enrichment.
+- `data-layer.md`: `MediaService`, provider layering, the server pool, identity,
+  merging, and model conventions.
+- `providers-plex.md`: Plex requests, endpoints, Live TV, playback URLs,
+  Watchlist, playlists, photos, and images.
+- `providers-jellyfin.md`: Jellyfin accounts, catalog, Home rows, library order,
+  Live TV, Watchlist, playlists, photos, and images.
+- `seerr-integration.md`: optional Seerr connection (Plex token, or Jellyfin
+  user + Keychain password), merged search, request-only detail flows, and
+  missing-season enrichment.
 - `iptv.md`: IPTV sources (M3U + XMLTV) in the Live TV guide, AVPlayer-only
   playback, the FairPlay key flow, and simulator verification.
-- `trakt.md`: optional Trakt watch tracking — device-code sign-in per Plex
-  profile, iOS PKCE, secret-free tokens, history queue and guid matching.
+- `trakt.md`: optional Trakt watch tracking — device-code sign-in per profile
+  (Plex Home or Jellyfin user), iOS PKCE, secret-free tokens, history queue and
+  guid matching.
 - `playback.md`: playback coordinator, resolver, engines, player UI, timeline,
   scrobble, and up next.
 - `audio-silence-postmortem.md`: the 2026-07 VLCKit silent-audio saga — the

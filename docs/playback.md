@@ -194,7 +194,7 @@ so the whole live HUD is derived from one instant.
   filtered to currently connected servers and sorted by strict server priority.
   Plex's remote-streaming rule is not judged up front: a server that refuses the
   stream as remote gets one LAN re-race and retry, and only then the Plex Pass /
-  Remote Watch Pass explanation (see `data-and-plex.md` → Remote streaming).
+  Remote Watch Pass explanation (see `data-layer.md` → Multi-Server Model, Remote streaming).
 - Strong movie alternates include other libraries on the same server. Automatic
   startup discovers same-server copies with `MediaService.movieCopies`, applies
   `StreamResolver.selectMediaVersion` to their combined Media versions, and starts

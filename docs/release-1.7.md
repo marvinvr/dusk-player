@@ -189,7 +189,7 @@ Notes on the texts:
 - Icon generators: `scripts/generate_directors_cut_icons.py` (name left over
   from the dropped tier) and `scripts/generate_tv_icon_background.py`.
 - Docs: new `siri.md`. Large updates to `playback.md`, `ui-features.md`,
-  `data-and-plex.md`, `supporter.md` and `codebase-map.md`.
+  the data-layer doc (now `data-layer.md` + `providers-plex.md`), `supporter.md` and `codebase-map.md`.
 - Version bump to 1.7.0. `c444cde`
 
 ### Already shipped in 1.6.x (not new in 1.7)

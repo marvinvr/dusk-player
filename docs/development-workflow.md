@@ -67,7 +67,7 @@ Prefer existing files and same-type extension patterns for small additions. Add 
 
 ## Architectural Guardrails
 
-- Plex and Jellyfin are the backends, behind the provider protocols in `Providers/Core/` (`docs/data-and-plex.md` → Provider Layering). Code outside `Providers/` and the sign-in flow never names a provider type (G7).
+- Plex and Jellyfin are the backends, behind the provider protocols in `Providers/Core/` (`docs/data-layer.md` → Provider Layering). Code outside `Providers/` and the sign-in flow never names a provider type (G7).
 - Views do not call the network directly. SwiftUI views talk to `@Observable` view models; view models call `MediaService`.
 - Use async/await. Avoid Combine except when wrapping callback APIs.
 - Keep AVPlayer/VLCKit specifics in `Playback/` behind `PlaybackEngine`.
