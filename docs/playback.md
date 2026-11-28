@@ -1661,6 +1661,43 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   re-seeking to the observed clock threw the chosen target away and playback
   jumped back to where it was paused (`VLCKitPausedResumeSeekTests`).
 
+### VLCKit video watchdog (late frames / frozen picture)
+- Field reports (Apple TV 4K, 1080p H.264 SDR MKV with DTS, VLCKit direct
+  play): after ~8–30 minutes of clean playback the picture turns choppy or
+  freezes while the audio carries on, and seeking back to the same spot plays
+  smoothly again. Rybbit showed `dropped_frames` and `playback_stall_recovery`
+  on exactly that profile. A synthetic repro (1080p23.976 25 Mbps H.264 with
+  B-frames, DTS 5.1, three SRT tracks, MKV; mock PMS; iPad simulator; 16 min
+  each on the native drawable with a subtitle and on the raw Metal path) stayed
+  flat: no growth in lost pictures, renderer time or memory. Its only drop
+  bursts lined up with host build load and cleared without a seek. The
+  simulator decodes in software (I420 + swscale) on a stereo route, so the
+  degrading state was not found; it needs the device (VideoToolbox, HDMI audio
+  clock, display mode, thermals).
+- `VLCVideoDegradationWatchdog` therefore does what the manual seek does. Every
+  ~2 s (`refreshVideoQualityIfDue`) the engine feeds it libvlc's
+  `displayedPictures` / `lostPictures` and, on the raw path, the enhancement
+  renderer's never-reset `totalDroppedFrames`. Over a 10 s window it fires on
+  **late frames** (≥ 48 dropped and ≥ 25 % of what should have shown) or a
+  **frozen picture** (no picture displayed while the clock moved ≥ 6 s, once per
+  item: still-image or sparse VFR tracks look the same). Late frames also need
+  the clock to have advanced ≥ 80 % of the window's wall time, so a starving
+  network stream is left to refill instead of losing its buffer. The
+  engine then `seekLocally`s to the observed time (never a coordinated seek)
+  and reports `dropped_frames` with reason `late_frames_reseek` (later firings
+  on the same item `late_frames_reseek_repeat`) / `frozen_picture_reseek` and
+  the position.
+- It only judges eligible time: playing at rate 1, libvlc playing, start
+  position applied, no seek in flight, ≥ 4 advancing ticks, a seekable input
+  with a duration and a video output, not a live stream, outside SharePlay. Any ineligible sample
+  restarts the window and a 15 s settle, so start-up, seeks and resumes never
+  count. 120 s cooldown, at most 3 re-seeks per item (reset with the session
+  diagnostics), so content that is simply too heavy for the device cannot loop.
+- Each re-seek costs a caching-sized audio gap (300/600/1500 ms). Raise the
+  thresholds before lowering them. `late_frames_reseek_repeat` in Rybbit means
+  the in-place seek did not hold; a tvOS scrub also pauses/resumes (audio unit
+  restart), so that is the next thing to try.
+
 ### Audio revive machinery (dormant) and session ownership
 
 > Full history, root-cause analysis, false leads, and diagnostic tooling for

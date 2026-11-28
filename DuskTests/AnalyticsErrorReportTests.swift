@@ -57,6 +57,29 @@ struct AnalyticsErrorSanitizingTests {
         #expect(AnalyticsErrorSanitizer.bucket(-3) == 0)
     }
 
+    @Test func positionIsWholeMinutes() {
+        #expect(AnalyticsErrorSanitizer.positionMinutes(0) == 0)
+        #expect(AnalyticsErrorSanitizer.positionMinutes(59.9) == 0)
+        #expect(AnalyticsErrorSanitizer.positionMinutes(545) == 9)
+        #expect(AnalyticsErrorSanitizer.positionMinutes(100_000) == 600)
+        #expect(AnalyticsErrorSanitizer.positionMinutes(-1) == nil)
+        #expect(AnalyticsErrorSanitizer.positionMinutes(.nan) == nil)
+        #expect(AnalyticsErrorSanitizer.positionMinutes(nil) == nil)
+
+        var report = AnalyticsErrorReport(.droppedFrames, reason: .lateFramesReseek, count: 130)
+        report.positionMinutes = 9
+        guard case let .int(minutes)? = report.properties["position_min"],
+              case let .string(reason)? = report.properties["reason"] else {
+            Issue.record("position_min / reason missing")
+            return
+        }
+        #expect(minutes == 9)
+        #expect(reason == "late_frames_reseek")
+        var other = report
+        other.positionMinutes = 21
+        #expect(report.signature == other.signature)
+    }
+
     @Test func hdrFormatComesFromSignallingOnly() throws {
         func stream(_ json: String) throws -> MediaStream {
             try JSONDecoder().decode(MediaStream.self, from: Data(json.utf8))
@@ -145,7 +168,7 @@ struct AnalyticsErrorSanitizingTests {
             "message", "reason", "kind", "domain", "code", "underlying_domain", "underlying_code",
             "count", "engine", "delivery", "network", "container", "video_codec", "audio_codec",
             "hdr", "resolution", "app_version", "platform", "os_version", "device_model",
-            "http_status", "outcome", "server_version", "tried", "failed",
+            "http_status", "outcome", "server_version", "tried", "failed", "position_min",
         ]
         #expect(Set(object.keys).isSubset(of: allowed))
         #expect(object["domain"] as? String == "NSURLErrorDomain")

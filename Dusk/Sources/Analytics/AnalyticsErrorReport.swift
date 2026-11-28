@@ -24,7 +24,10 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// it) or `dv7_conversion` (Dolby Vision 7 → 8.1 failed mid-stream).
     case decoderFailed = "decoder_failed"
     /// The engine dropped frames above the threshold
-    /// (`DroppedFrameThreshold`). `count`: dropped frames, bucketed.
+    /// (`DroppedFrameThreshold`). `count`: dropped frames, bucketed. With a
+    /// `reason`, VLCKit's video watchdog re-seeked in place
+    /// (`VLCVideoDegradationWatchdog`); `count` is then the frames dropped in
+    /// its window.
     case droppedFrames = "dropped_frames"
     /// The automatic delivery ladder moved a failed session to another rung.
     /// `reason` names the rung.
@@ -75,6 +78,11 @@ enum AnalyticsErrorReason: String, Sendable {
     // decoder_failed
     case trueHD = "truehd"
     case dolbyVision7Conversion = "dv7_conversion"
+    // dropped_frames (VLCKit video watchdog re-seeked in place)
+    case lateFramesReseek = "late_frames_reseek"
+    /// The same item needed the watchdog again: the last re-seek did not hold.
+    case lateFramesReseekRepeat = "late_frames_reseek_repeat"
+    case frozenPictureReseek = "frozen_picture_reseek"
     // engine_fallback
     case av1ServerStream = "av1_server_stream"
     case dolbyVision7ConversionRetry = "dv7_conversion_retry"
@@ -239,6 +247,10 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     var count: Int?
     /// `playback_stream_error` only.
     var outcome: AnalyticsStreamOutcome?
+    /// Playback position when it happened, in whole minutes
+    /// (`AnalyticsErrorSanitizer.positionMinutes`). `dropped_frames` and
+    /// `playback_stall_recovery`, to see whether they cluster in time.
+    var positionMinutes: Int?
     /// `major.minor.patch` of the media server involved, when known.
     var serverVersion: String?
     /// The playing server's provider for playback reports, else the
@@ -341,6 +353,7 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         if let httpStatus { result["http_status"] = .int(httpStatus) }
         if let count { result["count"] = .int(AnalyticsErrorSanitizer.bucket(count)) }
         put("outcome", outcome?.rawValue)
+        if let positionMinutes { result["position_min"] = .int(positionMinutes) }
         put("server_version", serverVersion)
         put("provider", provider?.rawValue)
         put("tried", triedConnections)
@@ -555,6 +568,12 @@ enum AnalyticsErrorSanitizer {
     }
 
     /// Counts are bucketed so they describe magnitude, not a fingerprint.
+    /// Whole minutes into the item, capped at 600 (10 h).
+    static func positionMinutes(_ seconds: TimeInterval?) -> Int? {
+        guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
+        return min(Int(seconds / 60), 600)
+    }
+
     static func bucket(_ count: Int) -> Int {
         switch count {
         case ..<0: 0
@@ -690,10 +709,12 @@ enum ErrorReporter {
         reason: AnalyticsErrorReason? = nil,
         error: (any Error)? = nil,
         engine: PlaybackEngineType? = nil,
-        count: Int? = nil
+        count: Int? = nil,
+        position: TimeInterval? = nil
     ) {
         var report = AnalyticsErrorReport(category, reason: reason, error: error, count: count)
         report.media.engine = engine.map(AnalyticsErrorSanitizer.engine)
+        report.positionMinutes = AnalyticsErrorSanitizer.positionMinutes(position)
         self.report(report)
     }
 }
