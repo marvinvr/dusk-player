@@ -11,6 +11,7 @@ import Foundation
 enum AnalyticsEventName: String, CaseIterable, Sendable {
     /// Dusk was opened or brought to the foreground. Sent at most once per
     /// device per calendar day, so the daily count is an active-device count.
+    /// Props: `provider` (`plex`/`jellyfin`/`both`) while signed in.
     case appOpened = "app_opened"
 
     /// The prompt schedule passed its gate and asked for the sheet to be
@@ -109,6 +110,17 @@ struct AnalyticsEvent: Sendable {
         self.name = name
         self.properties = properties
     }
+}
+
+/// Which media servers the install uses, reported as the `provider` property
+/// on `app_opened` and on error reports (docs/jellyfin/04-architecture.md §18).
+/// The only server-derived value besides the error profile, and a closed one:
+/// never a server name, id or address.
+enum AnalyticsProvider: String, Sendable {
+    case plex
+    case jellyfin
+    /// Accounts of both kinds are signed in (app-wide value only).
+    case both
 }
 
 /// Where a supporter interaction happened, reported as the `source` property.

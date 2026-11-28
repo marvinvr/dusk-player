@@ -234,16 +234,20 @@ struct MainTabView: View {
             }
             homePath = NavigationPath([link.route])
         case .play:
-            let details = try? await media.getMediaDetails(
-                itemID: link.id.itemID,
-                serverID: link.id.serverID
-            )
-            await playback.play(
-                id: link.id,
-                resumeOffsetMilliseconds: details?.resumeOffsetMs,
-                resumeOffsetDurationMilliseconds: details?.duration,
-                placeholder: details.map(PlaybackPlaceholder.init(details:))
-            )
+            // Its own task: clearing `pending` above changes this `.task`'s
+            // id, which cancels it, and a cancelled start never plays.
+            Task {
+                let details = try? await media.getMediaDetails(
+                    itemID: link.id.itemID,
+                    serverID: link.id.serverID
+                )
+                await playback.play(
+                    id: link.id,
+                    resumeOffsetMilliseconds: details?.resumeOffsetMs,
+                    resumeOffsetDurationMilliseconds: details?.duration,
+                    placeholder: details.map(PlaybackPlaceholder.init(details:))
+                )
+            }
         }
     }
     #endif

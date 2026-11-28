@@ -59,11 +59,3 @@ struct JellyfinProfiles: ProfileProviding {
         return try? client.makeURL(path: "/UserImage", query: [URLQueryItem(name: "userId", value: userID)])
     }
 }
-
-// MARK: - Account facets later packages fill in
-
-/// No Seerr sign-in yet (J-12: Jellyfin user and password, kept in the Keychain).
-struct JellyfinSeerrAuth: SeerrAuthProviding {
-    func accepts(_ settings: SeerrPublicSettings) -> Bool { false }
-    func login() -> SeerrLogin? { nil }
-}

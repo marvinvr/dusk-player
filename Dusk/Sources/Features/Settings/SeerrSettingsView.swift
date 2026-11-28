@@ -29,6 +29,17 @@ struct SeerrSettingsView: View {
         } message: {
             Text(viewModel.confirmationMessage)
         }
+        .alert("Connect to Seerr?", isPresented: $viewModel.showsPasswordPrompt) {
+            SecureField("Password", text: $viewModel.password)
+            Button("Connect") {
+                Task { await viewModel.connect(using: seerrService) }
+            }
+            Button("Cancel", role: .cancel) {
+                viewModel.password = ""
+            }
+        } message: {
+            Text(viewModel.passwordPromptMessage(for: seerrService.passwordPrompt))
+        }
     }
 
     #if !os(tvOS)
@@ -81,7 +92,7 @@ struct SeerrSettingsView: View {
                         Task { await viewModel.prepareConnection(using: seerrService) }
                     } label: {
                         HStack {
-                            Text("Connect with Plex")
+                            Text("Connect with \(seerrService.accountName)")
                             Spacer()
                             if viewModel.isWorking {
                                 ProgressView()
@@ -139,7 +150,9 @@ struct SeerrSettingsView: View {
 
                 TVSettingsSection(
                     title: "Account",
-                    footer: "Each Plex Home user and server has its own connection."
+                    footer: seerrService.passwordPrompt == nil
+                        ? "Each Plex Home user and server has its own connection."
+                        : "Each \(seerrService.accountName) user and server has its own connection."
                 ) {
                     if seerrService.isConnected {
                         TVSettingsActionRow(
@@ -152,7 +165,7 @@ struct SeerrSettingsView: View {
                         }
                     } else {
                         TVSettingsActionRow(
-                            title: "Connect with Plex",
+                            title: "Connect with \(seerrService.accountName)",
                             isLoading: viewModel.isWorking
                         ) {
                             Task { await viewModel.prepareConnection(using: seerrService) }

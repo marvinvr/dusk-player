@@ -52,6 +52,9 @@ struct SignInJellyfinFlowView: View {
                 #endif
                 path = [.credentials(server)]
             } catch {
+                if (error as? JellyfinSignInFlow.Failure) != .invalidAddress {
+                    ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
+                }
                 self.error = error.localizedDescription
                 #if !os(tvOS)
                 focusedField = .address
@@ -75,12 +78,20 @@ struct SignInJellyfinFlowView: View {
                 quickConnectTask?.cancel()
                 media.completeJellyfinSignIn(result)
             } catch {
+                if !Self.isWrongCredentials(error) {
+                    ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
+                }
                 self.error = error.localizedDescription
                 #if !os(tvOS)
                 focusedField = .password
                 #endif
             }
         }
+    }
+
+    /// A typo is not a failure worth reporting.
+    private static func isWrongCredentials(_ error: any Error) -> Bool {
+        (error as? JellyfinSignInFlow.Failure) == .wrongCredentials
     }
 
     /// Asks for a code and waits for its approval; an expired code is replaced.
@@ -102,6 +113,7 @@ struct SignInJellyfinFlowView: View {
                     return
                 } catch {
                     guard !Task.isCancelled else { return }
+                    ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: error)
                     self.error = error.localizedDescription
                     quickConnectCode = nil
                     return

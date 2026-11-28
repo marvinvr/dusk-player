@@ -1127,7 +1127,7 @@ final class PlaybackCoordinator {
         guard media.isAuthenticated,
               media.homeBootstrapCompleted,
               !media.needsHomeUserSelection else {
-            return .waitingForAccount("Sign in to Plex to join this SharePlay activity.")
+            return .waitingForAccount("Sign in to \(media.accountProductName) to join this SharePlay activity.")
         }
 
         // The hosting server is resolved out of this participant's own pool.
@@ -1136,7 +1136,7 @@ final class PlaybackCoordinator {
         // parallel, either they already have it or they genuinely don't.
         guard media.pool.connection(for: activity.serverIdentifier) != nil else {
             guard !Task.isCancelled else { return .cancelled }
-            return .failed("This Plex account doesn’t have access to the server hosting \(activity.title).")
+            return .failed("This \(media.accountProductName) account doesn’t have access to the server hosting \(activity.title).")
         }
 
         guard !Task.isCancelled else { return .cancelled }

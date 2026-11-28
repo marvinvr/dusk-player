@@ -177,19 +177,19 @@ final class SiriTitleCatalog {
         var added: [MediaItem] = []
         for library in libraries
         where (library.libraryType == .movie || library.libraryType == .show) && !hiddenLibraries.hides(library) {
-            if let items = try? await service.getLibraryItems(
-                sectionId: library.key,
+            // Plex: `lastViewedAt:desc` and `addedAt:desc`; each provider
+            // spells its own (Jellyfin: `DatePlayed`, `DateCreated`).
+            if let items = try? await service.libraryItems(
+                in: library,
                 size: recentlyWatchedPerLibrary,
-                sort: "lastViewedAt:desc",
-                serverID: serverID
+                sort: LibrarySortOption(.lastViewed, descending: true)
             ) {
                 watched += items.filter { $0.lastPlayedAt != nil }
             }
-            if let items = try? await service.getLibraryItems(
-                sectionId: library.key,
+            if let items = try? await service.libraryItems(
+                in: library,
                 size: recentlyAddedPerLibrary,
-                sort: "addedAt:desc",
-                serverID: serverID
+                sort: LibrarySortOption(.addedAt, descending: true)
             ) {
                 added += items
             }

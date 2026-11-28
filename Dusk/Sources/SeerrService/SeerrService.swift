@@ -82,9 +82,20 @@ final class SeerrService {
             return "Connected"
         }
         if isConfigured {
-            return "Connect this Plex user"
+            return "Connect this \(accountName) user"
         }
         return "Not configured"
+    }
+
+    /// The signed-in account's product name ("Plex", "Jellyfin"), for copy.
+    var accountName: String {
+        media.accountProductName
+    }
+
+    /// Set when connecting asks for the account's password (Jellyfin): the
+    /// connect prompt shows a password field for this user name.
+    var passwordPrompt: SeerrPasswordPrompt? {
+        media.seerrAuth.passwordPrompt
     }
 
     func contextDidChange() async {
@@ -108,12 +119,16 @@ final class SeerrService {
         }
     }
 
-    func connect(serverURLString: String) async throws {
+    /// `password` is the one typed into the connect prompt when the account
+    /// has a `passwordPrompt`; it is kept with the session for re-signing in.
+    func connect(serverURLString: String, password: String? = nil) async throws {
         guard !isConnecting else { return }
+        let auth = media.seerrAuth
+        let storedPassword = auth.passwordPrompt != nil ? password : nil
         guard let profileID = media.activeProfileID,
               let serverID = media.seerrBindingServerID,
-              let login = media.seerrAuth.login() else {
-            throw SeerrServiceError.notConnected
+              let login = auth.login(password: storedPassword) else {
+            throw SeerrServiceError.notConnected(account: accountName)
         }
 
         isConnecting = true
@@ -138,7 +153,7 @@ final class SeerrService {
                 cookies: &cookies
             )
         } catch let error as SeerrServiceError {
-            throw SeerrServiceError.mapLogin(error)
+            throw SeerrServiceError.mapLogin(error, account: accountName)
         }
 
         guard cookies["connect.sid"] != nil else {
@@ -158,7 +173,8 @@ final class SeerrService {
                 baseURL: baseURL.absoluteString,
                 profileID: profileID,
                 serverID: serverID,
-                cookies: cookies
+                cookies: cookies,
+                password: storedPassword
             )
         )
     }
@@ -181,7 +197,7 @@ final class SeerrService {
             // A fresh Seerr has no media server yet. Its first sign-in creates
             // the admin, so `initialized` is not required here.
             guard media.seerrAuth.accepts(resolved.settings) else {
-                throw SeerrServiceError.mediaServerLoginUnavailable
+                throw SeerrServiceError.mediaServerLoginUnavailable(account: accountName)
             }
             return resolved.baseURL
         } catch let error as SeerrServiceError {
@@ -232,12 +248,12 @@ final class SeerrService {
         guard let baseURL = configuredBaseURL,
               var stored = currentStoredSession else {
             currentUser = nil
-            throw SeerrServiceError.notConnected
+            throw SeerrServiceError.notConnected(account: accountName)
         }
 
         guard isUsableSession(stored) else {
             currentUser = nil
-            throw SeerrServiceError.serverMismatch
+            throw SeerrServiceError.serverMismatch(account: accountName)
         }
 
         do {
@@ -246,11 +262,18 @@ final class SeerrService {
                 path: "api/v1/settings/public",
                 cookies: &stored.cookies
             )
-            let user: SeerrUser = try await send(
-                baseURL: baseURL,
-                path: "api/v1/auth/me",
-                cookies: &stored.cookies
-            )
+            let user: SeerrUser
+            do {
+                user = try await send(
+                    baseURL: baseURL,
+                    path: "api/v1/auth/me",
+                    cookies: &stored.cookies
+                )
+            } catch SeerrServiceError.permissionDenied {
+                // `auth/me` needs no permission, so a 403 there means the
+                // session is gone: Seerr answers 403, not 401, without a user.
+                throw SeerrServiceError.authenticationRequired("Seerr session expired.")
+            }
             publicSettings = settings
             currentUser = user
             upsertSession(stored)
@@ -289,7 +312,7 @@ final class SeerrService {
     func quota() async throws -> SeerrQuotaResponse {
         try await ensureConnected()
         guard let userID = currentUser?.id else {
-            throw SeerrServiceError.notConnected
+            throw SeerrServiceError.notConnected(account: accountName)
         }
         return try await authenticatedSend(path: "api/v1/user/\(userID)/quota")
     }
@@ -352,7 +375,7 @@ final class SeerrService {
 
     private func ensureConnected() async throws {
         guard isAvailableForCurrentContext else {
-            throw isConfigured ? SeerrServiceError.notConnected : SeerrServiceError.notConfigured
+            throw isConfigured ? SeerrServiceError.notConnected(account: accountName) : SeerrServiceError.notConfigured
         }
         if currentUser == nil {
             try await refreshConnectionStatus()
@@ -417,17 +440,22 @@ final class SeerrService {
         baseURL: URL,
         stored: inout SeerrStoredSession
     ) async throws {
-        guard let login = media.seerrAuth.login() else {
-            throw SeerrServiceError.notConnected
+        guard let login = media.seerrAuth.login(password: stored.password) else {
+            throw SeerrServiceError.notConnected(account: accountName)
         }
         stored.cookies.removeValue(forKey: "connect.sid")
-        let user: SeerrUser = try await send(
-            baseURL: baseURL,
-            method: "POST",
-            path: login.path,
-            body: login.body,
-            cookies: &stored.cookies
-        )
+        let user: SeerrUser
+        do {
+            user = try await send(
+                baseURL: baseURL,
+                method: "POST",
+                path: login.path,
+                body: login.body,
+                cookies: &stored.cookies
+            )
+        } catch let error as SeerrServiceError {
+            throw SeerrServiceError.mapLogin(error, account: accountName)
+        }
         guard stored.cookies["connect.sid"] != nil else {
             throw SeerrServiceError.missingSession
         }
@@ -443,7 +471,7 @@ final class SeerrService {
         )
     }
 
-    /// The session for this Plex user and this Seerr instance.
+    /// The session for this profile and this Seerr instance.
     ///
     /// The bound server is preferred, but a session stored against any other
     /// server this account knows still counts: the old binding followed
@@ -506,7 +534,8 @@ final class SeerrService {
                 baseURL: storedSessions[index].baseURL,
                 profileID: storedSessions[index].profileID,
                 serverID: resolved,
-                cookies: storedSessions[index].cookies
+                cookies: storedSessions[index].cookies,
+                password: storedSessions[index].password
             )
             changed = true
         }
@@ -516,7 +545,7 @@ final class SeerrService {
 
     private func requireStoredSession() throws -> SeerrStoredSession {
         guard let currentStoredSession else {
-            throw SeerrServiceError.notConnected
+            throw SeerrServiceError.notConnected(account: accountName)
         }
         return currentStoredSession
     }

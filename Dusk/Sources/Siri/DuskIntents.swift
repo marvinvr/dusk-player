@@ -140,7 +140,7 @@ struct PlayTitleIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let candidate = title.candidate else {
-            return .result(dialog: "I couldn’t find \(title.title) in your Plex libraries.")
+            return .result(dialog: "I couldn’t find \(title.title) in your \(siri.accountName) libraries.")
         }
         let reply = await siri.play(candidate)
         return .result(dialog: "\(reply)")
@@ -168,7 +168,7 @@ struct PlayInDuskIntent: PlayVideoIntent {
         case .unavailable(let message):
             return .result(dialog: "\(message)")
         case .resolved(.notFound):
-            return .result(dialog: "I couldn’t find \(term) in your Plex libraries.")
+            return .result(dialog: "I couldn’t find \(term) in your \(siri.accountName) libraries.")
         case .resolved(.match(let candidate)):
             let reply = await siri.play(candidate)
             return .result(dialog: "\(reply)")

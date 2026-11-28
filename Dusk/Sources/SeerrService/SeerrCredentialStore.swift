@@ -5,6 +5,11 @@ struct SeerrStoredSession: Codable, Sendable, Hashable {
     let profileID: String
     let serverID: String
     var cookies: [String: String]
+    /// The password an account without a reusable credential signs in to
+    /// Seerr with (`SeerrAuthProviding.passwordPrompt`: Jellyfin), for silent
+    /// re-sign-in on a 401. nil for Plex, and then not encoded at all, so a
+    /// Plex session's Keychain item is byte for byte what it always was.
+    var password: String? = nil
 }
 
 enum SeerrCredentialStore {

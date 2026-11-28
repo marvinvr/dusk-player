@@ -89,6 +89,9 @@ struct JellyfinPlayback: PlaybackProviding {
         }
         guard answer.errorCode == nil, let answered, answered.supportsTranscoding == true,
               let transcodingURL = answered.transcodingURL else {
+            if answer.errorCode != nil {
+                ErrorReporter.report(.transcodeFailed, reason: .playbackInfo)
+            }
             jellyfinPlaybackLogger.notice(
                 "No server stream for \(request.itemID, privacy: .public): \(answer.errorCode ?? "no transcoding URL", privacy: .public)"
             )

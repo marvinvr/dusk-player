@@ -502,7 +502,7 @@ matrix (§6) against `plex-demo` and `jellyfin-demo` as `duskcompare`.
     "server address" label and the iOS tagline "Sign in to get started."
     landed with J-02):
     - Library order is read-only (`notImplemented` on save, J-11).
-    - Seerr has no Jellyfin sign-in yet (J-12).
+    - Seerr has no Jellyfin sign-in yet (J-12; done, see J-12).
 
 ### J-03 Images — S
 
@@ -1048,6 +1048,65 @@ and playback, SharePlay ids, analytics `provider` property and privacy text
 (after sign-off). **Accept:** Seerr links against a Jellyfin-backed instance
 and re-authenticates silently; a finished film reaches the Trakt queue; a Top
 Shelf entry and a Siri phrase open a Jellyfin title.
+
+- **As built (2026-11-28).**
+  - Seerr: `JellyfinSeerrAuth` posts `auth/jellyfin` `{username, password}`
+    and takes only a Seerr with `mediaServerType` 2 and media-server login on.
+    `SeerrAuthProviding` gained `passwordPrompt` and `login(password:)` with
+    defaults, so Plex's facet and the fake are unchanged. The Jellyfin connect
+    confirmation is an alert with a password field; the password lives in the
+    same `SeerrSessions` Keychain entry (`SeerrStoredSession.password`, not
+    encoded when nil, so Plex entries are byte-identical; G4 green). The four
+    errors that said "Plex" carry the account's product name;
+    `SeerrUser.jellyfinUsername` names Jellyfin-backed users (Seerr strips
+    `email`). `JellyfinCredentialPolicy` treats a JSON `password` body as a
+    credential.
+  - **Plex-visible fix:** Seerr answers a request without a session with 403,
+    not 401, so silent re-sign-in never fired on a real Seerr, for Plex
+    either. A 403 from `auth/me` (no permission needed) now re-signs in from
+    `refreshConnectionStatus`; other 403s stay permission errors. A failed
+    re-sign-in maps through `mapLogin`.
+  - **Plex-visible fix:** a Top Shelf *play* link never played (any provider):
+    `openPendingTopShelfLink` cleared `pending`, which keys its `.task`, before
+    awaiting the start, so SwiftUI cancelled it. The start now runs in its own
+    task (`App/MainTabView.swift`).
+  - Siri: the catalog uses `libraryItems(sort: .lastViewed / .addedAt)`
+    instead of the Plex raw route (same Plex request); dynamic dialogs name the
+    account's product. Trakt: no change needed, the 90 % rule hands Jellyfin
+    `ExternalIDs` to the mapper before the watched-threshold guard.
+    SharePlay: `MediaService.sharePlayItemIdentifier(for:)` gives
+    `dusk://<server>/<item>` for Jellyfin items and the unchanged `plex://`
+    form for Plex. Analytics: `AnalyticsProvider` (`plex`/`jellyfin`/`both`) on
+    `app_opened` and error reports (playing server's kind on playback
+    categories), reasons `jf_signin`, `jf_quick_connect`, `playback_info`.
+    Hooks in others' files: `SignInJellyfinFlowView` (reports),
+    `JellyfinPlayback` (`playback_info`), `JellyfinAccountProvider.seerrAuth`,
+    `PlaybackCoordinator` SharePlay copy, `DuskApp` closures.
+  - Verified on iPhone and Apple TV simulators against jellyfin-demo
+    (`~/dusk-qa/jellyfin/J-12/`) and a local stand-in for a Jellyfin-backed
+    Seerr written from Seerr's source (`auth/jellyfin` checked against
+    jellyfin-demo itself): connect, wrong password, search dedupe (Knives Out
+    once, Inside Out 2 requestable), relaunch after the session was pruned
+    re-signed in with no prompt, a rejected re-sign-in shows one error, a 403
+    on `request` sends no login. Top Shelf open and play links on Apple TV
+    open/play the Jellyfin title (DirectPlay on the server). The Siri catalog
+    holds Jellyfin titles under the Jellyfin profile scope.
+  - Open:
+    - A real Seerr container was not run (launching it was blocked here):
+      the stand-in proves the wiring, not Seerr itself.
+    - The Trakt queue needs a linked trakt.tv account: only the mapper is
+      tested (recorded Knives Out / The Office DTOs). An episode without its
+      own ids is not sent, as on Plex (02's show-ids fallback not built).
+    - Jellyfin Series have no `LastPlayedDate`, so watched shows reach Siri's
+      catalog only through Recently Added (live search still finds them); the
+      fix belongs in J-02's catalog (`lastViewed` sort on show libraries).
+    - Siri phrases themselves and the Top Shelf shelf render are device-only
+      (unsigned sim builds have no App Group). The static intent descriptions
+      still say "Plex libraries" (App Intents metadata cannot vary).
+    - A Seerr session that expires mid-run still shows Seerr's 403 until the
+      next refresh; a forgotten Jellyfin user's Seerr password stays until
+      sign-out or Disconnect.
+    - The privacy policy (website repo) needs the "your media server" edit.
 
 ### J-13 Several accounts, mixed Plex + Jellyfin — L, R
 

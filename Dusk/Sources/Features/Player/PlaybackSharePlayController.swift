@@ -268,15 +268,17 @@ final class PlaybackSharePlayController {
     ) {
         // Initial activity publication and playback preparation can both reach
         // here. Reattaching VLCKit resets its scheduled transport commands.
+        let itemIdentifier = playbackCoordinator?.media.sharePlayItemIdentifier(for: activity)
+            ?? activity.playbackItemIdentifier
         guard connectedEngine !== engine ||
-                connectedItemIdentifier != activity.playbackItemIdentifier else { return }
+                connectedItemIdentifier != itemIdentifier else { return }
         if connectedEngine !== engine {
             connectedEngine?.configureCoordinatedPlayback(itemIdentifier: nil)
         }
-        engine.configureCoordinatedPlayback(itemIdentifier: activity.playbackItemIdentifier)
+        engine.configureCoordinatedPlayback(itemIdentifier: itemIdentifier)
         engine.playbackCoordinator.coordinateWithSession(session)
         connectedEngine = engine
-        connectedItemIdentifier = activity.playbackItemIdentifier
+        connectedItemIdentifier = itemIdentifier
     }
 
     private func tearDownSession(leaveCurrentSession: Bool) {

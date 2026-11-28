@@ -3,11 +3,12 @@ import Foundation
 
 enum SeerrServiceError: LocalizedError, Equatable {
     case invalidServerURL
-    case serverMismatch
+    /// `account` is the signed-in account's product name ("Plex"), for the copy.
+    case serverMismatch(account: String)
     case notConfigured
-    case notConnected
-    case mediaServerLoginUnavailable
-    case unauthorized
+    case notConnected(account: String)
+    case mediaServerLoginUnavailable(account: String)
+    case unauthorized(account: String)
     case authenticationRequired(String)
     case permissionDenied(String)
     case requestConflict(String)
@@ -27,16 +28,16 @@ enum SeerrServiceError: LocalizedError, Equatable {
         switch self {
         case .invalidServerURL:
             "Enter a valid Seerr server URL."
-        case .serverMismatch:
-            "This Seerr connection belongs to a different Plex server."
+        case .serverMismatch(let account):
+            "This Seerr connection belongs to a different \(account) server."
         case .notConfigured:
             "Set up Seerr in Settings before using request results."
-        case .notConnected:
-            "Connect this Plex user to Seerr in Settings."
-        case .mediaServerLoginUnavailable:
-            "This Seerr server is not configured to accept Plex sign-in."
-        case .unauthorized:
-            "Seerr refused this Plex account."
+        case .notConnected(let account):
+            "Connect this \(account) user to Seerr in Settings."
+        case .mediaServerLoginUnavailable(let account):
+            "This Seerr server is not configured to accept \(account) sign-in."
+        case .unauthorized(let account):
+            "Seerr refused this \(account) account."
         case .authenticationRequired(let message),
              .permissionDenied(let message),
              .requestConflict(let message),
@@ -124,20 +125,20 @@ enum SeerrServiceError: LocalizedError, Equatable {
         }
     }
 
-    static func mapLogin(_ error: SeerrServiceError) -> SeerrServiceError {
+    static func mapLogin(_ error: SeerrServiceError, account: String) -> SeerrServiceError {
         switch error {
         case .permissionDenied, .authenticationRequired:
-            return .unauthorized
+            return .unauthorized(account: account)
         case .serverError(let message):
             let lowered = message.lowercased()
             if lowered.contains("login is disabled") {
-                return .mediaServerLoginUnavailable
+                return .mediaServerLoginUnavailable(account: account)
             }
             if lowered.contains("unable to authenticate")
                 || lowered.contains("access denied")
                 || lowered.contains("authentication token")
                 || lowered.contains("authtoken") {
-                return .unauthorized
+                return .unauthorized(account: account)
             }
             return error
         default:

@@ -37,6 +37,12 @@ final class SiriPlaybackService {
         self.playback = playback
     }
 
+    /// The signed-in account's product name ("Plex", "Jellyfin") for what
+    /// Siri says.
+    var accountName: String {
+        media.accountProductName
+    }
+
     // MARK: - Resolving
 
     func lookUp(_ spoken: String) async -> Lookup {
@@ -108,7 +114,7 @@ final class SiriPlaybackService {
             )
         } catch {
             siriLogger.error("Siri: movie details failed: \(error.localizedDescription, privacy: .public)")
-            return "I couldn’t load \(candidate.title) from Plex."
+            return "I couldn’t load \(candidate.title) from \(accountName)."
         }
 
         startPlayback(
@@ -130,7 +136,7 @@ final class SiriPlaybackService {
             )
         } catch {
             siriLogger.error("Siri: episodes failed: \(error.localizedDescription, privacy: .public)")
-            return "I couldn’t load \(show.title) from Plex."
+            return "I couldn’t load \(show.title) from \(accountName)."
         }
 
         let states = episodes.map { episode in
@@ -192,10 +198,10 @@ final class SiriPlaybackService {
 
         while true {
             guard media.isAuthenticated else {
-                return "Sign in to Plex in Dusk first."
+                return "Sign in to \(accountName) in Dusk first."
             }
             if media.homeBootstrapCompleted, media.needsHomeUserSelection {
-                return "Choose your Plex profile in Dusk first."
+                return "Choose your \(accountName) profile in Dusk first."
             }
 
             if media.isSessionReady {
@@ -207,9 +213,9 @@ final class SiriPlaybackService {
                         return nil
                     }
                 case .allDisabled:
-                    return "All your Plex servers are switched off in Dusk’s settings."
+                    return "All your \(accountName) servers are switched off in Dusk’s settings."
                 case .unreachable:
-                    return "Dusk can’t reach your Plex server right now."
+                    return "Dusk can’t reach your \(accountName) server right now."
                 case .unknown, .connecting:
                     break
                 }
@@ -218,7 +224,7 @@ final class SiriPlaybackService {
             guard clock.now < deadline else {
                 return media.pool.availability.isReady
                     ? nil
-                    : "Dusk can’t reach your Plex server right now."
+                    : "Dusk can’t reach your \(accountName) server right now."
             }
             try? await Task.sleep(for: .milliseconds(200))
         }

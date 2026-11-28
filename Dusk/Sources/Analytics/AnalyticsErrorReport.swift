@@ -35,7 +35,8 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     case transcodeFailed = "transcode_failed"
     /// A download ended in the failed state. `reason`: the stage.
     case downloadFailed = "download_failed"
-    /// Sign-in could not complete. `reason`: `pin_request` or `timeout`.
+    /// Sign-in could not complete. `reason`: `pin_request` or `timeout`
+    /// (Plex), `jf_signin` or `jf_quick_connect` (Jellyfin).
     case signInFailed = "sign_in_failed"
     /// A server had no usable connection. `reason`: `unreachable` or
     /// `unauthorized`; `count`: connection candidates tried; `tried` /
@@ -97,6 +98,13 @@ enum AnalyticsErrorReason: String, Sendable {
     // sign_in_failed
     case pinRequest = "pin_request"
     case timeout
+    /// Jellyfin's address check or password sign-in failed (not a wrong password).
+    case jellyfinSignIn = "jf_signin"
+    /// Jellyfin Quick Connect could not get or approve a code.
+    case jellyfinQuickConnect = "jf_quick_connect"
+    // transcode_failed (Jellyfin)
+    /// Jellyfin's `PlaybackInfo` answered with an error code.
+    case playbackInfo = "playback_info"
     // connection_failed
     case unreachable
     case unauthorized
@@ -233,6 +241,9 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     var outcome: AnalyticsStreamOutcome?
     /// `major.minor.patch` of the media server involved, when known.
     var serverVersion: String?
+    /// The playing server's provider for playback reports, else the
+    /// install's (`ErrorReporter`).
+    var provider: AnalyticsProvider?
     /// `connection_failed` only: candidate classes tried / failed, sorted,
     /// comma-separated (`AnalyticsErrorSanitizer.connectionClasses`).
     var triedConnections: String?
@@ -331,6 +342,7 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         if let count { result["count"] = .int(AnalyticsErrorSanitizer.bucket(count)) }
         put("outcome", outcome?.rawValue)
         put("server_version", serverVersion)
+        put("provider", provider?.rawValue)
         put("tried", triedConnections)
         put("failed", failedConnections)
         put("engine", media.engine)
@@ -513,8 +525,9 @@ enum AnalyticsErrorSanitizer {
         }
     }
 
-    /// `major.minor.patch` from a Plex version such as `1.43.0.10162-abc1234`:
-    /// the build number and hash are dropped. Anything else is `other`.
+    /// `major.minor.patch` from a Plex version such as `1.43.0.10162-abc1234`
+    /// or a Jellyfin one such as `10.11.2`: the build number and hash are
+    /// dropped. Anything else is `other`.
     static func serverVersion(_ raw: String?) -> String? {
         guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
         guard let match = raw.firstMatch(of: /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:[.\-]|$)/) else { return other }
@@ -637,10 +650,18 @@ enum ErrorReporter {
     static var playbackProfile: (@MainActor () -> AnalyticsMediaProfile?)?
     /// The raw version string of the server the current playback comes from.
     static var playbackServerVersion: (@MainActor () -> String?)?
+    /// The provider of the server the current playback comes from.
+    static var playbackProvider: (@MainActor () -> AnalyticsProvider?)?
+    /// The signed-in accounts' providers, for reports with no playback.
+    static var provider: (@MainActor () -> AnalyticsProvider?)?
 
     static func report(_ report: AnalyticsErrorReport) {
         guard let client else { return }
-        client.recordError(withPlaybackContext(report))
+        var report = withPlaybackContext(report)
+        if report.provider == nil {
+            report.provider = provider?()
+        }
+        client.recordError(report)
     }
 
     /// The report with the current playback's profile and server version,
@@ -657,6 +678,9 @@ enum ErrorReporter {
         }
         if report.serverVersion == nil {
             report.serverVersion = AnalyticsErrorSanitizer.serverVersion(playbackServerVersion?())
+        }
+        if report.provider == nil {
+            report.provider = playbackProvider?()
         }
         return report
     }

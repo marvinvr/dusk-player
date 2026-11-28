@@ -22,7 +22,7 @@ privacy policy makes:
   identifiers, search terms, playback positions, or download state. This is the
   rule most likely to be broken by accident when adding an event. The single
   carve-out is the technical profile on error reports (container, codecs, HDR
-  format, resolution bucket, Plex server `major.minor.patch`, connection
+  format, resolution bucket, media server `major.minor.patch`, connection
   candidate classes such as `lan_https`), and it only passes through
   allowlists — see
   [Error reports](#error-reports).
@@ -99,7 +99,7 @@ retention and countries dashboards are driven by it. Everything else is a
 
 | Event | Type | Path | Properties |
 |---|---|---|---|
-| `app_opened` | pageview | `/app` | — |
+| `app_opened` | pageview | `/app` | `provider` (while signed in) |
 | `supporter_prompt_triggered` | custom | `/supporter` | `milestone` |
 | `supporter_sheet_shown` | custom | `/supporter` | `source`, `milestone` |
 | `supporter_dismissed` | custom | `/supporter` | `control`, `source` |
@@ -116,7 +116,15 @@ retention and countries dashboards are driven by it. Everything else is a
 | `supporter_icon_applied` | custom | `/supporter/icons` | `icon` |
 
 Every event also carries `app_version`, `platform` (`ios`/`ipados`/`tvos`) and
-`language`. Descriptions live as doc comments on the `AnalyticsEventName` cases.
+`language`.
+
+`provider` (`AnalyticsProvider`: `plex`, `jellyfin`, `both`) is the one
+closed, server-derived value outside error reports (docs/jellyfin/04 §18). It
+says which kind of media server the install uses, never which server. The
+mapping from the signed-in accounts lives in `Providers/MediaService+AnalyticsProvider.swift`;
+`DuskApp` hands it to `AnalyticsClient.provider` and `ErrorReporter`. The
+published privacy policy (website repo) still says "Plex" and needs the
+matching "your media server" edit. Descriptions live as doc comments on the `AnalyticsEventName` cases.
 
 ### The two questions this set was built to answer
 
@@ -150,9 +158,9 @@ name is an `AnalyticsErrorCategory`; the path is `/player`, `/downloads`,
 | `dropped_frames` | AVPlayer access log; VLCKit `lostPictures` | — (`count` = dropped) |
 | `engine_fallback` | `performDirectPlayServerStreamFallback` rungs, remote-refusal retry | `av1_server_stream`, `dv7_conversion_retry`, `hdr_remux_recovery`, `remux_to_direct_play`, `media_playlist`, `direct_play_to_server_stream`, `remote_refusal_to_local` |
 | `engine_fallback_failed` | the ladder's last rung failed | `server_stream_unavailable`, `server_stream_request_failed` |
-| `transcode_failed` | quality switch, AirPlay HLS, start-time server stream | `quality_switch`, `airplay`, `server_stream_request_failed` |
+| `transcode_failed` | quality switch, AirPlay HLS, start-time server stream; Jellyfin `PlaybackInfo` with an error code (`JellyfinPlayback`) | `quality_switch`, `airplay`, `server_stream_request_failed`, `playback_info` |
 | `download_failed` | `DownloadManager` failure states | `prepare`, `transfer`, `finalize`, `validate` |
-| `sign_in_failed` | `SignInPlexFlowView` | `pin_request`, `timeout` |
+| `sign_in_failed` | `SignInPlexFlowView`; `SignInJellyfinFlowView` (not for a malformed address or a wrong password) | `pin_request`, `timeout`; `jf_signin`, `jf_quick_connect` |
 | `connection_failed` | `ServerPool.commit` via `ConnectionReport.errorReport` | `unreachable`, `unauthorized` (`count` = candidates) |
 
 Properties — the complete list:
@@ -165,7 +173,8 @@ Properties — the complete list:
 | `domain`, `code`, `underlying_domain`, `underlying_code` | `NSError` domain and code. A domain passes only if it is a known framework domain or an identifier ending in `Error`/`ErrorDomain`; anything else (a host name, a path) becomes `other`. Failing paths hand these over as an `AnalyticsErrorCause` next to the `PlaybackError` (whose own text is never read): `failLoad(_:cause:)` in both engines, `PlaybackError.validateDirectPlay` |
 | `http_status` | The HTTP status of a direct-play validation or connection probe that answered non-2xx |
 | `outcome` | `playback_stream_error` only, `AnalyticsStreamOutcome`: 10 s after the entry `recovered` (time moved ≥ 1 s), `stalled` (wants to play, time stuck), `paused`; sooner `fatal` (item/load failed) or `ended` (item replaced or stopped first: a fallback rung, the next item, the viewer left). Entries within one window share the check; part of the signature |
-| `server_version` | `major.minor.patch` of the Plex server (plex.tv `productVersion`; build number and hash dropped, anything else `other`): the playing server on playback categories, the probed server on `connection_failed` |
+| `server_version` | `major.minor.patch` of the media server (Plex `productVersion` `1.43.0.10162-abc`, Jellyfin `10.11.2`; build number and hash dropped, anything else `other`): the playing server on playback categories, the probed server on `connection_failed` |
+| `provider` | `plex`, `jellyfin`: the playing server's provider on playback categories; else the install's signed-in accounts, `both` when accounts of both kinds are |
 | `tried`, `failed` | `connection_failed` only: sorted distinct candidate classes, `<lan\|tailscale\|remote\|relay>[_plex_direct]_<http\|https>`, e.g. `lan_plex_direct_https,relay_https`. Domain/code or `http_status` (or `kind`) on this category describe the best-ranked failed candidate |
 | `count` | Bucketed (exact to 10, then tens, hundreds, thousands) |
 | `engine` | `avplayer`, `vlckit` |

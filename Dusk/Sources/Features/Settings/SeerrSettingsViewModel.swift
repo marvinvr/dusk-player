@@ -5,6 +5,10 @@ import Foundation
 final class SeerrSettingsViewModel {
     var serverURL = ""
     var showsConnectionConfirmation = false
+    /// The confirmation with a password field, for an account whose Seerr
+    /// sign-in needs one (`SeerrService.passwordPrompt`).
+    var showsPasswordPrompt = false
+    var password = ""
     private(set) var isWorking = false
     private(set) var errorMessage: String?
     private(set) var pendingTrust: SeerrTrustFailure?
@@ -30,7 +34,12 @@ final class SeerrSettingsViewModel {
             resolvedServerURL = try await service.resolveServerURL(
                 serverURLString: serverURL
             )
-            showsConnectionConfirmation = true
+            if service.passwordPrompt != nil {
+                password = ""
+                showsPasswordPrompt = true
+            } else {
+                showsConnectionConfirmation = true
+            }
         } catch let error as SeerrServiceError {
             note(error)
         } catch {
@@ -51,11 +60,14 @@ final class SeerrSettingsViewModel {
     func connect(using service: SeerrService) async {
         isWorking = true
         errorMessage = nil
-        defer { isWorking = false }
+        defer {
+            isWorking = false
+            password = ""
+        }
 
         do {
             let destination = resolvedServerURL?.absoluteString ?? serverURL
-            try await service.connect(serverURLString: destination)
+            try await service.connect(serverURLString: destination, password: password)
             serverURL = service.configuredBaseURL?.absoluteString ?? serverURL
             resolvedServerURL = service.configuredBaseURL
         } catch let error as SeerrServiceError {
@@ -74,12 +86,20 @@ final class SeerrSettingsViewModel {
     }
 
     var confirmationMessage: String {
+        "Dusk will try to sign in to Seerr with your current Plex account.\(transportWarning)"
+    }
+
+    func passwordPromptMessage(for prompt: SeerrPasswordPrompt?) -> String {
+        let user = prompt?.username ?? ""
+        return "Dusk will sign in to Seerr as \(user) and keep the password on this device.\(transportWarning)"
+    }
+
+    private var transportWarning: String {
         let normalized = resolvedServerURL
             ?? (try? SeerrService.normalizedBaseURL(from: serverURL))
-        let transportWarning = normalized?.scheme == "http"
+        return normalized?.scheme == "http"
             ? " This connection isn’t encrypted."
             : ""
-        return "Dusk will try to sign in to Seerr with your current Plex account.\(transportWarning)"
     }
 
     private func note(_ error: SeerrServiceError) {

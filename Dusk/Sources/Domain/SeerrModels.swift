@@ -77,11 +77,15 @@ struct SeerrUser: Codable, Sendable, Hashable, Identifiable {
     let email: String?
     let username: String?
     let plexUsername: String?
+    /// A Jellyfin-backed Seerr's user name; Seerr leaves `email` out of the
+    /// users it returns.
+    let jellyfinUsername: String?
     let permissions: Int64
 
     var displayName: String {
         plexUsername?.nilIfEmpty
             ?? username?.nilIfEmpty
+            ?? jellyfinUsername?.nilIfEmpty
             ?? email?.nilIfEmpty
             ?? "Plex User"
     }

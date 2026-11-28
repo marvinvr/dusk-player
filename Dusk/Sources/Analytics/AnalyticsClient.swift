@@ -49,6 +49,9 @@ final class AnalyticsClient {
 
     private let preferences: UserPreferences
     private let defaults: UserDefaults
+    /// The signed-in accounts' providers, read when `app_opened` is sent.
+    /// Set up in `DuskApp.init`; nil leaves the property off.
+    @ObservationIgnored var provider: (@MainActor () -> AnalyticsProvider?)?
     @ObservationIgnored private var errorRateLimiter = AnalyticsErrorRateLimiter()
 
     init(preferences: UserPreferences, defaults: UserDefaults = .standard) {
@@ -67,7 +70,8 @@ final class AnalyticsClient {
         guard defaults.string(forKey: Keys.lastOpenDay) != day else { return }
 
         defaults.set(day, forKey: Keys.lastOpenDay)
-        record(AnalyticsEvent(.appOpened))
+        let properties: [String: AnalyticsValue] = provider?().map { ["provider": .string($0.rawValue)] } ?? [:]
+        record(AnalyticsEvent(.appOpened, properties))
     }
 
     func record(_ event: AnalyticsEvent) {

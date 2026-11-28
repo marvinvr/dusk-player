@@ -856,7 +856,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
   `dusk://open?…` opens the detail page on Home. `DuskApp` hands the URL to
   `TopShelfLinkRouter`; `MainTabView` acts on it once the item's server is
   connected (a cold launch delivers it first) and drops it after 30 s. Play
-  re-reads the server's `viewOffset` instead of trusting the snapshot. Recently
+  re-reads the server's resume point instead of trusting the snapshot, in a
+  task of its own: clearing `pending` re-keys the `.task` and would cancel the
+  start (play links never played before J-12). Recently
   Added can hold shows and seasons, which have nothing to resume, so their Play
   link is the `open` link.
 - iOS is untouched: everything is `#if os(tvOS)`, the URL scheme is only in

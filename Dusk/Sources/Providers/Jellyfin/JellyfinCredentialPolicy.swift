@@ -28,6 +28,12 @@ struct JellyfinCredentialPolicy: CredentialTransportPolicy {
            header.range(of: "Token=", options: .caseInsensitive) != nil {
             return true
         }
+        // Seerr's Jellyfin sign-in sends the user's password in JSON.
+        if let body = request.httpBody,
+           let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+           json["password"] != nil {
+            return true
+        }
         guard let url = request.url,
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return false }
         return items.contains { $0.name.caseInsensitiveCompare("ApiKey") == .orderedSame }

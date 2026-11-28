@@ -25,10 +25,11 @@ struct DuskWatchTogetherActivity: GroupActivity, Equatable, Sendable {
         case serverIdentifier, itemID = "ratingKey", title, subtitle
     }
 
-    /// Shared by AVPlayer and VLCKit playback coordinators. An item id is
-    /// unique only within one server, so both pieces are required. The
-    /// `plex://` scheme stays for Plex items (a Jellyfin item will use
-    /// `dusk://`, 04 §12.7).
+    /// The Plex form of the coordinated-playback item identifier, and the
+    /// key that tells two activities' items apart. An item id is unique only
+    /// within one server, so both pieces are required. Engines get
+    /// `MediaService.sharePlayItemIdentifier(for:)`, which is this for Plex
+    /// items and `dusk://` for other providers' (04 §12.7).
     var playbackItemIdentifier: String {
         "plex://\(serverIdentifier)/metadata/\(itemID)"
     }
