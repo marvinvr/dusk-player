@@ -135,22 +135,83 @@ enum MediaItemMerge {
 
     /// Resolve overlapping movie aliases transitively, so a Plex GUID on one
     /// item and an IMDb-only legacy item can identify the same movie.
+    ///
+    /// Copies from a server whose provider has no native id
+    /// (`ContentIdentityRegistry`) are first re-keyed onto the native key of a
+    /// copy that shares one of their strong ids (`canonicalPrimaryKeys`), so
+    /// a Jellyfin show or episode meets its Plex copy. Nothing else is
+    /// re-keyed: with Plex alone this is exactly the old grouping.
     static func contentKeys(in lists: [[MediaItem]]) -> [MediaItemID: ContentKey] {
+        let items = lists.flatMap { $0 }
+        let primaries = canonicalPrimaryKeys(for: items)
+        func primary(of item: MediaItem) -> ContentKey { primaries[item.id] ?? item.contentKey }
         var parents: [ContentKey: ContentKey] = [:]
         func root(_ key: ContentKey) -> ContentKey {
             var value = key
             while let parent = parents[value], parent != value { value = parent }
             return value
         }
-        for item in lists.flatMap({ $0 }) {
-            let primary = root(item.contentKey)
+        for item in items {
+            let primary = root(primary(of: item))
             for alias in item.movieContentKeys {
                 let other = root(alias)
                 if other != primary { parents[other] = primary }
             }
         }
-        return Dictionary(lists.flatMap { $0 }.map { ($0.id, root($0.contentKey)) },
+        return Dictionary(items.map { ($0.id, root(primary(of: $0))) },
                           uniquingKeysWith: { first, _ in first })
+    }
+
+    /// docs/jellyfin/04-architecture.md §6.2: an alias → native-key index from
+    /// the copies whose provider has native ids, then every copy of a provider
+    /// without them whose primary key is not native looks its strong keys up
+    /// in it. Only those copies get an entry; an empty result when every
+    /// server has native ids (any Plex-only pool).
+    static func canonicalPrimaryKeys(for items: [MediaItem]) -> [MediaItemID: ContentKey] {
+        let foreign = ContentIdentityRegistry.serversWithoutNativeIDs
+        guard !foreign.isEmpty,
+              items.contains(where: { $0.serverID.map(foreign.contains) == true }) else { return [:] }
+
+        var index: [ContentKey: ContentKey] = [:]
+        for item in items where !isForeign(item, foreign) {
+            let primary = item.contentKey
+            guard case .native = primary else { continue }
+            for alias in item.contentAliases.sorted(by: aliasOrder) where index[alias] == nil {
+                index[alias] = primary
+            }
+        }
+        guard !index.isEmpty else { return [:] }
+
+        var keys: [MediaItemID: ContentKey] = [:]
+        for item in items where isForeign(item, foreign) {
+            let primary = item.contentKey
+            if case .native = primary { continue }
+            let candidates = [primary] + item.contentAliases.sorted(by: aliasOrder)
+            if let native = candidates.lazy.compactMap({ index[$0] }).first {
+                keys[item.id] = native
+            }
+        }
+        return keys
+    }
+
+    private static func isForeign(_ item: MediaItem, _ foreign: Set<String>) -> Bool {
+        item.serverID.map(foreign.contains) == true
+    }
+
+    /// A fixed order for a copy's aliases (tmdb, imdb, tvdb, then the rest),
+    /// so the same lists always re-key the same way.
+    private static func aliasOrder(_ lhs: ContentKey, _ rhs: ContentKey) -> Bool {
+        func rank(_ key: ContentKey) -> (Int, String) {
+            switch key {
+            case let .native(id): (0, id)
+            case let .external(provider, namespace, id):
+                (1 + (ContentKey.externalProviders.firstIndex(of: provider) ?? ContentKey.externalProviders.count),
+                 "\(namespace)|\(id)")
+            case let .heuristic(value): (9, value)
+            case let .instance(id): (10, id.storageKey)
+            }
+        }
+        return rank(lhs) < rank(rhs)
     }
 
     static func isMoreAdvanced(_ item: MediaItem, than other: MediaItem) -> Bool {

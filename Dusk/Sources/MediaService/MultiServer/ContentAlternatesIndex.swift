@@ -36,6 +36,10 @@ final class ContentAlternatesIndex {
     ///   is only safe because the key is strong.
     func register(_ ids: [MediaItemID], for key: ContentKey) {
         guard key.isStrong, !ids.isEmpty else { return }
+        // A copy from a provider without native ids keys on its external id
+        // whenever no native copy is in the same list. Once a merge re-keyed it
+        // onto a native key (04 §6.2), that group is where it stays.
+        let key = canonicalKey(for: ids, proposed: key)
 
         // A later response may bridge a Plex key and an external key. Preserve
         // every already-known copy rather than moving just the bridging item.
@@ -58,6 +62,14 @@ final class ContentAlternatesIndex {
         }
         if identifiersByKey[key] != known { identifiersByKey[key] = known }
         for id in known + ids where keysByIdentifier[id] != key { keysByIdentifier[id] = key }
+    }
+
+    private func canonicalKey(for ids: [MediaItemID], proposed key: ContentKey) -> ContentKey {
+        if case .native = key { return key }
+        for id in ids where !ContentIdentityRegistry.hasNativeIDs(id.serverID) {
+            if let previous = keysByIdentifier[id], case .native = previous { return previous }
+        }
+        return key
     }
 
     /// Every known instance, with the requested copy first.

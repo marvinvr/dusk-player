@@ -9,6 +9,23 @@ struct SignInJellyfinFlowView: View {
     let flow: JellyfinSignInFlow
     /// Back to the host's welcome screen.
     let onCancel: () -> Void
+    /// Where a finished sign-in goes; nil makes the user the primary account.
+    /// Add Server links it instead (`SignInAddServerView`).
+    private let onComplete: ((JellyfinSignInFlow.Result) async throws -> Void)?
+    /// Add Server: refuses a server already in Dusk at the address step.
+    private let refusesServer: ((String) -> Bool)?
+
+    init(
+        flow: JellyfinSignInFlow,
+        onComplete: ((JellyfinSignInFlow.Result) async throws -> Void)? = nil,
+        refusesServer: ((String) -> Bool)? = nil,
+        onCancel: @escaping () -> Void
+    ) {
+        self.flow = flow
+        self.onComplete = onComplete
+        self.refusesServer = refusesServer
+        self.onCancel = onCancel
+    }
 
     fileprivate enum Step: Hashable {
         case credentials(JellyfinSignInFlow.Server)
@@ -44,6 +61,9 @@ struct SignInJellyfinFlowView: View {
             defer { isWorking = false }
             do {
                 let server = try await flow.connect(to: address)
+                if refusesServer?(JellyfinID.normalized(server.info.id)) == true {
+                    throw JellyfinSignInFlow.Failure.serverAlreadyAdded
+                }
                 #if os(tvOS)
                 if server.quickConnectEnabled {
                     path = [.quickConnect(server)]
@@ -52,7 +72,7 @@ struct SignInJellyfinFlowView: View {
                 #endif
                 path = [.credentials(server)]
             } catch {
-                if (error as? JellyfinSignInFlow.Failure) != .invalidAddress {
+                if !Self.isAddressMistake(error) {
                     ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
                 }
                 self.error = error.localizedDescription
@@ -76,9 +96,9 @@ struct SignInJellyfinFlowView: View {
                     password: password
                 )
                 quickConnectTask?.cancel()
-                media.completeJellyfinSignIn(result)
+                try await complete(result)
             } catch {
-                if !Self.isWrongCredentials(error) {
+                if !Self.isUnreported(error) {
                     ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
                 }
                 self.error = error.localizedDescription
@@ -89,9 +109,24 @@ struct SignInJellyfinFlowView: View {
         }
     }
 
-    /// A typo is not a failure worth reporting.
-    private static func isWrongCredentials(_ error: any Error) -> Bool {
-        (error as? JellyfinSignInFlow.Failure) == .wrongCredentials
+    /// A typo, or a server that is in Dusk already, is not a failure worth
+    /// reporting.
+    private static func isUnreported(_ error: any Error) -> Bool {
+        guard let failure = error as? JellyfinSignInFlow.Failure else { return false }
+        return failure == .wrongCredentials || failure == .serverAlreadyAdded
+    }
+
+    private static func isAddressMistake(_ error: any Error) -> Bool {
+        guard let failure = error as? JellyfinSignInFlow.Failure else { return false }
+        return failure == .invalidAddress || failure == .serverAlreadyAdded
+    }
+
+    private func complete(_ result: JellyfinSignInFlow.Result) async throws {
+        if let onComplete {
+            try await onComplete(result)
+        } else {
+            media.completeJellyfinSignIn(result)
+        }
     }
 
     /// Asks for a code and waits for its approval; an expired code is replaced.
@@ -105,7 +140,7 @@ struct SignInJellyfinFlowView: View {
                     let request = try await flow.startQuickConnect(on: server)
                     quickConnectCode = request.code
                     if let result = try await flow.waitForQuickConnect(secret: request.secret, on: server) {
-                        media.completeJellyfinSignIn(result)
+                        try await complete(result)
                         return
                     }
                     quickConnectCode = nil
@@ -113,7 +148,9 @@ struct SignInJellyfinFlowView: View {
                     return
                 } catch {
                     guard !Task.isCancelled else { return }
-                    ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: error)
+                    if !Self.isUnreported(error) {
+                        ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: error)
+                    }
                     self.error = error.localizedDescription
                     quickConnectCode = nil
                     return

@@ -9,10 +9,43 @@ import Foundation
 /// `/library/sections` order. Only a genuine transport or auth failure sets
 /// `orderUnavailable`.
 extension MediaService {
-    /// The signed-in account's preferences facet. One account until J-13
-    /// adds linked ones.
+    /// The signed-in account's preferences facet. With linked accounts, one
+    /// facet over all of them (`LinkedAccountPreferences`); without, the
+    /// primary account's own, exactly as before.
     var accountPreferences: any AccountPreferencesProviding {
-        primaryAccount.preferences
+        let routes = linkedPreferenceRoutes
+        guard !routes.isEmpty else { return primaryAccount.preferences }
+        return LinkedAccountPreferences(
+            routes: [LinkedAccountPreferences.Route(serverIDs: nil, preferences: primaryAccount.preferences)] + routes,
+            current: libraryOrder.layout
+        )
+    }
+
+    /// One route per linked account of the active profile, with its servers.
+    private var linkedPreferenceRoutes: [LinkedAccountPreferences.Route] {
+        let servers = linkedServers()
+        guard !servers.isEmpty else { return [] }
+        var routes: [LinkedAccountPreferences.Route] = []
+        for accountID in linkedAccountIDs {
+            let ids = Set(servers.filter { $0.accountID == accountID }.map(\.server.clientIdentifier))
+            guard !ids.isEmpty,
+                  let preferences = linkingProviders.lazy.compactMap({ $0.linkedPreferences(accountID: accountID) }).first
+            else { continue }
+            routes.append(LinkedAccountPreferences.Route(serverIDs: ids, preferences: preferences))
+        }
+        return routes
+    }
+
+    /// The profile's interleave of its accounts' libraries; nil without a
+    /// linked account (nothing is read or written then).
+    private var currentLibraryInterleave: LibraryInterleave? {
+        let servers = linkedServers()
+        guard !servers.isEmpty, let scopeID = activeProfileID else { return nil }
+        return LibraryInterleave(
+            slots: LibraryInterleaveStore.load(scopeID: scopeID),
+            owners: Dictionary(servers.map { ($0.server.clientIdentifier, $0.accountID) },
+                               uniquingKeysWith: { first, _ in first })
+        )
     }
 
     /// Cache identity of the current session. The pinned list is per account
@@ -114,11 +147,13 @@ extension MediaService {
     /// Applies the cached order to an already-fetched list, without any
     /// networking. Returns the list unchanged when nothing is cached.
     func effectiveLibraryOrder(for libraries: [Library]) -> [Library] {
-        LibraryOrderArrangement.effectiveOrder(
+        let order = LibraryOrderArrangement.effectiveOrder(
             libraries: libraries,
             layout: libraryOrder.layout,
             machineIdentifiers: libraryOrder.machineIdentifiers
         )
+        guard let interleave = libraryOrder.interleave else { return order }
+        return LibraryOrderArrangement.interleaved(order, by: interleave)
     }
 
     // MARK: - Load
@@ -126,6 +161,7 @@ extension MediaService {
     private func performLibraryOrderLoad(identity: String) async throws -> [Library] {
         let serverIDs = mergeServerIDs
         libraryOrder.beginLoading(serverOrder: serverIDs)
+        libraryOrder.interleave = currentLibraryInterleave
 
         guard !serverIDs.isEmpty else {
             libraryOrder.finishLoading(
@@ -204,5 +240,11 @@ extension MediaService {
             }
         )
         libraryOrder.commitWrite(layout: written)
+        // The accounts' interleave is this device's (04 §17).
+        if let interleave = currentLibraryInterleave, let scopeID = activeProfileID {
+            let slots = ordered.map(\.id)
+            LibraryInterleaveStore.save(slots, scopeID: scopeID)
+            libraryOrder.interleave = LibraryInterleave(slots: slots, owners: interleave.owners)
+        }
     }
 }

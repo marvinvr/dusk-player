@@ -19,6 +19,8 @@ import Foundation
 /// other clients (or Jellyfin Web) may have changed it since.
 struct JellyfinAccountPreferences: AccountPreferencesProviding {
     let account: JellyfinAccountProvider
+    /// A linked user's preferences (04 §7.3); nil is the active user's.
+    var recordID: String? = nil
 
     // MARK: - Library layout
 
@@ -127,7 +129,8 @@ struct JellyfinAccountPreferences: AccountPreferencesProviding {
     // MARK: - Reading
 
     @MainActor private func signedIn() throws -> (JellyfinAccountRecord, JellyfinClient) {
-        guard let record = account.state.activeRecord, let client = account.client(for: record) else {
+        let record = if let recordID { account.linkedRecord(id: recordID) } else { account.state.activeRecord }
+        guard let record, let client = account.client(for: record) else {
             throw MediaServiceError.notAuthenticated
         }
         return (record, client)

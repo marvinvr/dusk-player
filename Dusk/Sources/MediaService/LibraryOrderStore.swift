@@ -88,12 +88,18 @@ final class LibraryOrderStore {
     /// account's order, then everything else in server-priority order.
     /// See `LibraryOrderArrangement`.
     var orderedSections: [Library] {
-        LibraryOrderArrangement.effectiveOrder(
+        let order = LibraryOrderArrangement.effectiveOrder(
             libraries: sections,
             layout: layout,
             machineIdentifiers: machineIdentifiers
         )
+        guard let interleave else { return order }
+        return LibraryOrderArrangement.interleaved(order, by: interleave)
     }
+
+    /// How the linked accounts' libraries interleave with the primary
+    /// account's (`LibraryInterleaveStore`). nil without linked accounts.
+    var interleave: LibraryInterleave?
 
     /// Ids of the sections the account has hidden. See
     /// `LibraryOrderArrangement.hiddenIdentities`.
@@ -137,6 +143,7 @@ final class LibraryOrderStore {
         sectionsByServer = [:]
         serverOrder = []
         layout = .neverCustomized
+        interleave = nil
         machineIdentifiers = []
         failedServerIDs = []
         cacheIdentity = nil

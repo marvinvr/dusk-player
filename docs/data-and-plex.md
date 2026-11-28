@@ -58,6 +58,34 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   (`connectAllServers` → `accountServers()`, no discovery round trip),
   per-server recovery and sign-out read it instead. Account preferences,
   watchlist and Seerr route to `primaryAccount`.
+- **Linked accounts** (J-13, 04 §7.3): accounts added from Server Priority ›
+  Add Server next to the primary account. Only Jellyfin can be linked
+  (`AccountLinking`, adopted by `JellyfinAccountProvider` in
+  `JellyfinLinkedAccounts.swift`); a Plex account is always primary. Records and
+  tokens are device-wide in their own keys (`JellyfinLinkedAccounts`, Keychain
+  `JellyfinLinkedAccessToken.<id>`), never in `storedAccounts`, Switch User or
+  the profile scope. Which scope uses which is `LinkedAccountStore`
+  (`LinkedAccounts.<scopeID>`, written only once something is linked), so a Plex
+  Home or Jellyfin user switch also switches the extra servers.
+  `MediaService+LinkedAccounts` files and removes them; every connect pass
+  (`connectAllServers`, the plex.tv-unreachable branch, an account session's
+  pass) appends the scope's linked servers to the list it hands
+  `pool.connectAll`, and `reconnectServer` reconnects a linked server from its
+  own account (never plex.tv discovery). `applyLinkedAccountScope()` runs before
+  the cold-launch restore so a restored linked server resolves to the right
+  user (`JellyfinAccountProvider.record(forServer:)`: active user, then the
+  scope's linked user, then a saved user, then any linked user). Removing one
+  calls `ServerPool.remove(serverID:)` and prunes it from Server Priority;
+  sign-out unlinks every scope's accounts.
+- **Library order with linked accounts** (04 §17): `accountPreferences` becomes
+  `LinkedAccountPreferences` — the primary account's layout, then each linked
+  account's; one write per account with only its own servers' libraries (a
+  linked account failing to read leaves its libraries in server order). How the
+  accounts interleave is device-local per profile (`LibraryInterleaveStore`,
+  `LibraryInterleave.<scopeID>`, written next to every reorder while a linked
+  account exists) and applied by `LibraryOrderArrangement.interleaved`: each
+  stored slot goes to its library's account, filled in that account's own
+  order. Without linked accounts nothing of this runs.
 - **Which provider a server id belongs to:** `ProviderRegistry.kind(for:registry:)`
   — a `ServerRegistry` record, else the provider whose accounts hold the id
   (`ProviderFactory.ownsServer`), else Plex. Nothing new is persisted for it:
@@ -1313,7 +1341,17 @@ always carries the server.
   this one copy and nothing else. It answers "is this the same title as that one,
   on another server" — never use it as a storage key or a request parameter.
   `contentAliases` lists every strong key a copy carries (native plus each
-  external id); nothing reads it yet, it is for providers without a native id.
+  external id). The merges use it to canonicalise (J-13, 04 §6.2):
+  `MediaItemMerge.canonicalPrimaryKeys` builds an alias → native-key index
+  from copies on servers with native ids and re-keys only copies on servers
+  without them (`MediaServerProvider.hasNativeContentIDs`, recorded per server
+  id by the pool in `ContentIdentityRegistry`), so a Jellyfin show, season or
+  episode meets its `plex://` copy. A Plex-only pool registers nothing and is
+  never re-keyed. A copy without ids keeps its heuristic key: it can collapse a
+  row but is never a playback alternate. `ContentAlternatesIndex.register`
+  keeps such a re-keyed copy in its native group when a later list keys it on
+  its external id. On jellyfin-demo 244 of 255 episodes carry ids (11 have
+  none; 1 of 4 series, 1 of 16 seasons).
   - Namespaces are **per type**, not collapsed: a show, its season and its
     episode routinely carry the same tvdb id and must never merge. Clips
     ("Other Videos", which report `type == "movie"` with `subtype == "clip"`)
@@ -1410,6 +1448,13 @@ order. This also governs movie Continue Watching representatives.
   - `.libraryType` (one list per library, `GET /hubs/sections/{id}`): a type tab
     exists to show every library of that type as one screen, so rows of the same
     kind merge across libraries, same server or not.
+  - Mixed providers (J-13): a provider without native ids sends one Recently
+    Added row per library, while a Plex user a server is shared with gets one
+    per library type ("Recently Added Movies", "Recently Added TV", the latter
+    `mixed` and global). Such a provider's library rows fold into another
+    server's type-wide row of the same library kind, which keeps its title and
+    place, so a shared film is in one row. Rows of servers with native ids
+    never fold.
   - After the `.home` merge, `HubMerge.collapsingRepeatedTitles` folds Home rows
     that share a normalized title into the first copy (items merged as above, capped
     at the longest copy, every copy kept as a source for "Show All"). Some Plex

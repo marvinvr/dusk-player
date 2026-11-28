@@ -52,4 +52,6 @@ final class JellyfinServerProvider: MediaServerProvider {
     var liveTV: (any LiveTVProviding)? { JellyfinLiveTV(server: self) }
     var subtitleSearch: (any SubtitleSearchProviding)? { JellyfinSubtitleSearch(server: self) }
     var rating: (any UserRatingProviding)? { nil }
+    /// Jellyfin items carry only external ids (`ProviderIds`).
+    var hasNativeContentIDs: Bool { false }
 }

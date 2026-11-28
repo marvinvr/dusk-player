@@ -283,6 +283,8 @@ Settings:
   disabling it drops its session via `pool.markDisabled`. iOS uses
   `EditButton` + `onMove` + a per-row toggle; tvOS uses position menus. A
   single-server account sees a plain one-row screen with no ordering language.
+  The Add Server row presents `Features/Account/SignInAddServerView` and linked
+  rows can be removed (`MediaService+LinkedAccounts`).
   Its last section links `ConnectionDiagnosticsView` (every candidate, outcome,
   latency and the winner per server; see `docs/data-and-plex.md`).
 - `LibraryOrderSettingsView`/`LibraryOrderSettingsViewModel` edit the order of

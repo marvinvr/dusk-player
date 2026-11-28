@@ -26,6 +26,16 @@ protocol MediaServerProvider: AnyObject, Sendable {
     var liveTV: (any LiveTVProviding)? { get }
     var subtitleSearch: (any SubtitleSearchProviding)? { get }
     var rating: (any UserRatingProviding)? { get }
+
+    /// The provider gives its items a global id of its own (Plex's `plex://`
+    /// guid), so their `ContentKey` is `.native`. A provider without one keys
+    /// on external ids, and the merge layer re-keys its copies onto a native
+    /// copy's key through their shared ids (04 §6.2, `ContentIdentityRegistry`).
+    var hasNativeContentIDs: Bool { get }
+}
+
+extension MediaServerProvider {
+    var hasNativeContentIDs: Bool { true }
 }
 
 /// Who a server is: id, name, provider, version and owner.

@@ -28,8 +28,9 @@ struct ProfileScope: Sendable, Hashable {
 /// from the credentials it already stores (`ProviderFactory.storedAccounts()`),
 /// so an install signed in before accounts existed reads exactly as it was
 /// written. One account is signed in from the sign-in screen at a time (Plex,
-/// or the active Jellyfin user, listed first); linked accounts (04 §7.3)
-/// arrive with J-13.
+/// or the active Jellyfin user, listed first). Linked accounts (04 §7.3) are
+/// not here: they are `AccountLinking` records, filed per profile scope
+/// (`MediaService+LinkedAccounts`).
 @MainActor
 @Observable
 final class AccountStore {

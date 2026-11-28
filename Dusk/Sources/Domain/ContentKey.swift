@@ -237,10 +237,10 @@ extension MediaDetails {
 extension ContentKey {
     /// Every strong key a copy carries: its primary key when that is strong,
     /// plus one key per native or external id (docs/jellyfin/04-architecture.md
-    /// §6.2). The merge layer can use these to re-key a copy whose provider has
-    /// no native global id onto the key of a copy that has one. Nothing reads
-    /// them yet: with Plex alone every copy already has its primary key, so
-    /// merging is unchanged.
+    /// §6.2). The merge layer re-keys a copy whose provider has no native
+    /// global id onto the key of a copy that has one
+    /// (`MediaItemMerge.canonicalPrimaryKeys`); with Plex alone nothing is
+    /// re-keyed.
     static func aliases(
         guid: String?, externalIDs: ExternalIDs, type: MediaKind,
         edition: String?, isClip: Bool, identity: MediaItemID

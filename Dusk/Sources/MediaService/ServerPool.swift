@@ -100,7 +100,7 @@ final class ServerPool {
     /// The provider for a session with `server`, from the factory of the
     /// server's kind.
     private func makeProvider(for server: AccountServer) -> (any MediaServerProvider)? {
-        factory(for: server.clientIdentifier)?.makeServerProvider(
+        let provider = factory(for: server.clientIdentifier)?.makeServerProvider(
             ServerSessionSeed(
                 serverID: server.clientIdentifier,
                 name: server.name,
@@ -109,6 +109,10 @@ final class ServerPool {
                 sourceTitle: server.sourceTitle
             )
         )
+        if let provider, !provider.hasNativeContentIDs {
+            ContentIdentityRegistry.markWithoutNativeIDs(server.clientIdentifier)
+        }
+        return provider
     }
 
     /// Probes every candidate of every known server to completion and records
@@ -387,6 +391,19 @@ final class ServerPool {
 
     func markDisabled(serverID: String) {
         states[serverID] = .disabled
+    }
+
+    /// Drops one server entirely: its session, its record and what a cold
+    /// launch would restore it from. A linked account removed from Server
+    /// Priority only; every other server leaves through discovery.
+    func remove(serverID: String) {
+        states[serverID] = nil
+        servers[serverID] = nil
+        order.removeAll { $0 == serverID }
+        decoders[serverID] = nil
+        reports[serverID] = nil
+        Self.forget(serverID: serverID)
+        Self.saveSnapshots(orderedIdentifiers.compactMap { servers[$0] })
     }
 
     /// Forgets every session. Sign-out and Plex Home switches only — a failing

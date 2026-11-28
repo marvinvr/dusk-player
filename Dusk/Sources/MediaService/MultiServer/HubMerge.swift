@@ -38,15 +38,20 @@ enum HubMerge {
         var groups: [[HomeRow]] = []
         var identities: [String] = []
         var groupsByKey: [String: [Int]] = [:]
+        let typeWide = mode == .home ? typeWideRecentlyAddedKeys(in: lists) : [:]
+        var foldedGroups = Set<Int>()
 
         for list in lists {
             for hub in list {
-                let key = mergeKey(for: hub, mode: mode)
+                let folded = foldedKey(for: hub, typeWide: typeWide)
+                let key = folded ?? mergeKey(for: hub, mode: mode)
                 let existing = groupsByKey[key] ?? []
-                if let index = existing.first(where: { canMerge(hub, into: groups[$0], mode: mode) }) {
+                if let index = existing.first(where: { folded != nil || canMerge(hub, into: groups[$0], mode: mode) }) {
                     groups[index].append(hub)
+                    if folded != nil { foldedGroups.insert(index) }
                     continue
                 }
+                if folded != nil { foldedGroups.insert(groups.count) }
                 groups.append([hub])
                 // Rows that could not join an existing group of the same key are
                 // still separate rows, so their identity has to differ too.
@@ -59,7 +64,10 @@ enum HubMerge {
         var alternates: [ContentKey: [MediaItemID]] = [:]
 
         for (index, group) in groups.enumerated() {
-            guard let representative = group.first else { continue }
+            // A folded group is the type-wide row with other providers'
+            // library rows in it: it keeps the type-wide row's title and place.
+            let typeWideRow = foldedGroups.contains(index) ? group.first(where: isTypeWideRecentlyAdded) : nil
+            guard let representative = typeWideRow ?? group.first else { continue }
             let mergedItems = MediaItemMerge.hubItems(group.map(\.items), for: representative)
             alternates = MediaItemMerge.combine(alternates, mergedItems.alternates)
             merged.append(
@@ -72,6 +80,61 @@ enum HubMerge {
         }
 
         return MergedPlexHubs(hubs: merged, alternates: alternates)
+    }
+
+    // MARK: - Type-wide Recently Added (mixed providers)
+
+    /// A Plex user a server is shared with gets one Recently Added row per
+    /// library type ("Recently Added Movies"), while a provider without native
+    /// ids (Jellyfin) sends one row per library. With both in the pool, the
+    /// same film would sit in two rows. Such a provider's library rows fold
+    /// into another server's type-wide row of the same type (04 §11, J-13).
+    /// Rows of servers with native ids never fold, so a Plex-only pool merges
+    /// exactly as before.
+    private static func typeWideRecentlyAddedKeys(in lists: [[HomeRow]]) -> [LibraryKind: (key: String, serverID: String?)] {
+        var keys: [LibraryKind: (key: String, serverID: String?)] = [:]
+        guard !ContentIdentityRegistry.serversWithoutNativeIDs.isEmpty else { return keys }
+        for hub in lists.joined() where hub.kind == .recentlyAdded {
+            guard let kind = typeWideKind(of: hub), keys[kind] == nil else { continue }
+            keys[kind] = (mergeKey(for: hub, mode: .home), hub.serverID)
+        }
+        return keys
+    }
+
+    /// The library kind a type-wide Recently Added row covers: the kind its
+    /// scope names, or for a row Plex sends as `mixed` ("Recently Added TV",
+    /// global) its type's.
+    private static func typeWideKind(of hub: HomeRow) -> LibraryKind? {
+        switch hub.libraryScope {
+        case let .unresolved(kind): kind
+        case .global: libraryKind(ofRowType: hub.type)
+        case .section: nil
+        }
+    }
+
+    private static func foldedKey(
+        for hub: HomeRow,
+        typeWide: [LibraryKind: (key: String, serverID: String?)]
+    ) -> String? {
+        guard !typeWide.isEmpty, hub.kind == .recentlyAdded, case .section = hub.libraryScope,
+              !ContentIdentityRegistry.hasNativeIDs(hub.serverID),
+              let kind = libraryKind(ofRowType: hub.type),
+              let target = typeWide[kind], target.serverID != hub.serverID else { return nil }
+        return target.key
+    }
+
+    /// The library kind a library row's Plex hub `type` stands for.
+    private static func libraryKind(ofRowType type: String?) -> LibraryKind? {
+        switch type {
+        case "movie": .movie
+        case "show", "season", "episode", "mixed": .show
+        case "clip": .video
+        default: nil
+        }
+    }
+
+    private static func isTypeWideRecentlyAdded(_ hub: HomeRow) -> Bool {
+        hub.kind == .recentlyAdded && typeWideKind(of: hub) != nil
     }
 
     /// Folds Home rows that carry the same title into the first of them.

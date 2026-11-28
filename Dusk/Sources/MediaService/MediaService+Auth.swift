@@ -66,6 +66,10 @@ extension MediaService {
 
     func signOut() {
         tearDownServerSessions(forgetServers: true)
+        // Linked accounts belong to the account signing out (04 §7.3).
+        if !linkingProviders.allSatisfy({ $0.linkedAccountIDs.isEmpty }) {
+            Task { await unlinkAllAccounts() }
+        }
         if let accountSession {
             Task { await accountSession.signOutAll() }
             return

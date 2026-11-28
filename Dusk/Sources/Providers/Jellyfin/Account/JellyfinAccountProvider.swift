@@ -20,6 +20,12 @@ final class JellyfinAccountState {
     /// Each user's `OrderedViews` / `MyMediaExcludes` as last read or written
     /// (`JellyfinAccountPreferences`), by account id.
     @ObservationIgnored var libraryViews: [String: JellyfinLibraryViews] = [:]
+    /// Users linked from Add Server (04 §7.3), any profile scope's. Never the
+    /// active user and never in `records`.
+    var linkedRecords: [JellyfinAccountRecord] = []
+    @ObservationIgnored var linkedTokens: [String: String] = [:]
+    /// The linked users the active profile scope uses (`useLinkedAccounts`).
+    @ObservationIgnored var linkedInScope: [String] = []
 
     var activeRecord: JellyfinAccountRecord? {
         guard let activeAccountID else { return nil }
@@ -75,16 +81,39 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         )
     }
 
+    /// The user a server's requests go out as: the active user on its own
+    /// server, else the profile scope's linked user of that server, else a
+    /// saved user of the primary server, else any linked user of it (a
+    /// session restored before the scope is known).
     @MainActor
     func record(forServer serverID: String) -> JellyfinAccountRecord? {
         let id = JellyfinID.normalized(serverID)
         if let active = state.activeRecord, active.serverID == id { return active }
+        for linkedID in state.linkedInScope {
+            if let linked = state.linkedRecords.first(where: { $0.id == linkedID && $0.serverID == id }) {
+                return linked
+            }
+        }
         return state.records.first { $0.serverID == id }
+            ?? state.linkedRecords.first { $0.serverID == id }
     }
 
     @MainActor
     func token(for record: JellyfinAccountRecord) -> String? {
-        state.tokens[record.id]
+        if isLinked(record) { return state.linkedTokens[record.id] }
+        return state.tokens[record.id]
+    }
+
+    /// A linked record, told apart from a saved user with the same id by its
+    /// `DeviceId` (each sign-in has its own).
+    @MainActor
+    func isLinked(_ record: JellyfinAccountRecord) -> Bool {
+        state.linkedRecords.contains { $0.id == record.id && $0.deviceID == record.deviceID }
+    }
+
+    @MainActor
+    func linkedRecord(id: String) -> JellyfinAccountRecord? {
+        state.linkedRecords.first { $0.id == id }
     }
 
     /// Loads the saved users and their tokens. Screenshot mode and
@@ -105,6 +134,11 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         state.activeAccountID = records.contains { $0.id == active && state.tokens[$0.id] != nil }
             ? active
             : records.first { state.tokens[$0.id] != nil }?.id
+        let linked = JellyfinAccountStore.loadLinkedRecords()
+        state.linkedTokens = Dictionary(uniqueKeysWithValues: linked.compactMap { record in
+            JellyfinAccountStore.linkedToken(accountID: record.id).map { (record.id, $0) }
+        })
+        state.linkedRecords = linked.filter { state.linkedTokens[$0.id] != nil }
     }
 
     @MainActor
@@ -292,7 +326,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     /// when there is one).
     @MainActor
     func client(for record: JellyfinAccountRecord, baseURL: URL? = nil) -> JellyfinClient? {
-        guard let token = state.tokens[record.id] else { return nil }
+        guard let token = token(for: record) else { return nil }
         return JellyfinClient(
             baseURL: baseURL ?? recovering?.session(for: record.serverID)?.baseURL ?? record.baseURL,
             identity: .dusk(deviceID: record.deviceID),

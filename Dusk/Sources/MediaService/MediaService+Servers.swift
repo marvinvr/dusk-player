@@ -45,16 +45,23 @@ extension MediaService {
         // An account-wide pass means "try again now", so it lifts the per-server
         // recovery cooldowns instead of letting them fail requests fast.
         serverRecoveryCooldowns = [:]
+        // The profile's linked accounts ride along with every pass (04 §7.3):
+        // a server missing from the list would be marked offline.
+        applyLinkedAccountScope()
+        let linked = linkedServers().map(\.server)
 
         let discovered: [AccountServer]
         do {
-            discovered = try await discoverServers()
+            discovered = try await discoverServers() + linked
         } catch let error as MediaServiceError where Self.isTransportFailure(error) {
             // plex.tv is unreachable, which says nothing about the servers
             // themselves (a LAN-only network). Validate and select from the
             // stored snapshots instead of leaving restored sessions unchecked;
             // only a pass that finds nothing at all reports the error.
-            let snapshots = ServerPool.storedSnapshots()
+            // Linked servers come from their own accounts, not the snapshots.
+            let snapshots = linked.isEmpty && allLinkedServerIDs.isEmpty
+                ? ServerPool.storedSnapshots()
+                : ServerPool.storedSnapshots().filter { !allLinkedServerIDs.contains($0.clientIdentifier) } + linked
             guard session == serverSessionToken,
                   snapshots.contains(where: { serverPriority.isEnabled($0.clientIdentifier) }) else { throw error }
             plexConnectionLogger.notice("plex.tv unreachable (\(error.localizedDescription, privacy: .public)); selecting from stored snapshots")
@@ -79,6 +86,7 @@ extension MediaService {
         serverPriority.reconcile(discovered: discovered)
 
         await pool.connectAll(discovered, priority: serverPriority, trigger: trigger, using: bootstrapSession)
+        await refreshLinkedAccounts()
 
         // The library-order cache is keyed on the connected servers in priority
         // order, so it invalidates itself when that set or its order changes;
@@ -95,6 +103,16 @@ extension MediaService {
     /// plus the endpoint that worked last, are usually all a LAN needs.
     @discardableResult
     func reconnectServer(serverID: String, reason: String = "Reconnect") async throws -> ServerSession {
+        // A linked server comes from its own account, never from the primary
+        // account's discovery (which would call it "no longer shared").
+        if let linked = linkedServers().first(where: { $0.server.clientIdentifier == serverID }) {
+            plexConnectionLogger.notice("Re-selecting connection for \(linked.server.name, privacy: .public): \(reason, privacy: .public)")
+            guard let connection = await pool.connect(to: linked.server, priority: serverPriority, trigger: reason) else {
+                throw connectionFailure(for: linked.server)
+            }
+            serverRecoveryCooldowns[serverID] = nil
+            return connection
+        }
         if let accountSession {
             guard let server = accountSession.accountServers().first(where: { $0.clientIdentifier == serverID }) else {
                 throw MediaServiceError.noServerConnected
@@ -163,10 +181,21 @@ extension MediaService {
         }
         guard session == serverSessionToken else { return [] }
 
-        let servers = accountSession.accountServers()
+        applyLinkedAccountScope()
+        let servers = accountSession.accountServers() + linkedServers().map(\.server)
         serverPriority.reconcile(discovered: servers)
         await pool.connectAll(servers, priority: serverPriority, trigger: trigger, using: bootstrapSession)
+        await refreshLinkedAccounts()
         return pool.connections
+    }
+
+    /// Re-reads the linked accounts' names and permissions after a pass.
+    private func refreshLinkedAccounts() async {
+        let ids = linkedAccountIDs
+        guard !ids.isEmpty else { return }
+        for provider in linkingProviders {
+            await provider.refreshLinkedAccounts(ids)
+        }
     }
 
     private static func isTransportFailure(_ error: MediaServiceError) -> Bool {

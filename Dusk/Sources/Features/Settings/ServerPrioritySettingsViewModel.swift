@@ -22,6 +22,8 @@ final class ServerPrioritySettingsViewModel {
         let isEnabled: Bool
         /// Color of the status dot.
         let tone: ConnectionStatusTone
+        /// Added from Add Server: the row can be removed again.
+        let isRemovable: Bool
     }
 
     private let media: MediaService
@@ -51,6 +53,7 @@ final class ServerPrioritySettingsViewModel {
         identifiers += pool.priorityOrderedIdentifiers.filter {
             !ranked.contains($0) && pool.server(for: $0) != nil
         }
+        let linked = Set(media.linkedServers().map(\.server.clientIdentifier))
 
         return identifiers.compactMap { serverID in
             guard let server = pool.server(for: serverID) else { return nil }
@@ -58,14 +61,15 @@ final class ServerPrioritySettingsViewModel {
             return Row(
                 id: serverID,
                 name: server.name,
-                ownership: ServerStatusText.ownership(of: server),
+                ownership: media.serverOwnershipLabel(for: server),
                 status: pendingServerIDs.contains(serverID)
                     ? "Connecting…"
                     : ServerStatusText.label(for: state),
                 isEnabled: priority.isEnabled(serverID),
                 tone: pendingServerIDs.contains(serverID)
                     ? .neutral
-                    : ServerStatusText.tone(for: state)
+                    : ServerStatusText.tone(for: state),
+                isRemovable: linked.contains(serverID)
             )
         }
     }
@@ -134,6 +138,13 @@ final class ServerPrioritySettingsViewModel {
         let moved = identifiers.remove(at: current)
         identifiers.insert(moved, at: target)
         media.serverPriority.reorder(visible: identifiers)
+    }
+
+    /// Removes a server added from Add Server, signing out of it unless
+    /// another profile uses it too.
+    func remove(_ serverID: String) async {
+        pendingServerIDs.remove(serverID)
+        await media.removeLinkedServer(serverID)
     }
 
     func setEnabled(_ isEnabled: Bool, for serverID: String) {

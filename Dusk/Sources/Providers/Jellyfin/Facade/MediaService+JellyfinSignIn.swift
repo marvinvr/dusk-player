@@ -15,4 +15,17 @@ extension MediaService {
         tearDownServerSessions(forgetServers: true)
         flow.account.add(result)
     }
+
+    /// The end of the Jellyfin flow opened from Add Server (04 §7.3): the user
+    /// becomes a linked account of the active profile and its server joins
+    /// the pool. The primary account and its sessions stay as they are.
+    func linkJellyfinAccount(_ result: JellyfinSignInFlow.Result) async throws {
+        guard let flow = jellyfinSignInFlow else { return }
+        guard !hasServer(result.record.serverID) else {
+            await flow.account.discard(result)
+            throw JellyfinSignInFlow.Failure.serverAlreadyAdded
+        }
+        let accountID = await flow.account.link(result)
+        await addLinkedAccount(accountID)
+    }
 }

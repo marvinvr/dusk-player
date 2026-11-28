@@ -16,12 +16,40 @@ struct ServerPrioritySettingsView: View {
     @Environment(MediaService.self) private var media
     @Environment(ServerConnectionCoordinator.self) private var connections
     @State private var viewModel: ServerPrioritySettingsViewModel?
+    @State private var isAddingServer = false
+    @State private var pendingRemoval: ServerPrioritySettingsViewModel.Row?
 
     var body: some View {
         content
             .duskSettingsPageBackground()
             .duskNavigationTitle("Server Priority")
             .duskNavigationBarTitleDisplayModeInline()
+            .confirmationDialog(
+                "Remove \(pendingRemoval?.name ?? "this server")?",
+                isPresented: Binding(
+                    get: { pendingRemoval != nil },
+                    set: { if !$0 { pendingRemoval = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingRemoval
+            ) { row in
+                Button("Remove", role: .destructive) {
+                    Task { await viewModel?.remove(row.id) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            #if os(tvOS)
+            .fullScreenCover(isPresented: $isAddingServer) {
+                SignInAddServerView { isAddingServer = false }
+            }
+            #else
+            .sheet(isPresented: $isAddingServer) {
+                SignInAddServerView { isAddingServer = false }
+                    #if os(macOS)
+                    .frame(minWidth: 480, minHeight: 360)
+                    #endif
+            }
+            #endif
             .task {
                 let model = viewModel ?? ServerPrioritySettingsViewModel(
                     media: media,
@@ -78,9 +106,24 @@ struct ServerPrioritySettingsView: View {
             Section {
                 ForEach(viewModel.rows) { row in
                     ServerPriorityRow(row: row, viewModel: viewModel)
+                        .deleteDisabled(!row.isRemovable)
+                        .modifier(ServerRemovalMenu(isRemovable: row.isRemovable) { pendingRemoval = row })
                 }
                 .onMove { offsets, destination in
                     viewModel.move(fromOffsets: offsets, toOffset: destination)
+                }
+                .onDelete { offsets in
+                    pendingRemoval = offsets.map { viewModel.rows[$0] }.first(where: \.isRemovable)
+                }
+
+                if canAddServer {
+                    Button {
+                        isAddingServer = true
+                    } label: {
+                        Text("Add Server")
+                            .foregroundStyle(Color.duskTextPrimary)
+                    }
+                    .duskSuppressTVOSButtonChrome()
                 }
             } header: {
                 Text(viewModel.isSingleServer ? "Server" : "Priority")
@@ -188,6 +231,14 @@ struct ServerPrioritySettingsView: View {
                             title: "Use This Server",
                             isOn: enabledBinding(viewModel, for: row.id, isEnabled: row.isEnabled)
                         )
+
+                        if row.isRemovable {
+                            tvRowDivider
+
+                            TVSettingsActionRow(title: "Remove", tint: .red, role: .destructive) {
+                                pendingRemoval = row
+                            }
+                        }
                     }
                 }
 
@@ -195,6 +246,14 @@ struct ServerPrioritySettingsView: View {
                     title: "All Servers",
                     footer: Self.footerText(isSingleServer: viewModel.isSingleServer)
                 ) {
+                    if canAddServer {
+                        TVSettingsActionRow(title: "Add Server") {
+                            isAddingServer = true
+                        }
+
+                        tvRowDivider
+                    }
+
                     TVSettingsActionRow(
                         title: "Check Again",
                         isLoading: viewModel.isRefreshing
@@ -255,6 +314,10 @@ struct ServerPrioritySettingsView: View {
     }
     #endif
 
+    private var canAddServer: Bool {
+        SignInAddServerView.isAvailable(in: media)
+    }
+
     // MARK: - Copy
 
     private static let noServersMessage = "No Plex servers found on your account."
@@ -311,6 +374,22 @@ private struct ServerPriorityNotice: View {
 // MARK: - iOS row
 
 #if !os(tvOS)
+/// The Remove item on a row added from Add Server; other rows get no menu.
+private struct ServerRemovalMenu: ViewModifier {
+    let isRemovable: Bool
+    let remove: () -> Void
+
+    func body(content: Content) -> some View {
+        if isRemovable {
+            content.contextMenu {
+                Button("Remove", role: .destructive, action: remove)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 private struct ServerPriorityRow: View {
     let row: ServerPrioritySettingsViewModel.Row
     let viewModel: ServerPrioritySettingsViewModel

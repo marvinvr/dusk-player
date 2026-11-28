@@ -98,6 +98,9 @@ final class MediaService {
     let providers: ProviderRegistry
     /// The signed-in accounts, read in place from each provider's credentials.
     let accounts: AccountStore
+    /// The account providers that hold linked accounts (Add Server, 04 §7.3).
+    /// See `MediaService+LinkedAccounts`.
+    let linkingProviders: [any AccountLinking]
     /// Which provider each server id belongs to. Empty: every server is Plex.
     let serverRegistry: ServerRegistry
     let decoder: JSONDecoder
@@ -137,6 +140,7 @@ final class MediaService {
         self.accountProvider = standard.account
         self.providers = providers
         self.accounts = AccountStore(registry: providers)
+        self.linkingProviders = ([standard.account] + standard.additionalAccounts).compactMap { $0 as? any AccountLinking }
 
         #if DEBUG
         let readsStoredSignIn = !ScreenshotMode.startsSignedOut
@@ -163,6 +167,8 @@ final class MediaService {
         // server tokens are real sign-ins too.
         if readsStoredSignIn {
             migrateLegacySingleServerState()
+            // A restored linked server resolves to the user this profile links.
+            applyLinkedAccountScope()
             restorePersistedSessions()
         }
     }

@@ -109,28 +109,54 @@ struct JellyfinPolicySnapshot: Codable, Sendable, Hashable {
 /// - UserDefaults `JellyfinAccounts`: `[JellyfinAccountRecord]` as JSON.
 /// - UserDefaults `JellyfinActiveAccountID`: the active record's id.
 /// - Keychain `JellyfinAccessToken.<accountID>`: each record's token.
+/// - UserDefaults `JellyfinLinkedAccounts` and Keychain
+///   `JellyfinLinkedAccessToken.<accountID>`: the users linked from Add Server
+///   (04 §7.3), kept apart so a linked user never becomes the primary one and
+///   never shares a token entry with a saved user of the primary server.
 enum JellyfinAccountStore {
     static let defaultsAccountsKey = "JellyfinAccounts"
     static let defaultsActiveAccountKey = "JellyfinActiveAccountID"
     static let keychainTokenPrefix = "JellyfinAccessToken"
+    static let defaultsLinkedAccountsKey = "JellyfinLinkedAccounts"
+    static let keychainLinkedTokenPrefix = "JellyfinLinkedAccessToken"
 
     static func tokenKey(accountID: String) -> String {
         "\(keychainTokenPrefix).\(accountID)"
     }
 
+    static func linkedTokenKey(accountID: String) -> String {
+        "\(keychainLinkedTokenPrefix).\(accountID)"
+    }
+
     static func loadRecords(defaults: UserDefaults = .standard) -> [JellyfinAccountRecord] {
-        guard let data = defaults.data(forKey: defaultsAccountsKey),
+        loadRecords(key: defaultsAccountsKey, defaults: defaults)
+    }
+
+    static func saveRecords(_ records: [JellyfinAccountRecord], defaults: UserDefaults = .standard) {
+        saveRecords(records, key: defaultsAccountsKey, defaults: defaults)
+    }
+
+    static func loadLinkedRecords(defaults: UserDefaults = .standard) -> [JellyfinAccountRecord] {
+        loadRecords(key: defaultsLinkedAccountsKey, defaults: defaults)
+    }
+
+    static func saveLinkedRecords(_ records: [JellyfinAccountRecord], defaults: UserDefaults = .standard) {
+        saveRecords(records, key: defaultsLinkedAccountsKey, defaults: defaults)
+    }
+
+    private static func loadRecords(key: String, defaults: UserDefaults) -> [JellyfinAccountRecord] {
+        guard let data = defaults.data(forKey: key),
               let records = try? JSONDecoder().decode([JellyfinAccountRecord].self, from: data) else {
             return []
         }
         return records
     }
 
-    static func saveRecords(_ records: [JellyfinAccountRecord], defaults: UserDefaults = .standard) {
+    private static func saveRecords(_ records: [JellyfinAccountRecord], key: String, defaults: UserDefaults) {
         if records.isEmpty {
-            defaults.removeObject(forKey: defaultsAccountsKey)
+            defaults.removeObject(forKey: key)
         } else if let data = try? JSONEncoder().encode(records) {
-            defaults.set(data, forKey: defaultsAccountsKey)
+            defaults.set(data, forKey: key)
         }
     }
 
@@ -158,5 +184,19 @@ enum JellyfinAccountStore {
 
     static func deleteToken(accountID: String) {
         KeychainHelper.delete(key: tokenKey(accountID: accountID))
+    }
+
+    static func linkedToken(accountID: String) -> String? {
+        KeychainHelper.load(key: linkedTokenKey(accountID: accountID))
+            .flatMap { String(data: $0, encoding: .utf8) }?
+            .nilIfEmpty
+    }
+
+    static func saveLinkedToken(_ token: String, accountID: String) {
+        KeychainHelper.save(key: linkedTokenKey(accountID: accountID), data: Data(token.utf8))
+    }
+
+    static func deleteLinkedToken(accountID: String) {
+        KeychainHelper.delete(key: linkedTokenKey(accountID: accountID))
     }
 }

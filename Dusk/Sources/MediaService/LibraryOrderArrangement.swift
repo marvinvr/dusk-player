@@ -64,6 +64,31 @@ enum LibraryOrderArrangement {
         return placed + libraries.filter { !used.contains($0.id) }
     }
 
+    /// Interleaves the accounts' libraries the way the profile last ordered
+    /// them in Dusk (04 §17): each stored slot that still names a library
+    /// is given to that library's account, and each account fills its slots
+    /// with its own libraries in `order`'s order (the account's own order).
+    /// Libraries beyond the stored slots follow in `order`'s order.
+    static func interleaved(_ order: [Library], by interleave: LibraryInterleave) -> [Library] {
+        let present = Dictionary(order.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let pattern = interleave.slots.compactMap { present[$0].map(interleave.owner(of:)) }
+        guard !pattern.isEmpty else { return order }
+
+        var queues: [String: [Library]] = [:]
+        for library in order {
+            queues[interleave.owner(of: library), default: []].append(library)
+        }
+        var result: [Library] = []
+        result.reserveCapacity(order.count)
+        for owner in pattern {
+            guard var queue = queues[owner], !queue.isEmpty else { continue }
+            result.append(queue.removeFirst())
+            queues[owner] = queue
+        }
+        let used = Set(result.map(\.id))
+        return result + order.filter { !used.contains($0.id) }
+    }
+
     /// `Library.id`s of the connected servers' sections the account has
     /// hidden, whether in Dusk or in another client of the account. Duplicate
     /// entries: the first entry for a section decides.

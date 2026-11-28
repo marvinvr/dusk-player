@@ -722,7 +722,8 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
 - `Settings › Libraries › Server Priority` opens `ServerPrioritySettingsView` on
   every platform. It answers two questions and nothing else: in which order the
   servers rank, and which of them Dusk uses at all.
-- Each row shows the server name, its ownership ("Your server" / "Shared by X"),
+- Each row shows the server name, its ownership ("Your server" / "Shared by X";
+  a Jellyfin server says "Jellyfin", `MediaService.serverOwnershipLabel`),
   and its live status from `pool.state(for:)` — Local, Remote, Relay, Connecting…,
   Offline, Not authorized, Disabled. The words come from `ServerStatusText` so the
   rest of the app says the same thing.
@@ -743,6 +744,18 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
 - iOS/iPadOS use `EditButton` + `onMove` plus a per-row toggle; tvOS gives each
   server its own section with a position menu and a "Use This Server" toggle. The
   same tvOS rule as Library Order applies: **no focus-driven drag**.
+- **Add Server** (J-13, docs/jellyfin/04-architecture.md §7.3) is the last row
+  of the server list on iOS/macOS and the first row of "All Servers" on tvOS. It
+  opens `SignInAddServerView`, the sign-in host's Jellyfin flow (sheet; full
+  screen on tvOS) whose result becomes a **linked account** of the active profile
+  instead of the primary account. A server already in the pool is refused at the
+  address step ("This server is already in Dusk."). Only Jellyfin can be linked:
+  the Plex account is always the primary one. A Plex-only install sees this one
+  row and nothing else new.
+- A linked server's row can be removed: swipe / Delete in edit mode / context
+  menu on iOS and macOS (`deleteDisabled` keeps every other row as it was), a red
+  "Remove" row in its tvOS section. A confirmation follows; removing logs that
+  account out unless another profile still links it.
 - The visible rows are not the stored list — a server that has gone missing keeps
   its slot in `ServerPriorityStore`. Reordering therefore goes through
   `reorder(visible:)`, which re-applies the new order to the visible slots only.

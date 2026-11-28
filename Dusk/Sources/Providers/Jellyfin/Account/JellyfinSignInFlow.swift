@@ -37,6 +37,8 @@ struct JellyfinSignInFlow: SignInFlow {
         case wrongCredentials
         case wrongPassword
         case userUnavailable
+        /// Add Server only: the server is in Dusk already.
+        case serverAlreadyAdded
 
         var errorDescription: String? {
             switch self {
@@ -46,6 +48,7 @@ struct JellyfinSignInFlow: SignInFlow {
             case .wrongCredentials: "Incorrect user name or password."
             case .wrongPassword: "Incorrect password."
             case .userUnavailable: "That user is no longer available."
+            case .serverAlreadyAdded: "This server is already in Dusk."
             }
         }
     }
