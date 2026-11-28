@@ -24,7 +24,8 @@ privacy policy makes:
   carve-out is the technical profile on error reports (container, codecs, HDR
   format, resolution bucket, media server `major.minor.patch`, connection
   candidate classes such as `lan_https`, and on `dropped_frames` /
-  `playback_stall_recovery` the playback position in whole minutes), and it
+  `playback_stall_recovery` the playback position in whole minutes, and only
+  from debug and TestFlight builds), and it
   only passes through allowlists — see
   [Error reports](#error-reports).
 - **Errors carry codes, never messages.** An error is reduced to its domain and
@@ -178,7 +179,7 @@ Properties — the complete list:
 | `provider` | `plex`, `jellyfin`: the playing server's provider on playback categories; else the install's signed-in accounts, `both` when accounts of both kinds are |
 | `tried`, `failed` | `connection_failed` only: sorted distinct candidate classes, `<lan\|tailscale\|remote\|relay>[_plex_direct]_<http\|https>`, e.g. `lan_plex_direct_https,relay_https`. Domain/code or `http_status` (or `kind`) on this category describe the best-ranked failed candidate |
 | `count` | Bucketed (exact to 10, then tens, hundreds, thousands) |
-| `position_min` | `dropped_frames` and `playback_stall_recovery`: playback position in whole minutes (capped at 600), to see whether they cluster in time. Not part of the signature |
+| `position_min` | `dropped_frames` and `playback_stall_recovery`: playback position in whole minutes (capped at 600), to see whether they cluster in time. Not part of the signature. Sent only when `BuildChannel.isTestFlight` (debug and TestFlight); App Store builds omit it |
 | `engine` | `avplayer`, `vlckit` |
 | `delivery` | `direct_play`, `download`, `transcode`, `server_stream`, `remux`, `airplay`, `live_tv` |
 | `network` | `file`, `lan`, `remote` |
