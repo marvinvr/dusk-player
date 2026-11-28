@@ -1,0 +1,117 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-11-27T20:40:59.4136976Z",
+   "GenreItems": [],
+   "Genres": [],
+   "HasSubtitles": true,
+   "Id": "d718a08d77dc5bf3ce58e57a2dc0fcb8",
+   "ImageBlurHashes": {
+    "Primary": {
+     "1cea25a8e408ffbb246dfe4c1ff9916e": "W,Ih,0:|osz5rL]}xujXbFnTWWoJ-;s$W,ilRRxX-;sibEi*aNxW"
+    }
+   },
+   "ImageTags": {
+    "Primary": "1cea25a8e408ffbb246dfe4c1ff9916e"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Dusk Subtitles ASS",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 600210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "d718a08d77dc5bf3ce58e57a2dc0fcb8",
+    "Key": "d718a08d-77dc-5bf3-ce58-e57a2dc0fcb8",
+    "LastPlayedDate": "2026-11-28T13:34:15.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-23T13:31:01.8315702Z",
+   "GenreItems": [],
+   "Genres": [],
+   "HasSubtitles": true,
+   "Id": "393119b980a6b414852a2a572ceb7467",
+   "ImageBlurHashes": {
+    "Primary": {
+     "57d65d52bcb2533f34905718b0843877": "W~J[-G;ZXLqVms^JxuoHfhnUjGs.jYf9n%jbn%f8xtn$n$esnkso"
+    }
+   },
+   "ImageTags": {
+    "Primary": "57d65d52bcb2533f34905718b0843877"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "AV1 SDR Test (2026)",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 240210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "393119b980a6b414852a2a572ceb7467",
+    "Key": "393119b9-80a6-b414-852a-2a572ceb7467",
+    "LastPlayedDate": "2026-11-28T13:19:10.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:00.8840558Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "66e1e0d2e8188c6c36162142eb74e26b",
+   "ImageBlurHashes": {
+    "Primary": {
+     "25c0d63ff20cd77e49c4ee47d40c42a3": "WEB|1,Mx01%MibtR_3f6Dij[xvaeD*xuaKM|%gV@v~WBXRoyxakC"
+    }
+   },
+   "ImageTags": {
+    "Primary": "25c0d63ff20cd77e49c4ee47d40c42a3"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P7 MEL - Awaken Girl Color Accuracy (2020)",
+   "PremiereDate": "2022-03-27T14:52:12.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 110210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "66e1e0d2e8188c6c36162142eb74e26b",
+    "Key": "66e1e0d2-e818-8c6c-3616-2142eb74e26b",
+    "LastPlayedDate": "2026-11-27T19:24:35.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 3
+}

@@ -67,11 +67,14 @@ server `feedface…`, user `5ca1ab1e…`, the fake token) and no Plex account.
   `PlaybackInfo` only, maps the placeholder ids to the real ones and back, and
   scrubs like `scripts/jellyfin/record_fixtures.sh`. Launch the app once per
   screen against it, then commit the snapshot.
-- The 2026-11-28 snapshot covers, on iPhone and Apple TV: `home`, `movies`,
-  `shows`, `detail` (Knives Out `980dffd6dfa0d8cfd69e5bd6b350e983`, The Office
+- The 2026-11-28 snapshot covers, on iPhone, iPad and Apple TV: `home`,
+  `movies`, `shows` (not Apple TV), `detail` (Knives Out
+  `980dffd6dfa0d8cfd69e5bd6b350e983`, The Office
   `4eb7e22c1653ab565cf44daa4176ca56`), `search` (`Knives`), `settings`,
   `serverPriority`, and on iPhone `playlists`, `collections`, `photos`.
-  Replayed, all requests hit and the screenshots match the recording.
+  Replayed, all requests hit and the screenshots match the recording. Each
+  device asks its own row sizes, so a new device or screen needs a record
+  pass first (replies that match only by path show up as `path` in the log).
 
 When changing routing, sign-in, the player HUD or Home loading, keep these
 hooks compiling and behaving; a broken hook only shows up when screenshots are

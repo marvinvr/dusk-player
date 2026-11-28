@@ -1256,8 +1256,9 @@ no launch-argument gate to remove (§1).
     On Apple TV the launch focus lands on the new row in about one run in
     three. G6: everything matches except the Home recommendation shelves' locally
     filtered genre pages (`loadLocallyFilteredCandidates`), whose genres and
-    pages come from `dailySeed`, so the 11-27 baseline cannot match another
-    day. One `movie-detail` run hit a plex.tv timeout through the proxy and
+    pages come from `dailySeed`. The baseline commit itself (`8f1ba424`)
+    shows the same extra `sections/18|20/all?…size=150&sort=titleSort`
+    requests when checked on 11-28, so this is day noise, not a Phase J change. One `movie-detail` run hit a plex.tv timeout through the proxy and
     passed on re-run.
   - Jellyfin mode for the screenshot mock: `-DuskScreenshotJellyfin <url>` +
     `scripts/jellyfin/mock_jellyfin.py` (record against jellyfin-demo, replay
@@ -1274,23 +1275,23 @@ no launch-argument gate to remove (§1).
     reference updated); README, product-and-scope and AGENTS no longer call
     Dusk Plex-only; `downloads-and-offline.md` states the converted-size fact
     below.
-  - Matrix (§6), iPhone and Apple TV against jellyfin-demo through the
-    recording proxy (`~/dusk-qa/jellyfin/J-14/`), compared with G6's plex-demo
+  - Matrix subset (Home, Browse, Detail and Search rows of §6), iPhone and
+    Apple TV against jellyfin-demo through the recording proxy (`~/dusk-qa/jellyfin/J-14/`), compared with G6's plex-demo
     shots: Home, Movies grid, movie, show, season, episode, search match
     except allowed rows (no rating line or Rate star, episode content rating,
-    the Videos library's tab). Earlier packages' live checks stand for the
-    rest; nothing was re-run on iPad or Mac (never launched on the Mac).
+    the Videos library's tab). iPad: Home, Movies, detail, search, Settings
+    and Server Priority through the replay mock only. Earlier packages' live
+    checks stand for the rest; Mac not run (never launched on the Mac).
   - J-08b sizes: Dusk sends the preset as `MaxStreamingBitrate`; Jellyfin's
     software x264 encode uses it as `-maxrate` on a CRF encode, so files come
     out under bitrate × duration. A platform difference, not fixable in the
     client: proposed for the §6 allowed list (Marvin), with the 12/8 Mbps
     entries giving nearly the same file.
   - Open:
-    - tvOS: a screenshot route to Search or Settings lands on Movies / TV
-      Shows on Jellyfin, where Videos and Photos tabs join after their probes.
-      Selection seems to follow the tab index when tabs are inserted. A user
-      would only see it if tabs change while a later tab is selected; not
-      fixed (shared tab shell, unverified on device).
+    - tvOS, Jellyfin mock: one run each of the Search and Settings
+      screenshot routes landed on Movies / TV Shows instead (Videos and
+      Photos tabs join after their probes there); `serverPriority` routed
+      correctly in a later run. Cause not traced, not fixed.
     - Still not run live: J-13's cold-launch restore of Plex + linked
       Jellyfin and cross-provider watched fan-out (no plex.tv sign-in outside
       screenshot mode; the smoke proxy blocks plex.tv writes).

@@ -54,6 +54,18 @@
   "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Episode&ismissing=false&limit=15&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
+  "file": "get-items-0c54ff1680.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Episode&ismissing=false&limit=22&parentid=a8ee6ba847f2671fe06a474d749352b9&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-41e397a3ff.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Episode&ismissing=false&limit=22&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
   "file": "get-items-8059f6952f.json",
   "method": "GET",
   "path": "/items",
@@ -64,6 +76,18 @@
   "method": "GET",
   "path": "/items",
   "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Episode&isplayed=true&limit=15&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-fdc54bf422.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Episode&isplayed=true&limit=22&parentid=a8ee6ba847f2671fe06a474d749352b9&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-b1d5821758.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Episode&isplayed=true&limit=22&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
   "file": "get-items-1408d4f9ee.json",
@@ -84,6 +108,24 @@
   "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=false&limit=15&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
+  "file": "get-items-04209ed3bf.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=false&limit=22&parentid=7ec4c7fea6c92e293346e6edb12b92cb&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-4f1550d558.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=false&limit=22&parentid=cbcdd01d873770bc0709c2b8e441f372&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-d36d3a92f7.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=false&limit=22&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
   "file": "get-items-264f575bd6.json",
   "method": "GET",
   "path": "/items",
@@ -102,6 +144,24 @@
   "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=true&limit=15&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
+  "file": "get-items-63b35f8c84.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=true&limit=22&parentid=7ec4c7fea6c92e293346e6edb12b92cb&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-6ceabd6cda.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=true&limit=22&parentid=cbcdd01d873770bc0709c2b8e441f372&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-eff578a5ac.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&isplayed=true&limit=22&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&recursive=true&sortby=DatePlayed&sortorder=Descending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
   "file": "get-items-3c84cf374e.json",
   "method": "GET",
   "path": "/items",
@@ -118,6 +178,24 @@
   "method": "GET",
   "path": "/items",
   "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&limit=15&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-cb5ed294e9.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&limit=22&parentid=7ec4c7fea6c92e293346e6edb12b92cb&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-39a2be051e.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&limit=22&parentid=cbcdd01d873770bc0709c2b8e441f372&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-e4ad4215b3.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Movie&limit=22&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&recursive=true&sortby=PremiereDate%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
   "file": "get-items-8d9d9cc0fa.json",
@@ -166,6 +244,18 @@
   "method": "GET",
   "path": "/items",
   "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Series&isplayed=false&limit=15&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-129f13ef13.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Series&isplayed=false&limit=22&parentid=a8ee6ba847f2671fe06a474d749352b9&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-c4844327cb.json",
+  "method": "GET",
+  "path": "/items",
+  "query": "enabletotalrecordcount=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated&includeitemtypes=Series&isplayed=false&limit=22&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&recursive=true&sortby=CommunityRating%2CSortName&sortorder=Descending%2CAscending&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
   "file": "get-items-60c5b0f2f1.json",
@@ -534,6 +624,42 @@
   "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=15&parentid=f4415c72cc16920fce19d78d636a3ce7&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
+  "file": "get-items-latest-6a6916d163.json",
+  "method": "GET",
+  "path": "/items/latest",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=22&parentid=7ec4c7fea6c92e293346e6edb12b92cb&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-latest-a3ba12137d.json",
+  "method": "GET",
+  "path": "/items/latest",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=22&parentid=a8ee6ba847f2671fe06a474d749352b9&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-latest-9698822762.json",
+  "method": "GET",
+  "path": "/items/latest",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=22&parentid=cbcdd01d873770bc0709c2b8e441f372&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-latest-8eb3724381.json",
+  "method": "GET",
+  "path": "/items/latest",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=22&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-latest-ee5d5f39a2.json",
+  "method": "GET",
+  "path": "/items/latest",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=22&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-items-latest-2a6aa68bcc.json",
+  "method": "GET",
+  "path": "/items/latest",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&groupitems=true&limit=22&parentid=f4415c72cc16920fce19d78d636a3ce7&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
   "file": "get-livetv-channels-15c41b4c59.json",
   "method": "GET",
   "path": "/livetv/channels",
@@ -636,6 +762,18 @@
   "query": "enableresumable=false&enablerewatching=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=20&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
+  "file": "get-shows-nextup-4002d7b28f.json",
+  "method": "GET",
+  "path": "/shows/nextup",
+  "query": "enableresumable=false&enablerewatching=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&parentid=a8ee6ba847f2671fe06a474d749352b9&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-shows-nextup-aee21673aa.json",
+  "method": "GET",
+  "path": "/shows/nextup",
+  "query": "enableresumable=false&enablerewatching=false&fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
   "file": "get-system-info-public-316da814ab.json",
   "method": "GET",
   "path": "/system/info/public",
@@ -706,6 +844,36 @@
   "method": "GET",
   "path": "/useritems/resume",
   "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=20&mediatypes=Video&parentid=f4415c72cc16920fce19d78d636a3ce7&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-useritems-resume-f39853d3d7.json",
+  "method": "GET",
+  "path": "/useritems/resume",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&mediatypes=Video&parentid=7ec4c7fea6c92e293346e6edb12b92cb&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-useritems-resume-297fe94697.json",
+  "method": "GET",
+  "path": "/useritems/resume",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&mediatypes=Video&parentid=a8ee6ba847f2671fe06a474d749352b9&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-useritems-resume-d761f27d88.json",
+  "method": "GET",
+  "path": "/useritems/resume",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&mediatypes=Video&parentid=cbcdd01d873770bc0709c2b8e441f372&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-useritems-resume-a39b5ccf96.json",
+  "method": "GET",
+  "path": "/useritems/resume",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&mediatypes=Video&parentid=d9afecc3a6abc4b6233bdd3a92bc2a7d&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
+ },
+ {
+  "file": "get-useritems-resume-d40b49ad40.json",
+  "method": "GET",
+  "path": "/useritems/resume",
+  "query": "fields=ProviderIds%2CGenres%2CChildCount%2CRecursiveItemCount%2CDateCreated%2COverview&limit=22&mediatypes=Video&parentid=f137a2dd21bbc1b99aa5c0f6bf02a805&userid=5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
  },
  {
   "file": "get-users-me-34bbffebbe.json",

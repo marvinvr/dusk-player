@@ -1,0 +1,88 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.792,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:56:50.0000000Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    }
+   ],
+   "Genres": [
+    "Comedy"
+   ],
+   "HasSubtitles": true,
+   "Id": "e81233b0eb7aa32219e3278c455ea807",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "68153018696963911aa5e631f3890765": "WDDI|9ISIU~W%MR*Rh?bM_%LIV9Z_3V?V@X9oMM|-;M_RPxuoyoz",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "68153018696963911aa5e631f3890765"
+   },
+   "IndexNumber": 2,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Diversity Day",
+   "OriginalLanguage": "en",
+   "Overview": "A consultant arrives to teach the staff about tolerance and diversity but Michael insists on imparting his own knowledge. Meanwhile, Jim struggles to keep hold of a lucrative contract extension.",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-03-28T22:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664514",
+    "Tmdb": "170132",
+    "TvRage": "200104",
+    "Tvdb": "110414"
+   },
+   "RunTimeTicks": 13310800000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "e81233b0eb7aa32219e3278c455ea807",
+    "Key": "e81233b0-eb7a-a322-19e3-278c455ea807",
+    "LastPlayedDate": "2026-11-28T15:36:19.4199467Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 695560000,
+    "Played": false,
+    "PlayedPercentage": 5.2255311476395105
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 1
+}

@@ -1,0 +1,353 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.55,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:56:16.0000000Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    }
+   ],
+   "Genres": [
+    "Comedy"
+   ],
+   "HasSubtitles": true,
+   "Id": "bf695ca96f49ed398033495d141110b4",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "2951db227fc18090be8ff9fc256faec9": "WAC$yIx^xvE00JoKxu~qt7D%t7D%Ipt7xv?bM{Rj_2%M%Mxaj[Rj",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "2951db227fc18090be8ff9fc256faec9"
+   },
+   "IndexNumber": 1,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Pilot",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-03-23T23:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664521",
+    "Tmdb": "170135",
+    "TvRage": "200103",
+    "Tvdb": "110413"
+   },
+   "RunTimeTicks": 14051620000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "bf695ca96f49ed398033495d141110b4",
+    "Key": "73244001001",
+    "LastPlayedDate": "2026-11-28T13:34:15.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.023,
+   "Container": "mkv",
+   "DateCreated": "2026-06-19T20:26:07.2624137Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "2a7c385320c3c1409bdb10acd9bb1aaa",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "032591a362a8b338e43d720af186a172": "WPGb-lIUIU%Mxu-;%Ms:ofj[ofRj~qt7ayoeR+bH?aofxuayWEof",
+     "323da82bb94c2c94cd072399fe3462d1": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "032591a362a8b338e43d720af186a172"
+   },
+   "IndexNumber": 3,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "In Perpetuity",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "fe534a8faf46aabe947fb46815c0d635",
+   "ParentPrimaryImageTag": "323da82bb94c2c94cd072399fe3462d1",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2022-02-23T23:00:00.0000000Z",
+   "ProductionYear": 2022,
+   "ProviderIds": {
+    "Imdb": "tt13399816",
+    "Tmdb": "3396430",
+    "Tvdb": "8891223"
+   },
+   "RunTimeTicks": 34014400000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "2a7c385320c3c1409bdb10acd9bb1aaa",
+    "Key": "371980001003",
+    "LastPlayedDate": "2026-11-27T20:43:48.577082Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.238,
+   "Container": "mkv",
+   "DateCreated": "2026-06-19T20:24:59.5834231Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "55b8b869a6031bce5e16e6962788464c",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "323da82bb94c2c94cd072399fe3462d1": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL",
+     "b3c1242ba919f440e6a9ecf8632a6b74": "WpKBm,-;_3-;t7%M~Xxvs;ofkBt7%Lt7D%WAaeR*?vt7M{t7WBj[",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "b3c1242ba919f440e6a9ecf8632a6b74"
+   },
+   "IndexNumber": 2,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Half Loop",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "fe534a8faf46aabe947fb46815c0d635",
+   "ParentPrimaryImageTag": "323da82bb94c2c94cd072399fe3462d1",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2022-02-16T23:00:00.0000000Z",
+   "ProductionYear": 2022,
+   "ProviderIds": {
+    "Imdb": "tt13393872",
+    "Tmdb": "3396429",
+    "Tvdb": "8891222"
+   },
+   "RunTimeTicks": 32039140000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "55b8b869a6031bce5e16e6962788464c",
+    "Key": "371980001002",
+    "LastPlayedDate": "2026-11-27T20:43:48.5487161Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.166,
+   "Container": "mkv",
+   "DateCreated": "2026-06-19T20:23:42.9093009Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "ac6c6131ff98e20e4ffda2c8de489a72",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "323da82bb94c2c94cd072399fe3462d1": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL",
+     "beef68141c01cc7aa8d3762a8376f658": "W784bz-:4.IpR*WB%LofR%WCWVay0KNG-;xtxZt7IoR*xut7t6of",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "beef68141c01cc7aa8d3762a8376f658"
+   },
+   "IndexNumber": 1,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Good News About Hell",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "fe534a8faf46aabe947fb46815c0d635",
+   "ParentPrimaryImageTag": "323da82bb94c2c94cd072399fe3462d1",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2022-02-16T23:00:00.0000000Z",
+   "ProductionYear": 2022,
+   "ProviderIds": {
+    "Imdb": "tt11650328",
+    "Tmdb": "1982925",
+    "Tvdb": "8891221"
+   },
+   "RunTimeTicks": 34367250000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "ac6c6131ff98e20e4ffda2c8de489a72",
+    "Key": "371980001001",
+    "LastPlayedDate": "2026-11-27T20:43:48.5128732Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 4
+}
