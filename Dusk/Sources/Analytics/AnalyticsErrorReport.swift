@@ -21,7 +21,9 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// `count`: recovery attempt (1 or 2).
     case playbackStallRecovery = "playback_stall_recovery"
     /// A decoder or converter could not run: `truehd` (VLCKit could not open
-    /// it) or `dv7_conversion` (Dolby Vision 7 → 8.1 failed mid-stream).
+    /// it), `dv7_conversion` (Dolby Vision 7 → 8.1 failed mid-stream) or
+    /// `videotoolbox` (libvlc's hardware video decoder gave up mid-play;
+    /// `count`: failures on the item, `position_min`).
     case decoderFailed = "decoder_failed"
     /// The engine dropped frames above the threshold
     /// (`DroppedFrameThreshold`). `count`: dropped frames, bucketed. With a
@@ -77,6 +79,9 @@ enum AnalyticsErrorReason: String, Sendable {
     // decoder_failed
     case trueHD = "truehd"
     case dolbyVision7Conversion = "dv7_conversion"
+    /// libvlc's VideoToolbox decoder gave up mid-play and fell back to
+    /// software (`VLCHardwareDecoderRecovery`); the engine reopens in place.
+    case videoToolbox = "videotoolbox"
     // dropped_frames (VLCKit video watchdog re-seeked in place)
     case lateFramesReseek = "late_frames_reseek"
     /// The same item needed the watchdog again: the last re-seek did not hold.

@@ -1605,6 +1605,47 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   the in-place seek did not hold; a tvOS scrub also pauses/resumes (audio unit
   restart), so that is the next thing to try.
 
+### VLCKit hardware decoder loss (VideoToolbox → software, reopen in place)
+- 2.0.0 (387) still turned choppy after ~8–10 min on Apple TV 4K (8-bit
+  1080p HEVC MKV, DTS-HD MA, forced PGS → native drawable), watchdog and all.
+  One mechanism in libvlc 3 fits that build. It conflicts with the earlier
+  report that a manual seek cured it, so it may not be the only cause. In
+  `modules/codec/videotoolbox.m` (libvlc commit 79128878, VLCKit 3.7.3), one
+  `kVTVideoDecoderBadDataErr`,
+  an unknown status, `NotAvailableNow`, or two restarts without a good frame
+  log `decoder failure, Abort.`. That sets `videotoolbox-failed` on the
+  decoder object and reloads the ES onto `avcodec`. The variable lives as long
+  as the decoder, so a seek or flush keeps software decoding for the rest of
+  the input. Only a reopen creates a decoder that tries VideoToolbox again.
+- Measured on the dusk3 macOS VLCKit (headless libvlc harness, dummy vout and
+  aout, 1080p23.976 HEVC Main ~5 Mbit/s + DTS 5.1 MKV, M5 Max): VideoToolbox
+  ~1 % CPU, avcodec ~27–32 % (~30×). A few corrupt 400-byte spans demoted VT
+  to avcodec mid-play, a seek back into clean data stayed on avcodec, and stop
+  + reopen brought VideoToolbox back. CPU-starved software decoding (E-core
+  QoS) showed the field symptom exactly: audio counters steady, about half the
+  pictures displayed, 40–45 % counted as `lostPictures`. The watchdog fires
+  on that, but its re-seek cannot cure it.
+- Simulator: `device doesn't support HEVC` (no hardware HEVC, so VT is never
+  tried) and H.264 fails at open with `kVTCouldNotFindVideoDecoderErr`. The
+  simulator always decodes in software and cannot reproduce this. The device
+  trigger (which VT status, at 8–10 min) is unverified.
+- `VLCHardwareDecoderRecovery`: `VLCLibraryLogBridge` counts the `decoder
+  failure, Abort.` errors and remembers the last `using video decoder module
+  "x"` (debug lines reach the bridge whatever the verbosity). On the 2 s
+  quality tick the engine reports a mid-play loss as `decoder_failed` ·
+  `videotoolbox`, plays on in software until the position is 12 s past it (the
+  reopen seeks to the keyframe before its target and must not land in the
+  same damaged GOP), then calls `recoverFromStall()`. Two reopens per item. A
+  failure on an input that never displayed a picture counts as start-up
+  (no hardware, unsupported stream) and is left alone. Outside SharePlay and
+  live streams only, the same eligibility as the watchdog. The watchdog is
+  held while a reopen is pending; it would otherwise re-seek into the same
+  software decoder just before the reopen.
+- Playback Info shows `Video Decoder` (`videotoolbox (hardware)` /
+  `avcodec (software)`, plus the failure count) and `Thermal State`. When it
+  turns choppy on device, these two rows separate a VT loss from a throttled
+  hardware path.
+
 ### Audio revive machinery (dormant) and session ownership
 
 > Full history, root-cause analysis, false leads, and diagnostic tooling for
