@@ -56,6 +56,24 @@ private final class VLCLibraryLogBridge: NSObject, VLCLogging, @unchecked Sendab
         failureLock.withLock { failures }
     }
 
+    private var hardwareVideoFailures = 0
+    private var videoDecoderModule: String?
+
+    /// How many times libvlc's VideoToolbox decoder gave up and reloaded the
+    /// ES onto a software decoder ("decoder failure, Abort.", only logged by
+    /// `modules/codec/videotoolbox.m` on Apple platforms). Never reset; read
+    /// by `VLCHardwareDecoderRecovery` against a baseline.
+    var hardwareVideoDecoderFailures: Int {
+        failureLock.withLock { hardwareVideoFailures }
+    }
+
+    /// The module libvlc last opened as video decoder (`videotoolbox`,
+    /// `avcodec`, `dav1d`…), from `src/input/decoder.c`'s debug line. Arrives
+    /// whatever the verbosity: the bridge sees every level.
+    var currentVideoDecoderModule: String? {
+        failureLock.withLock { videoDecoderModule }
+    }
+
     func handleMessage(
         _ message: String,
         logLevel: VLCLogLevel,
@@ -63,6 +81,12 @@ private final class VLCLibraryLogBridge: NSObject, VLCLogging, @unchecked Sendab
     ) {
         if logLevel == .error, Self.isTrueHDDecoderFailure(message) {
             failureLock.withLock { failures += 1 }
+        }
+        if logLevel == .error, VLCHardwareDecoderRecovery.isHardwareDecoderFailure(message) {
+            failureLock.withLock { hardwareVideoFailures += 1 }
+        }
+        if let module = VLCHardwareDecoderRecovery.videoDecoderModule(in: message) {
+            failureLock.withLock { videoDecoderModule = module }
         }
 
         let module = context?.module ?? ""
@@ -236,6 +260,9 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     @ObservationIgnored private var didReportDroppedFrames = false
     /// Re-seeks in place when the picture degrades while the clock runs.
     @ObservationIgnored private var videoWatchdog = VLCVideoDegradationWatchdog()
+    /// Reopens in place when VideoToolbox gave up mid-play. Per item: a reopen
+    /// keeps its budget (`playbackDiagnostics` resets do not touch it).
+    @ObservationIgnored private var hardwareDecoderRecovery = VLCHardwareDecoderRecovery()
     private(set) var currentVideoQuality: PlaybackVideoQuality?
     @ObservationIgnored private var lastVideoQualityRefresh: Date?
     @ObservationIgnored private var smoothedVideoBitrate: Double?
@@ -586,6 +613,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         trueHDDecodeWatch = nil
         verifiedTrueHDTrackID = nil
         trueHDDecoderFailureBaseline = VLCLibraryLogBridge.shared.trueHDDecoderFailures
+        hardwareDecoderRecovery.reset(failureBaseline: VLCLibraryLogBridge.shared.hardwareVideoDecoderFailures)
         failedAudioDecoderTrackID = nil
         lastObservedTrackCounts = (-1, -1)
         syncRendererPlaybackState()
@@ -1038,6 +1066,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         // Reopening the media drops every mounted sidecar subtitle; re-queue
         // them (and remember an active external selection) before the stop.
         prepareExternalSubtitlesForMediaReopen()
+        // The reopened input gets a fresh decoder (VideoToolbox again).
+        hardwareDecoderRecovery.inputReopened(
+            failureBaseline: VLCLibraryLogBridge.shared.hardwareVideoDecoderFailures
+        )
         // Same for the audio track: capture the live choice before the stop so
         // the reopened media opens on it instead of the automatic preselect.
         reopenAudioTrackPosition = currentAudioTrackPosition()
@@ -1751,6 +1783,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             && mediaPlayer.hasVideoOut
             && coordinatedItemIdentifier == nil
             && currentSource?.isLiveStream == false
+        if checkHardwareDecoder(stats: stats, eligible: eligible) { return }
         let sample = VLCVideoDegradationWatchdog.Sample(
             date: now,
             position: observedPlayerTime,
@@ -1758,7 +1791,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             lost: Int(stats.lostPictures),
             rendererDropped: rawVideoOutput == nil ? 0 : videoEnhancementRenderer?.totalDroppedFrames ?? 0
         )
-        guard let symptom = videoWatchdog.evaluate(sample, eligible: eligible) else { return }
+        // While software decoding plays out to a scheduled reopen, a re-seek
+        // would only add a second interruption.
+        let watchdogEligible = eligible && hardwareDecoderRecovery.pendingReopenPosition == nil
+        guard let symptom = videoWatchdog.evaluate(sample, eligible: watchdogEligible) else { return }
 
         let reason: AnalyticsErrorReason
         let dropped: Int?
@@ -1779,6 +1815,89 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         ErrorReporter.report(.droppedFrames, reason: reason, engine: .vlcKit, count: dropped, position: sample.position)
         // Local, never coordinated: the watchdog only runs outside SharePlay.
         seekLocally(to: sample.position)
+    }
+
+    /// VideoToolbox gave up mid-play: libvlc decodes in software for the rest
+    /// of the input and no seek brings the hardware decoder back. Returns true
+    /// when it reopened the input. See `VLCHardwareDecoderRecovery`.
+    private func checkHardwareDecoder(stats: VLCMedia.Stats, eligible: Bool) -> Bool {
+        // Statistics belong to the input that is playing; a reopen in flight
+        // still shows the old one's.
+        guard state == .playing, vlcReportedPlaying else { return false }
+        let bridge = VLCLibraryLogBridge.shared
+        let position = observedPlayerTime
+        let event = hardwareDecoderRecovery.evaluate(
+            bridgeFailures: bridge.hardwareVideoDecoderFailures,
+            displayed: max(0, Int(stats.displayedPictures)),
+            position: position,
+            eligible: eligible
+        )
+        updateVideoDecoderDiagnostics()
+        switch event {
+        case .failed:
+            let scheduled = hardwareDecoderRecovery.pendingReopenPosition
+            vlcKitEngineLogger.error(
+                "VLCKit VideoToolbox gave up at \(position, format: .fixed(precision: 1), privacy: .public)s, now decoding with \(bridge.currentVideoDecoderModule ?? "unknown", privacy: .public); \(scheduled.map { "reopening in place at \(Int($0)) s" } ?? "recovery budget spent, staying in software", privacy: .public)"
+            )
+            ErrorReporter.report(
+                .decoderFailed,
+                reason: .videoToolbox,
+                engine: .vlcKit,
+                count: hardwareDecoderRecovery.failures,
+                position: position
+            )
+            return false
+        case .reopen:
+            vlcKitEngineLogger.notice(
+                "VLCKit reopening in place at \(position, format: .fixed(precision: 1), privacy: .public)s to bring VideoToolbox back (\(self.hardwareDecoderRecovery.recoveries, privacy: .public)/\(VLCHardwareDecoderRecovery.maximumRecoveries, privacy: .public))"
+            )
+            recoverFromStall()
+            return true
+        case nil:
+            return false
+        }
+    }
+
+    /// Playback Info: which decoder libvlc runs now, and the device's thermal
+    /// state (a software decoder on a throttled Apple TV is the choppy-picture
+    /// suspect). Rows are added to the session's list, never create it.
+    private func updateVideoDecoderDiagnostics() {
+        guard !playbackDiagnostics.isEmpty else { return }
+        let rows = [
+            PlaybackEngineDiagnostic(
+                label: "Video Decoder",
+                value: VLCHardwareDecoderRecovery.decoderDescription(
+                    module: VLCLibraryLogBridge.shared.currentVideoDecoderModule,
+                    failures: hardwareDecoderRecovery.failures
+                )
+            ),
+            PlaybackEngineDiagnostic(
+                label: "Thermal State",
+                value: Self.thermalStateDescription(ProcessInfo.processInfo.thermalState)
+            ),
+        ]
+        var updated = playbackDiagnostics
+        for row in rows {
+            if let index = updated.firstIndex(where: { $0.label == row.label }) {
+                updated[index] = row
+            } else {
+                updated.append(row)
+            }
+        }
+        if updated.map(\.value) != playbackDiagnostics.map(\.value)
+            || updated.count != playbackDiagnostics.count {
+            playbackDiagnostics = updated
+        }
+    }
+
+    private static func thermalStateDescription(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: "Nominal"
+        case .fair: "Fair"
+        case .serious: "Serious"
+        case .critical: "Critical"
+        @unknown default: "Unknown"
+        }
     }
 
     fileprivate func updateTime(timeMs: Int32, lengthMs: Int32) {
