@@ -243,6 +243,10 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     /// (`AnalyticsErrorSanitizer.positionMinutes`). `dropped_frames` and
     /// `playback_stall_recovery`, to see whether they cluster in time.
     var positionMinutes: Int?
+    /// Gates `position_min` on the wire. Debug and TestFlight only
+    /// (`BuildChannel.isTestFlight`). Tests set this to cover both sides;
+    /// production leaves the default.
+    var includesPositionMinutes = BuildChannel.isTestFlight
     /// `major.minor.patch` of the Plex Media Server involved, when known.
     var serverVersion: String?
     /// `connection_failed` only: candidate classes tried / failed, sorted,
@@ -342,7 +346,11 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         if let httpStatus { result["http_status"] = .int(httpStatus) }
         if let count { result["count"] = .int(AnalyticsErrorSanitizer.bucket(count)) }
         put("outcome", outcome?.rawValue)
-        if let positionMinutes { result["position_min"] = .int(positionMinutes) }
+        // Whole-minute position is a TestFlight/debug diagnostic. App Store
+        // builds omit it. `includesPositionMinutes` is the injectable gate.
+        if includesPositionMinutes, let positionMinutes {
+            result["position_min"] = .int(positionMinutes)
+        }
         put("server_version", serverVersion)
         put("tried", triedConnections)
         put("failed", failedConnections)

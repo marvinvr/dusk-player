@@ -334,6 +334,7 @@
 		3F68D20E7AB0A945F1895301 /* DuskIconMidnight.icon in Resources */ = {isa = PBXBuildFile; fileRef = 28D03B8FC015FCE4E57F2315 /* DuskIconMidnight.icon */; };
 		3F7BABC078A82BFFEAE1E85D /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C93C23CBF78A0056EBE0D8 /* KeychainHelper.swift */; };
 		3FB6E907EE0409C089F72123 /* MacWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EFBB973751EBC36DDAE5AA6 /* MacWindow.swift */; };
+		3FD2FF98E87761115B3E9648 /* BuildChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A4A3A81EF3AF6A005D31500 /* BuildChannel.swift */; };
 		3FE983092FCE0D8477FB79CD /* TVSettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39877981AC8629CC236D441D /* TVSettingsComponents.swift */; };
 		40BB91FD8B114504B93E5CE1 /* ServerPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = E34C8290BDAE96202A9956F8 /* ServerPool.swift */; };
 		40D8F0B67561ADB29B720E45 /* PhotoBrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22C235BA1594AF77AA557826 /* PhotoBrowserViewModel.swift */; };
@@ -1044,6 +1045,7 @@
 		C947ADEFC4D5DF7EF297833B /* SeerrSeasonDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017021DDFB64BF1FA7637881 /* SeerrSeasonDetailViewModel.swift */; };
 		C9780B38B89567F79A67EEA9 /* CollectionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 314AAD7C93E3CC37454E0218 /* CollectionDetailView.swift */; };
 		C9A94907550F9C6D0960F2B5 /* LiveTVDiscoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3A42806BE3A6BA4C8BBCD5 /* LiveTVDiscoveryTests.swift */; };
+		C9AC0C63166406359FC8AD82 /* BuildChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A4A3A81EF3AF6A005D31500 /* BuildChannel.swift */; };
 		C9B150CE10AAAB6F9A1583FD /* LaunchSplash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71FD2A50461478ABD112E76E /* LaunchSplash.swift */; };
 		CA4BFEDCE8956D038EB66900 /* DoviBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A37F161D5207983207B147A /* DoviBridge.swift */; };
 		CA4DC7DF0B8BE1B46453A237 /* EpisodeDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88BFBF304D2D64AA6A7F75FF /* EpisodeDetailView.swift */; };
@@ -1282,6 +1284,7 @@
 		F8EF799E82EFB9F0165C1A97 /* PlexService+LibraryOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E278F753E2F6D4BC5E8DF748 /* PlexService+LibraryOrder.swift */; };
 		F91F18B66E47889FF25D6534 /* IPTVCatchUp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7441DA2CCFD70DFB6DA22757 /* IPTVCatchUp.swift */; };
 		F9334880368F9C85204F255F /* VLCKitPausedResumeSeekTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C29735651028409F8840C6B4 /* VLCKitPausedResumeSeekTests.swift */; };
+		F953E4E6187B14A149BE02F1 /* BuildChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A4A3A81EF3AF6A005D31500 /* BuildChannel.swift */; };
 		F95F506F3C508340981D3D45 /* PlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E23D3C9E0486ECC98E7EF697 /* PlayerViewModel.swift */; };
 		F96BDCADC2BB286BAA10EE06 /* PlexPlaybackHistoryEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F5FE6EBB8DE49134083E75A /* PlexPlaybackHistoryEntry.swift */; };
 		F9775FA43B561AAD7494390C /* RecommendationCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F69C3F67C503DFC3555CBEAE /* RecommendationCore.swift */; };
@@ -1409,6 +1412,7 @@
 		08FE96AA758247A68D4D1713 /* DuskIconGilded.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = DuskIconGilded.icon; sourceTree = "<group>"; };
 		0978713893F45F1E3F6E9467 /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
 		09AC36CE538549470497AF52 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		0A4A3A81EF3AF6A005D31500 /* BuildChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildChannel.swift; sourceTree = "<group>"; };
 		0ADBD822CB95CA0A85213C7F /* DetailExtrasShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailExtrasShelf.swift; sourceTree = "<group>"; };
 		0B42A00C8A899B9036425B3E /* PlexServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexServer.swift; sourceTree = "<group>"; };
 		0B8D10C193C704100B181D62 /* HomeFirstPaintGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeFirstPaintGate.swift; sourceTree = "<group>"; };
@@ -2213,6 +2217,7 @@
 				66ADD75A9B1884506EA1343D /* AnalyticsClient.swift */,
 				943331C13CF702CB9C3F8FCB /* AnalyticsErrorReport.swift */,
 				8AA381EA5CD4ECEFE907AF34 /* AnalyticsEvent.swift */,
+				0A4A3A81EF3AF6A005D31500 /* BuildChannel.swift */,
 			);
 			path = Analytics;
 			sourceTree = "<group>";
@@ -3032,6 +3037,7 @@
 				EF0F16384665A2F178552CD9 /* AudioOffsetPolicy.swift in Sources */,
 				7D26B99F16FE27685941710F /* AudioSubtitleSettingsView.swift in Sources */,
 				D0136B06A06BFA786F00A21D /* AudioTrack.swift in Sources */,
+				3FD2FF98E87761115B3E9648 /* BuildChannel.swift in Sources */,
 				A3BF3529338DEC72CFBEA79F /* CircularProgressView.swift in Sources */,
 				C9780B38B89567F79A67EEA9 /* CollectionDetailView.swift in Sources */,
 				D351B46B704C4B23F6D22ABF /* CollectionDetailViewModel.swift in Sources */,
@@ -3409,6 +3415,7 @@
 				0B919D3F214B745E1BB6ED40 /* AudioOffsetPolicy.swift in Sources */,
 				3EE144E6CB5B2B64EB3C71E7 /* AudioSubtitleSettingsView.swift in Sources */,
 				57859CAC853D4A359F71C307 /* AudioTrack.swift in Sources */,
+				C9AC0C63166406359FC8AD82 /* BuildChannel.swift in Sources */,
 				EC08032B694893022D23D11E /* CircularProgressView.swift in Sources */,
 				1A67A86D477D303E5C9779E7 /* CollectionDetailView.swift in Sources */,
 				6D62ABED808F5FBCEF15FCB7 /* CollectionDetailViewModel.swift in Sources */,
@@ -3885,6 +3892,7 @@
 				A4A295EE57BE75F5E1F18A16 /* AudioOffsetPolicy.swift in Sources */,
 				A208B4921EE38FD750132654 /* AudioSubtitleSettingsView.swift in Sources */,
 				D43FD2A0BE480FFE7A9B90C8 /* AudioTrack.swift in Sources */,
+				F953E4E6187B14A149BE02F1 /* BuildChannel.swift in Sources */,
 				7A2EA95D7BE760731EB84466 /* CircularProgressView.swift in Sources */,
 				891BF01AA506F63BCB91D011 /* CollectionDetailView.swift in Sources */,
 				96F28CDA34E65DF91AD98D71 /* CollectionDetailViewModel.swift in Sources */,

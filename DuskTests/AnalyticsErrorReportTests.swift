@@ -72,6 +72,29 @@ struct AnalyticsErrorSanitizingTests {
         #expect(report.signature == other.signature)
     }
 
+    @Test func positionMinutesAreSentWhenEnabled() {
+        var report = AnalyticsErrorReport(.droppedFrames, reason: .lateFramesReseek, count: 130)
+        report.positionMinutes = 9
+        report.includesPositionMinutes = true
+        guard case let .int(minutes)? = report.properties["position_min"] else {
+            Issue.record("position_min missing")
+            return
+        }
+        #expect(minutes == 9)
+    }
+
+    @Test func positionMinutesAreOmittedWhenDisabled() {
+        var report = AnalyticsErrorReport(.droppedFrames, reason: .lateFramesReseek, count: 130)
+        report.positionMinutes = 9
+        report.includesPositionMinutes = false
+        #expect(report.properties["position_min"] == nil)
+        guard case let .string(reason)? = report.properties["reason"] else {
+            Issue.record("reason missing")
+            return
+        }
+        #expect(reason == "late_frames_reseek")
+    }
+
     @Test func hdrFormatComesFromSignallingOnly() throws {
         func stream(_ json: String) throws -> PlexStream {
             try JSONDecoder().decode(PlexStream.self, from: Data(json.utf8))
