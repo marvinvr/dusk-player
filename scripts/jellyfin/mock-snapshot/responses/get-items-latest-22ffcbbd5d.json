@@ -1,0 +1,36 @@
+[
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "DateCreated": "2026-10-21T12:12:40.4238125Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "94d7400c7fd80a16f1a2c87183510473",
+  "ImageBlurHashes": {},
+  "ImageTags": {},
+  "IndexNumber": 6,
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "Weekend Projects - S01E06 - Behind the Lens",
+  "ParentIndexNumber": 1,
+  "ProviderIds": {},
+  "RunTimeTicks": 250833330,
+  "SeasonId": "2f581bfd4297402e83b615e887dddfc5",
+  "SeasonName": "Season 1",
+  "SeriesId": "a78f10681b65abb992b94676bab2846b",
+  "SeriesName": "Weekend Projects",
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Episode",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "94d7400c7fd80a16f1a2c87183510473",
+   "Key": "a78f1068-1b65-abb9-92b9-4676bab2846b001006",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ }
+]

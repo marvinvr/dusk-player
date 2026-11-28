@@ -1,0 +1,78 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [
+    "ec242129008ec806747093f48a6e22a9"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 6.473,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-06-21T13:09:05.9713034Z",
+   "GenreItems": [
+    {
+     "Id": "074229225b7254292f131f9f49f8dcd6",
+     "Name": "Animation"
+    },
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "ccbd8d9008aab2b5e749e1cc4bc458a4",
+     "Name": "Family"
+    }
+   ],
+   "Genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+   ],
+   "Id": "e5cb59120940723818de75672d35d17e",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "ec242129008ec806747093f48a6e22a9": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+    },
+    "Primary": {
+     "0a132bafa89e1af7379eacb60001bb2c": "dgNdRO%gtm.8^Nxt%Lxu_3t7xat6TMWCkXR+~Uslt7s,"
+    },
+    "Thumb": {
+     "6a12519a4df8215b2a0acdf76019eedc": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+    }
+   },
+   "ImageTags": {
+    "Logo": "a0e59e780d1b46e1ac661f1f6d73c650",
+    "Primary": "0a132bafa89e1af7379eacb60001bb2c",
+    "Thumb": "6a12519a4df8215b2a0acdf76019eedc"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Big Buck Bunny",
+   "OfficialRating": "G",
+   "OriginalLanguage": "en",
+   "Overview": "Follow a day of the life of Big Buck Bunny when he meets three bullying rodents: Frank, Rinky, and Gamera. The rodents amuse themselves by harassing helpless creatures by throwing fruits, nuts and rocks at them. After the deaths of two of Bunny's favorite butterflies, and an offensive attack on Bunny himself, Bunny sets aside his gentle nature and orchestrates a complex plan for revenge.",
+   "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+   "ProductionYear": 2008,
+   "ProviderIds": {
+    "Imdb": "tt1254207",
+    "Tmdb": "10378"
+   },
+   "RunTimeTicks": 5964800000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "e5cb59120940723818de75672d35d17e",
+    "Key": "e5cb5912-0940-7238-18de-75672d35d17e",
+    "LastPlayedDate": "2026-11-28T16:10:06.0000000Z",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 785000000,
+    "Played": false,
+    "PlayedPercentage": 13.160541845493562
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 1
+}

@@ -1,0 +1,1081 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-11-27T20:40:59.4136976Z",
+   "GenreItems": [],
+   "Genres": [],
+   "HasSubtitles": true,
+   "Id": "d718a08d77dc5bf3ce58e57a2dc0fcb8",
+   "ImageBlurHashes": {
+    "Primary": {
+     "1cea25a8e408ffbb246dfe4c1ff9916e": "W,Ih,0:|osz5rL]}xujXbFnTWWoJ-;s$W,ilRRxX-;sibEi*aNxW"
+    }
+   },
+   "ImageTags": {
+    "Primary": "1cea25a8e408ffbb246dfe4c1ff9916e"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Dusk Subtitles ASS",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 600210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "d718a08d77dc5bf3ce58e57a2dc0fcb8",
+    "Key": "d718a08d-77dc-5bf3-ce58-e57a2dc0fcb8",
+    "LastPlayedDate": "2026-11-28T13:34:15.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-11-27T20:40:32.6034771Z",
+   "GenreItems": [],
+   "Genres": [],
+   "HasSubtitles": true,
+   "Id": "247ae485a248e8fddfbf595504876e87",
+   "ImageBlurHashes": {
+    "Primary": {
+     "7ecf9f04a5084bdaa37ec11db70e8cec": "W+I#[U[Qt1z5rL]}xujXbFnTWXoI-;s$WTilRRxW%gsibEikaNxW"
+    }
+   },
+   "ImageTags": {
+    "Primary": "7ecf9f04a5084bdaa37ec11db70e8cec"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Dusk Subtitles VobSub Forced",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 600210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "247ae485a248e8fddfbf595504876e87",
+    "Key": "247ae485-a248-e8fd-dfbf-595504876e87",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-11-27T20:39:40.6330509Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "49fb75cec81f20c3ac05b53d6af3b082",
+   "ImageBlurHashes": {
+    "Primary": {
+     "63e74c4ed7a13643fc28ea350109407c": "W%IOwq[QtKz5rL]}xvj:bEnUWVsm.7s$WTilRSxX-;sjbEnBeoxY"
+    }
+   },
+   "ImageTags": {
+    "Primary": "63e74c4ed7a13643fc28ea350109407c"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Dusk Two Parts",
+   "PartCount": 2,
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 450210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "49fb75cec81f20c3ac05b53d6af3b082",
+    "Key": "49fb75ce-c81f-20c3-ac05-b53d6af3b082",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-11-27T20:39:37.4530249Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "a8299e98d8c7fbc41a70c2cc3ac757ad",
+   "ImageBlurHashes": {
+    "Primary": {
+     "8fa9cdfdbfa0512b5188da026317cf21": "W-IYIJ:|t1z5rL]#xun#j?rwaysm-;s~WTilRRxs-;xAj=iki~xW"
+    }
+   },
+   "ImageTags": {
+    "Primary": "8fa9cdfdbfa0512b5188da026317cf21"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Dusk Two Versions",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 600210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "a8299e98d8c7fbc41a70c2cc3ac757ad",
+    "Key": "a8299e98-d8c7-fbc4-1a70-c2cc3ac757ad",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-23T13:35:51.0442767Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "42630c98301eaa70f091132991759dab",
+   "ImageBlurHashes": {
+    "Primary": {
+     "d0e125f350aac34edf3dacf61a738e65": "WpF~?H;axm*Zmq]$xtoIj@rvahsojabGfRjsa|f8tRsRoIj1njoI"
+    }
+   },
+   "ImageTags": {
+    "Primary": "d0e125f350aac34edf3dacf61a738e65"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "AV1 HDR10 Test (2026)",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 120000000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "42630c98301eaa70f091132991759dab",
+    "Key": "42630c98-301e-aa70-f091-132991759dab",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-10-23T13:31:01.9115709Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "06d2a28cf2c5d82d654e6f149481ef2d",
+   "ImageBlurHashes": {
+    "Primary": {
+     "155af2d6c471cd7ce8374d2113332347": "W~J[-G;ZXLqVms^JxuoHfhnUjGs.jYf9n%jbn%f8xtn$n$esnkso"
+    }
+   },
+   "ImageTags": {
+    "Primary": "155af2d6c471cd7ce8374d2113332347"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "AV1 MP4 Test (2026)",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 240000000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "06d2a28cf2c5d82d654e6f149481ef2d",
+    "Key": "06d2a28c-f2c5-d82d-654e-6f149481ef2d",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-23T13:31:01.8315702Z",
+   "GenreItems": [],
+   "Genres": [],
+   "HasSubtitles": true,
+   "Id": "393119b980a6b414852a2a572ceb7467",
+   "ImageBlurHashes": {
+    "Primary": {
+     "57d65d52bcb2533f34905718b0843877": "W~J[-G;ZXLqVms^JxuoHfhnUjGs.jYf9n%jbn%f8xtn$n$esnkso"
+    }
+   },
+   "ImageTags": {
+    "Primary": "57d65d52bcb2533f34905718b0843877"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "AV1 SDR Test (2026)",
+   "ProductionYear": 2026,
+   "ProviderIds": {},
+   "RunTimeTicks": 240210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "393119b980a6b414852a2a572ceb7467",
+    "Key": "393119b9-80a6-b414-852a-2a572ceb7467",
+    "LastPlayedDate": "2026-11-28T13:19:10.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:31.794341Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "81ba174d17d1bf41b4848d207ebec984",
+   "ImageBlurHashes": {
+    "Primary": {
+     "4987798659e38ef3ec646402354980b7": "WLLg|kxu00%MM{x]RlM{V@f6WBof9FRjWAj[ofoe~pofRit7j[jt"
+    }
+   },
+   "ImageTags": {
+    "Primary": "4987798659e38ef3ec646402354980b7"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DTS-HD MA DTS-X - Gravity Demo (2020)",
+   "PremiereDate": "2016-06-24T12:39:45.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 868060000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "81ba174d17d1bf41b4848d207ebec984",
+    "Key": "81ba174d-17d1-bf41-b484-8d207ebec984",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "ts",
+   "DateCreated": "2026-10-16T05:46:28.8443138Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "7ccd85d1345804338cad2264cf2982c4",
+   "ImageBlurHashes": {
+    "Primary": {
+     "3c783bdbcd560023f0f5b5caca949274": "WbN11H-;oL%Nt7%MMxWBs:oLofoL_3WBWBj[ayog~qt7ozofogt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "3c783bdbcd560023f0f5b5caca949274"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "TrueHD 7.1 - Channel Check (2020)",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 944960000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "7ccd85d1345804338cad2264cf2982c4",
+    "Key": "7ccd85d1-3458-0433-8cad-2264cf2982c4",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:26.6442935Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "136ce2b98a0bb5e481da2de17bfae3c4",
+   "ImageBlurHashes": {
+    "Primary": {
+     "2150184adfb4ebbd13e5e8162f054fb5": "N23[h,I=4;=xxtNcx]jbV@W;oyoL58$%-oI;Rjs."
+    }
+   },
+   "ImageTags": {
+    "Primary": "2150184adfb4ebbd13e5e8162f054fb5"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "EAC3 Atmos JOC - HDR10",
+   "PremiereDate": "2021-09-26T20:23:47.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 486310000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "136ce2b98a0bb5e481da2de17bfae3c4",
+    "Key": "136ce2b9-8a0b-b5e4-81da-2de17bfae3c4",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:24.9542779Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "1883347ebdb987cabc25b4e7b9f73b43",
+   "ImageBlurHashes": {
+    "Primary": {
+     "d7c662f6c6c40a23e8d0490435ee1de5": "WTID,C~V9uVYIUt5^j%Lxs$zNHR*0M9axFxuXTS5D*IVE2IWs;kW"
+    }
+   },
+   "ImageTags": {
+    "Primary": "d7c662f6c6c40a23e8d0490435ee1de5"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "HDR10+ - Profile B EAC3 5.1 (2020)",
+   "PremiereDate": "2022-01-17T22:14:31.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 500720000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "1883347ebdb987cabc25b4e7b9f73b43",
+    "Key": "1883347e-bdb9-87ca-bc25-b4e7b9f73b43",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-10-16T05:46:22.1342519Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "f7815447fe8cd1b9450ee666278cbdb7",
+   "ImageBlurHashes": {
+    "Primary": {
+     "0aa74a7f8e662724c4fe00f738658fe6": "WRFN5GxKo3xJs?s?,{bHjYjuwhsXs?jvawoNsrsr=koNfljtj^oN"
+    }
+   },
+   "ImageTags": {
+    "Primary": "0aa74a7f8e662724c4fe00f738658fe6"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "HDR10 - Jellyfin 4K HEVC 60M (2024)",
+   "ProductionYear": 2024,
+   "ProviderIds": {},
+   "RunTimeTicks": 299500000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "f7815447fe8cd1b9450ee666278cbdb7",
+    "Key": "f7815447-fe8c-d1b9-450e-e666278cbdb7",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-10-16T05:46:19.4742273Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "869cadc182960ec4ddf8ada36bfab22b",
+   "ImageBlurHashes": {
+    "Primary": {
+     "d0bc6b43c11367d912058c94e9e96a48": "WICO*vxejYxJs?s=$:j]f4j^sDw~oioNadoNsrs=-asrWUjuohj^"
+    }
+   },
+   "ImageTags": {
+    "Primary": "d0bc6b43c11367d912058c94e9e96a48"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P5 - Jellyfin 4K Test (2024)",
+   "ProductionYear": 2024,
+   "ProviderIds": {},
+   "RunTimeTicks": 299500000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "869cadc182960ec4ddf8ada36bfab22b",
+    "Key": "869cadc1-8296-0ec4-ddf8-ada36bfab22b",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-10-16T05:46:17.1042055Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "12de43ba115347ecd4e0dcbd43b304cb",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ac9e6f4cfecd1f6b8279126d9e7bf7b8": "WGCElVxKjYxKs?s?$oj]awj]sEsXoioNWToNoNsr-Hsra_o3oNoN"
+    }
+   },
+   "ImageTags": {
+    "Primary": "ac9e6f4cfecd1f6b8279126d9e7bf7b8"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P8.4 HLG - Jellyfin 4K Test (2024)",
+   "ProductionYear": 2024,
+   "ProviderIds": {},
+   "RunTimeTicks": 299500000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "12de43ba115347ecd4e0dcbd43b304cb",
+    "Key": "12de43ba-1153-47ec-d4e0-dcbd43b304cb",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-10-16T05:46:15.4641903Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "0f353bde065f2d9c240ddd746deb6790",
+   "ImageBlurHashes": {
+    "Primary": {
+     "59c7d9c4e128c2bdd3dddeeb1b2cf944": "NsG+KwX7Ipt7WCbH~VM|R+t6R*kC%2E2ofs:Rkof"
+    }
+   },
+   "ImageTags": {
+    "Primary": "59c7d9c4e128c2bdd3dddeeb1b2cf944"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P8.1 - Lake Dynamic Changes (2020)",
+   "PremiereDate": "2021-10-13T23:13:03.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 1101100000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "0f353bde065f2d9c240ddd746deb6790",
+    "Key": "0f353bde-065f-2d9c-240d-dd746deb6790",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-10-16T05:46:13.7941749Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "ebcc7ddebc9389952160023d7c3fca2a",
+   "ImageBlurHashes": {
+    "Primary": {
+     "9fa8a13bd01814b42d444eaad2785142": "WRFN5GxKo3xJs?s?,{bHjYjuwhsXs?jvawoNsrsr=koNfljuj^oN"
+    }
+   },
+   "ImageTags": {
+    "Primary": "9fa8a13bd01814b42d444eaad2785142"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P8.1 - Jellyfin 4K Test (2024)",
+   "ProductionYear": 2024,
+   "ProviderIds": {},
+   "RunTimeTicks": 299500000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "ebcc7ddebc9389952160023d7c3fca2a",
+    "Key": "ebcc7dde-bc93-8995-2160-023d7c3fca2a",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:10.1341411Z",
+   "GenreItems": [],
+   "Genres": [],
+   "HasSubtitles": true,
+   "Id": "8c1bc333e871501c47f2cd92e9178f1c",
+   "ImageBlurHashes": {
+    "Primary": {
+     "8d70c855bbdddb3064c8f7eaffc24772": "WtDmggtQRjfkayof_NtQaeofaxj[x]oyofofayj[WBazbHj[kBoe"
+    }
+   },
+   "ImageTags": {
+    "Primary": "8d70c855bbdddb3064c8f7eaffc24772"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P7 MEL - Hybrid HDR10+ TrueHD 5.1 (2020)",
+   "PremiereDate": "2023-08-10T21:59:41.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 600600000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "8c1bc333e871501c47f2cd92e9178f1c",
+    "Key": "8c1bc333-e871-501c-47f2-cd92e9178f1c",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:04.5440896Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "417cac7853fb946c8d2ba05685b4dbc6",
+   "ImageBlurHashes": {
+    "Primary": {
+     "2e864fd15018f55876c85c5d605489a7": "W-G+%QxsWYkBn#xu.AWBNHRkV@ozkst6bIR,aykCS%ofWBWrofj["
+    }
+   },
+   "ImageTags": {
+    "Primary": "2e864fd15018f55876c85c5d605489a7"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P7 MEL - Hybrid HDR10 TrueHD Atmos (2020)",
+   "PremiereDate": "2025-03-28T17:40:37.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 604350000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "417cac7853fb946c8d2ba05685b4dbc6",
+    "Key": "417cac78-53fb-946c-8d2b-a05685b4dbc6",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:46:00.8840558Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "66e1e0d2e8188c6c36162142eb74e26b",
+   "ImageBlurHashes": {
+    "Primary": {
+     "25c0d63ff20cd77e49c4ee47d40c42a3": "WEB|1,Mx01%MibtR_3f6Dij[xvaeD*xuaKM|%gV@v~WBXRoyxakC"
+    }
+   },
+   "ImageTags": {
+    "Primary": "25c0d63ff20cd77e49c4ee47d40c42a3"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P7 MEL - Awaken Girl Color Accuracy (2020)",
+   "PremiereDate": "2022-03-27T14:52:12.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 110210000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "66e1e0d2e8188c6c36162142eb74e26b",
+    "Key": "66e1e0d2-e818-8c6c-3616-2142eb74e26b",
+    "LastPlayedDate": "2026-11-27T19:24:35.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:45:56.9440195Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "2414e91cb4db431e9977b854e99d4cc3",
+   "ImageBlurHashes": {
+    "Primary": {
+     "bca36e23ba4b4668d71541e70758c0eb": "W01VoKt701M{%MWCj[fQM{Rj%M%LM{ay%MofM{WBIUay%Mt7D%M{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "bca36e23ba4b4668d71541e70758c0eb"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P7 FEL - Power Rangers Credits Test (2020)",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 2170670000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "2414e91cb4db431e9977b854e99d4cc3",
+    "Key": "2414e91c-b4db-431e-9977-b854e99d4cc3",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Container": "mkv",
+   "DateCreated": "2026-10-16T05:45:53.6539891Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "8ffc2072793d1cd6b96dad168a457a9c",
+   "ImageBlurHashes": {
+    "Primary": {
+     "7ce4c529e9c67cc76810f387693ed077": "W5304vmfI[Xkrdo[lsrFnBOnV]t6$_osRjV{kCo2t7oyWCV]kAoJ"
+    }
+   },
+   "ImageTags": {
+    "Primary": "7ce4c529e9c67cc76810f387693ed077"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "DV P7 FEL - All Layers Test (2020)",
+   "PremiereDate": "2022-12-12T08:56:22.0000000Z",
+   "ProductionYear": 2020,
+   "ProviderIds": {},
+   "RunTimeTicks": 1200370000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "8ffc2072793d1cd6b96dad168a457a9c",
+    "Key": "8ffc2072-793d-1cd6-b96d-ad168a457a9c",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "a044ee873bd7874785c9f3d76a90b9e3"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 7.33,
+   "Container": "mkv",
+   "DateCreated": "2026-06-21T13:10:53.9224102Z",
+   "GenreItems": [
+    {
+     "Id": "074229225b7254292f131f9f49f8dcd6",
+     "Name": "Animation"
+    },
+    {
+     "Id": "a30dcc65be22eb3c21c03f7c1c7a57d1",
+     "Name": "Fantasy"
+    },
+    {
+     "Id": "51cec9645b896084d12b259acd05ccb1",
+     "Name": "Adventure"
+    }
+   ],
+   "Genres": [
+    "Animation",
+    "Fantasy",
+    "Adventure"
+   ],
+   "HasSubtitles": true,
+   "Id": "75ee837e3a43a77cb3e59abfbed1389b",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "a044ee873bd7874785c9f3d76a90b9e3": "WFC$J+%15U-oXR9vi_NybuxaWXS40gIp-na#xu%1xae-WBNet6%1"
+    },
+    "Logo": {
+     "f8adaffaaae4a863f09050b7067eb035": "PEAd7f~q_3-;RjD%D%D%j[RjRjj[ayoft7t74nt7t7WBfQWBWBRj"
+    },
+    "Primary": {
+     "55f7c9a697072e805b86e40f78d7078f": "dUE.63WXI:s,~BNHNGi_t8kXR+jEo3xuWBNGRlxts:Rk"
+    }
+   },
+   "ImageTags": {
+    "Logo": "f8adaffaaae4a863f09050b7067eb035",
+    "Primary": "55f7c9a697072e805b86e40f78d7078f"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Sintel",
+   "OfficialRating": "PG",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2010-09-29T22:00:00.0000000Z",
+   "ProductionYear": 2010,
+   "ProviderIds": {
+    "Imdb": "tt1727587",
+    "Tmdb": "45745"
+   },
+   "RunTimeTicks": 8880320000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "75ee837e3a43a77cb3e59abfbed1389b",
+    "Key": "75ee837e-3a43-a77c-b3e5-9abfbed1389b",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "6ee433185b2cb338ea54e9a03c977535"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 5.715,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-06-21T13:10:10.5819658Z",
+   "GenreItems": [
+    {
+     "Id": "0430d514c35e1f158fa93f1eeb8361ea",
+     "Name": "Science Fiction"
+    },
+    {
+     "Id": "074229225b7254292f131f9f49f8dcd6",
+     "Name": "Animation"
+    }
+   ],
+   "Genres": [
+    "Science Fiction",
+    "Animation"
+   ],
+   "Id": "32f920671588f567e2ec3d351399f374",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "6ee433185b2cb338ea54e9a03c977535": "WIHxyZ?aM^x,ng~o^[%KIntKoIIn^$?bIUITt6Io_2-;NGRP-pWX"
+    },
+    "Logo": {
+     "2e34e0ba5b6384d2a9b81f34ec993ecc": "HQEfTit7xu%MD%t7RjRjof~qt7j[t7M{j[Rjofof"
+    },
+    "Primary": {
+     "96708ba0f45217635689013884c0187e": "dlF$R#-:xt%2~pxut6t7t7a#WBWBj[RjRkWBxtaxj?oe"
+    }
+   },
+   "ImageTags": {
+    "Logo": "2e34e0ba5b6384d2a9b81f34ec993ecc",
+    "Primary": "96708ba0f45217635689013884c0187e"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Tears of Steel",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2012-09-24T22:00:00.0000000Z",
+   "ProductionYear": 2012,
+   "ProviderIds": {
+    "Imdb": "tt2285752",
+    "Tmdb": "133701"
+   },
+   "RunTimeTicks": 7341666670,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "32f920671588f567e2ec3d351399f374",
+    "Key": "133701",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "062a41b4267da9208294511a00ac4226"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 5.781,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-06-21T13:10:03.8918972Z",
+   "GenreItems": [
+    {
+     "Id": "074229225b7254292f131f9f49f8dcd6",
+     "Name": "Animation"
+    },
+    {
+     "Id": "0430d514c35e1f158fa93f1eeb8361ea",
+     "Name": "Science Fiction"
+    }
+   ],
+   "Genres": [
+    "Animation",
+    "Science Fiction"
+   ],
+   "Id": "fb75c91b612f5d1c5b95e71c129a2ff1",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "062a41b4267da9208294511a00ac4226": "WJAAK@0L$%bHIA?uxvIUxutRM{xuNxxDS4n$R*fkoJkCWBWqs:WB"
+    },
+    "Primary": {
+     "002d785669cab5ba4a65ad9ab53fe65f": "d47,}Z?H4.9Z^Kn$I[R-9aIVIr%2?ubcMxjE9FR*~B%2"
+    }
+   },
+   "ImageTags": {
+    "Logo": "b6cca335f4507f7188b74bf5e18773e0",
+    "Primary": "002d785669cab5ba4a65ad9ab53fe65f"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Elephants Dream",
+   "OfficialRating": "NR",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+   "ProductionYear": 2006,
+   "ProviderIds": {
+    "Imdb": "tt0807840",
+    "Tmdb": "9761"
+   },
+   "RunTimeTicks": 6538239910,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "fb75c91b612f5d1c5b95e71c129a2ff1",
+    "Key": "9761",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "c2f69f3286d73beeb6b7ad2416d69ee8"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 6.3,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-06-21T13:09:08.9913344Z",
+   "GenreItems": [
+    {
+     "Id": "074229225b7254292f131f9f49f8dcd6",
+     "Name": "Animation"
+    },
+    {
+     "Id": "a30dcc65be22eb3c21c03f7c1c7a57d1",
+     "Name": "Fantasy"
+    }
+   ],
+   "Genres": [
+    "Animation",
+    "Fantasy"
+   ],
+   "Id": "377cc376d476c10935f3dbe98256914b",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "c2f69f3286d73beeb6b7ad2416d69ee8": "W59@L,-;H;Mx_3_3~V-o9aM{-:WVMc%2x^t8ITIT_2af?axtIps:"
+    },
+    "Logo": {
+     "9f824b036c13327d7c1c0478727cad83": "OJC=,ya|IsoKIrj@az0lfQ$}j@NJazWD9fj@WDaz$}oKNJ"
+    },
+    "Primary": {
+     "0ab57b0471733d9efd8f2e206bcadff9": "dGBMMfJ80#-n+eNFK4$*RhNG%2$*yCWYrts+E2smt2NH"
+    }
+   },
+   "ImageTags": {
+    "Logo": "9f824b036c13327d7c1c0478727cad83",
+    "Primary": "0ab57b0471733d9efd8f2e206bcadff9"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Cosmos Laundromat",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2015-08-09T22:00:00.0000000Z",
+   "ProductionYear": 2015,
+   "ProviderIds": {
+    "Imdb": "tt4957236",
+    "Tmdb": "358332"
+   },
+   "RunTimeTicks": 7305230000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "377cc376d476c10935f3dbe98256914b",
+    "Key": "358332",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "ec242129008ec806747093f48a6e22a9"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 6.473,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "DateCreated": "2026-06-21T13:09:05.9713034Z",
+   "GenreItems": [
+    {
+     "Id": "074229225b7254292f131f9f49f8dcd6",
+     "Name": "Animation"
+    },
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "ccbd8d9008aab2b5e749e1cc4bc458a4",
+     "Name": "Family"
+    }
+   ],
+   "Genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+   ],
+   "Id": "e5cb59120940723818de75672d35d17e",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "ec242129008ec806747093f48a6e22a9": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+    },
+    "Primary": {
+     "0a132bafa89e1af7379eacb60001bb2c": "dgNdRO%gtm.8^Nxt%Lxu_3t7xat6TMWCkXR+~Uslt7s,"
+    },
+    "Thumb": {
+     "6a12519a4df8215b2a0acdf76019eedc": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+    }
+   },
+   "ImageTags": {
+    "Logo": "a0e59e780d1b46e1ac661f1f6d73c650",
+    "Primary": "0a132bafa89e1af7379eacb60001bb2c",
+    "Thumb": "6a12519a4df8215b2a0acdf76019eedc"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Big Buck Bunny",
+   "OfficialRating": "G",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+   "ProductionYear": 2008,
+   "ProviderIds": {
+    "Imdb": "tt1254207",
+    "Tmdb": "10378"
+   },
+   "RunTimeTicks": 5964800000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "e5cb59120940723818de75672d35d17e",
+    "Key": "e5cb5912-0940-7238-18de-75672d35d17e",
+    "LastPlayedDate": "2026-11-28T16:10:06.0000000Z",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 785000000,
+    "Played": false,
+    "PlayedPercentage": 13.160541845493562
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 26
+}

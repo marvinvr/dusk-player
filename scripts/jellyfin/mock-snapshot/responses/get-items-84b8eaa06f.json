@@ -1,0 +1,71 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "ChildCount": 249,
+   "DateCreated": "2026-11-27T21:43:12.0000000Z",
+   "Id": "2bef6f15a9bcc1a746184819c7657e3f",
+   "ImageBlurHashes": {
+    "Primary": {
+     "3dd40f7b04d3219f6b2d3210e8819ec0": "ehM%[+xufQ%MRjD%fQfQfkWBfQfQfQfQfQ00fRfQj[WB-;RjfQM{fR"
+    }
+   },
+   "ImageTags": {
+    "Primary": "3dd40f7b04d3219f6b2d3210e8819ec0"
+   },
+   "IsFolder": true,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "T-0 Long Watch",
+   "RunTimeTicks": 4506653759979,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Playlist",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "2bef6f15a9bcc1a746184819c7657e3f",
+    "Key": "2bef6f15-a9bc-c1a7-4618-4819c7657e3f",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false,
+    "PlayedPercentage": 1.6064257028112447,
+    "UnplayedItemCount": 245
+   }
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "ChildCount": 5,
+   "DateCreated": "2026-11-27T21:43:12.0000000Z",
+   "Id": "1be33b0769eb693669b4e15352b9900b",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ba133c4ed3260a6f244dfdcbe859ad46": "eVJt}3sqIVtRoz%M_NbbMxxu^+D%oL%Mt7$exWWBbcR*-;kCt7WBWB"
+    }
+   },
+   "ImageTags": {
+    "Primary": "ba133c4ed3260a6f244dfdcbe859ad46"
+   },
+   "IsFolder": true,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "T-0 Short Mix",
+   "OfficialRating": "G",
+   "RunTimeTicks": 114410876670,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Playlist",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "1be33b0769eb693669b4e15352b9900b",
+    "Key": "1be33b07-69eb-6936-69b4-e15352b9900b",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false,
+    "PlayedPercentage": 20,
+    "UnplayedItemCount": 4
+   }
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 2
+}

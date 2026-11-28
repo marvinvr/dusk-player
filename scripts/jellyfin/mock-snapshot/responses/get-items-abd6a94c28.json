@@ -1,0 +1,225 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [
+    "062a41b4267da9208294511a00ac4226"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 5.781,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "Id": "fb75c91b612f5d1c5b95e71c129a2ff1",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "062a41b4267da9208294511a00ac4226": "WJAAK@0L$%bHIA?uxvIUxutRM{xuNxxDS4n$R*fkoJkCWBWqs:WB"
+    },
+    "Primary": {
+     "002d785669cab5ba4a65ad9ab53fe65f": "d47,}Z?H4.9Z^Kn$I[R-9aIVIr%2?ubcMxjE9FR*~B%2"
+    }
+   },
+   "ImageTags": {
+    "Logo": "b6cca335f4507f7188b74bf5e18773e0",
+    "Primary": "002d785669cab5ba4a65ad9ab53fe65f"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Elephants Dream",
+   "OfficialRating": "NR",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+   "ProductionYear": 2006,
+   "RunTimeTicks": 6538239910,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "fb75c91b612f5d1c5b95e71c129a2ff1",
+    "Key": "9761",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "ec242129008ec806747093f48a6e22a9"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 6.473,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "Id": "e5cb59120940723818de75672d35d17e",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "ec242129008ec806747093f48a6e22a9": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+    },
+    "Primary": {
+     "0a132bafa89e1af7379eacb60001bb2c": "dgNdRO%gtm.8^Nxt%Lxu_3t7xat6TMWCkXR+~Uslt7s,"
+    },
+    "Thumb": {
+     "6a12519a4df8215b2a0acdf76019eedc": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+    }
+   },
+   "ImageTags": {
+    "Logo": "a0e59e780d1b46e1ac661f1f6d73c650",
+    "Primary": "0a132bafa89e1af7379eacb60001bb2c",
+    "Thumb": "6a12519a4df8215b2a0acdf76019eedc"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Big Buck Bunny",
+   "OfficialRating": "G",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+   "ProductionYear": 2008,
+   "RunTimeTicks": 5964800000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "e5cb59120940723818de75672d35d17e",
+    "Key": "e5cb5912-0940-7238-18de-75672d35d17e",
+    "LastPlayedDate": "2026-11-28T16:10:06.0000000Z",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 785000000,
+    "Played": false,
+    "PlayedPercentage": 13.160541845493562
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "a044ee873bd7874785c9f3d76a90b9e3"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 7.33,
+   "Container": "mkv",
+   "HasSubtitles": true,
+   "Id": "75ee837e3a43a77cb3e59abfbed1389b",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "a044ee873bd7874785c9f3d76a90b9e3": "WFC$J+%15U-oXR9vi_NybuxaWXS40gIp-na#xu%1xae-WBNet6%1"
+    },
+    "Logo": {
+     "f8adaffaaae4a863f09050b7067eb035": "PEAd7f~q_3-;RjD%D%D%j[RjRjj[ayoft7t74nt7t7WBfQWBWBRj"
+    },
+    "Primary": {
+     "55f7c9a697072e805b86e40f78d7078f": "dUE.63WXI:s,~BNHNGi_t8kXR+jEo3xuWBNGRlxts:Rk"
+    }
+   },
+   "ImageTags": {
+    "Logo": "f8adaffaaae4a863f09050b7067eb035",
+    "Primary": "55f7c9a697072e805b86e40f78d7078f"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Sintel",
+   "OfficialRating": "PG",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2010-09-29T22:00:00.0000000Z",
+   "ProductionYear": 2010,
+   "RunTimeTicks": 8880320000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "75ee837e3a43a77cb3e59abfbed1389b",
+    "Key": "75ee837e-3a43-a77c-b3e5-9abfbed1389b",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "6ee433185b2cb338ea54e9a03c977535"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 5.715,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "Id": "32f920671588f567e2ec3d351399f374",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "6ee433185b2cb338ea54e9a03c977535": "WIHxyZ?aM^x,ng~o^[%KIntKoIIn^$?bIUITt6Io_2-;NGRP-pWX"
+    },
+    "Logo": {
+     "2e34e0ba5b6384d2a9b81f34ec993ecc": "HQEfTit7xu%MD%t7RjRjof~qt7j[t7M{j[Rjofof"
+    },
+    "Primary": {
+     "96708ba0f45217635689013884c0187e": "dlF$R#-:xt%2~pxut6t7t7a#WBWBj[RjRkWBxtaxj?oe"
+    }
+   },
+   "ImageTags": {
+    "Logo": "2e34e0ba5b6384d2a9b81f34ec993ecc",
+    "Primary": "96708ba0f45217635689013884c0187e"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Tears of Steel",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2012-09-24T22:00:00.0000000Z",
+   "ProductionYear": 2012,
+   "RunTimeTicks": 7341666670,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "32f920671588f567e2ec3d351399f374",
+    "Key": "133701",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [
+    "c2f69f3286d73beeb6b7ad2416d69ee8"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 6.3,
+   "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "Id": "377cc376d476c10935f3dbe98256914b",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "c2f69f3286d73beeb6b7ad2416d69ee8": "W59@L,-;H;Mx_3_3~V-o9aM{-:WVMc%2x^t8ITIT_2af?axtIps:"
+    },
+    "Logo": {
+     "9f824b036c13327d7c1c0478727cad83": "OJC=,ya|IsoKIrj@az0lfQ$}j@NJazWD9fj@WDaz$}oKNJ"
+    },
+    "Primary": {
+     "0ab57b0471733d9efd8f2e206bcadff9": "dGBMMfJ80#-n+eNFK4$*RhNG%2$*yCWYrts+E2smt2NH"
+    }
+   },
+   "ImageTags": {
+    "Logo": "9f824b036c13327d7c1c0478727cad83",
+    "Primary": "0ab57b0471733d9efd8f2e206bcadff9"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Cosmos Laundromat",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2015-08-09T22:00:00.0000000Z",
+   "ProductionYear": 2015,
+   "RunTimeTicks": 7305230000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "377cc376d476c10935f3dbe98256914b",
+    "Key": "358332",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 5
+}

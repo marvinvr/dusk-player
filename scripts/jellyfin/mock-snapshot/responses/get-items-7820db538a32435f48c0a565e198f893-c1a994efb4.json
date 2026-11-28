@@ -1,0 +1,367 @@
+{
+ "AirDays": [],
+ "BackdropImageTags": [
+  "738e55368c36e11fb5eddea9c2f2075b"
+ ],
+ "CanDelete": false,
+ "CanDownload": false,
+ "ChannelId": null,
+ "Chapters": [],
+ "ChildCount": 2,
+ "CommunityRating": 8.385,
+ "CumulativeRunTimeTicks": 0,
+ "DateCreated": "2026-11-27T15:40:45.3048638Z",
+ "DateLastMediaAdded": "2026-06-19T23:38:07.9890556Z",
+ "DisplayPreferencesId": "f63033ff6886ecc7083a696cbeced1b0",
+ "EnableMediaSourceDisplay": true,
+ "EndDate": "2025-03-19T23:00:00.0000000Z",
+ "Etag": "409a30f79a75e1ef342a5cd02e1035a2",
+ "ExternalUrls": [
+  {
+   "Name": "IMDb",
+   "Url": "https://www.imdb.com/title/tt11280740"
+  },
+  {
+   "Name": "TMDB",
+   "Url": "https://www.themoviedb.org/tv/95396"
+  }
+ ],
+ "GenreItems": [
+  {
+   "Id": "090eac6e9de4fe1fbc194e5b96691277",
+   "Name": "Drama"
+  },
+  {
+   "Id": "d3a0ead52489743e5a68704142092c71",
+   "Name": "Mystery"
+  },
+  {
+   "Id": "3d621c0b6dc1921bc93fa859f7512270",
+   "Name": "Sci-Fi & Fantasy"
+  }
+ ],
+ "Genres": [
+  "Drama",
+  "Mystery",
+  "Sci-Fi & Fantasy"
+ ],
+ "Id": "7820db538a32435f48c0a565e198f893",
+ "ImageBlurHashes": {
+  "Backdrop": {
+   "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+  },
+  "Logo": {
+   "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+  },
+  "Primary": {
+   "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+  },
+  "Thumb": {
+   "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+  }
+ },
+ "ImageTags": {
+  "Logo": "2dd39ca091a74f68fccfec873c650fd2",
+  "Primary": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+  "Thumb": "ab76af26e69fcb02dfb1e7077fa65235"
+ },
+ "IsFolder": true,
+ "LocalTrailerCount": 0,
+ "LocationType": "FileSystem",
+ "LockData": false,
+ "LockedFields": [],
+ "MediaType": "Unknown",
+ "Name": "Severance",
+ "OfficialRating": "TV-MA",
+ "OriginalLanguage": "en",
+ "OriginalTitle": "Severance",
+ "Overview": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives. When a mysterious colleague appears outside of work, it begins a journey to discover the truth about their jobs.",
+ "ParentId": "2ea186f2451cfcc730ef5149850bbb20",
+ "Path": "/data/Real/TV/Severance",
+ "People": [
+  {
+   "Id": "4f68f02ab5f5160c0a5c98b61d8c2897",
+   "ImageBlurHashes": {
+    "Primary": {
+     "a7098e6868fdd1855bb2349eaa4e7273": "dVG]BSNdAC_MpHw{M{NG9FW=$%RPO?tR.7oyNGsooMWB"
+    }
+   },
+   "Name": "Adam Scott",
+   "PrimaryImageTag": "a7098e6868fdd1855bb2349eaa4e7273",
+   "Role": "Mark Scout",
+   "Type": "Actor"
+  },
+  {
+   "Id": "b9e412c2dc17d55fcbc6c0877376e6a0",
+   "ImageBlurHashes": {
+    "Primary": {
+     "223ce405d76c80dcf1ab75d5383462f5": "dcHU|Foy%z?a~pofx]xtIoofr?M{%foyWBbH?bjZRkt7"
+    }
+   },
+   "Name": "Britt Lower",
+   "PrimaryImageTag": "223ce405d76c80dcf1ab75d5383462f5",
+   "Role": "Helly Riggs",
+   "Type": "Actor"
+  },
+  {
+   "Id": "a6f07b7712cb0f08da1af2edd42e6a8b",
+   "ImageBlurHashes": {
+    "Primary": {
+     "5056355022e8f85f988a93c2660240fc": "dbEfywWAPXtmV[s+W?WA?vWYw[t8tnkXtSkY-:t7jEof"
+    }
+   },
+   "Name": "Tramell Tillman",
+   "PrimaryImageTag": "5056355022e8f85f988a93c2660240fc",
+   "Role": "Seth Milchick",
+   "Type": "Actor"
+  },
+  {
+   "Id": "019d7881764b94b1d833463fe0d8bf46",
+   "ImageBlurHashes": {
+    "Primary": {
+     "d2572903d0f2676f87c53ff735c6f621": "deGIit$*Mzt7@XsAMyi_PCX8smbIE2ad%Lofm+j[smjZ"
+    }
+   },
+   "Name": "Zach Cherry",
+   "PrimaryImageTag": "d2572903d0f2676f87c53ff735c6f621",
+   "Role": "Dylan George",
+   "Type": "Actor"
+  },
+  {
+   "Id": "8fa306fe0ad73a8c60cca56a7b8dc68b",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ab92f3c27738206e710e9711713911f6": "dVF}K5Io0#=|XTs,NIkCNbbbRkNHofofs:WCNeWVs.WV"
+    }
+   },
+   "Name": "Patricia Arquette",
+   "PrimaryImageTag": "ab92f3c27738206e710e9711713911f6",
+   "Role": "Harmony Cobel",
+   "Type": "Actor"
+  },
+  {
+   "Id": "962751e1747c9f14040c65346af2f442",
+   "ImageBlurHashes": {
+    "Primary": {
+     "99f35e0c61eb99305bc132ea4d480569": "dXHK93s:0ys,ELof%1WBI:R*$*of9bWBbbofofWU$*xZ"
+    }
+   },
+   "Name": "Jen Tullock",
+   "PrimaryImageTag": "99f35e0c61eb99305bc132ea4d480569",
+   "Role": "Devon Scout-Hale",
+   "Type": "Actor"
+  },
+  {
+   "Id": "10d4ac8190c469866feafac2795c5711",
+   "ImageBlurHashes": {
+    "Primary": {
+     "241f4d656cd9a0a363c638a131946512": "dcJ7j-x]Eixu~qxayDxu.9bb$*oLpIof%1t7tSt7t6of"
+    }
+   },
+   "Name": "Michael Chernus",
+   "PrimaryImageTag": "241f4d656cd9a0a363c638a131946512",
+   "Role": "Ricken Hale",
+   "Type": "Actor"
+  },
+  {
+   "Id": "c62770fbfcc994dc7ed0beb86c85e407",
+   "ImageBlurHashes": {
+    "Primary": {
+     "b54193218ebb3149fcaa03be5c967cb2": "dOH-Dd~BAJI=KnX9%No#.AR*%N%Mp1Wp%2t8J;WCxZt8"
+    }
+   },
+   "Name": "Dichen Lachman",
+   "PrimaryImageTag": "b54193218ebb3149fcaa03be5c967cb2",
+   "Role": "Ms. Casey",
+   "Type": "Actor"
+  },
+  {
+   "Id": "5caf74bcd4d6d2d1cebfbd1bf917b71e",
+   "ImageBlurHashes": {
+    "Primary": {
+     "cbf4d7592d57fa770735101e14535528": "dOMF:lkD0_f#?W?H^*%1_2Iqs;%2xst7xbWCxVxtxukB"
+    }
+   },
+   "Name": "Sarah Bock",
+   "PrimaryImageTag": "cbf4d7592d57fa770735101e14535528",
+   "Role": "Eustice Huang",
+   "Type": "Actor"
+  },
+  {
+   "Id": "b79193ec51d23f93cdf57faa44e30b93",
+   "ImageBlurHashes": {
+    "Primary": {
+     "2fdc701e8736700eafc6187e08ca79a5": "dzK-IHoL.8-;~qj@xvt7R*j[RiV@%gofjFt7%goft7t7"
+    }
+   },
+   "Name": "John Turturro",
+   "PrimaryImageTag": "2fdc701e8736700eafc6187e08ca79a5",
+   "Role": "Irving Bailiff",
+   "Type": "Actor"
+  },
+  {
+   "Id": "b187ccf4a2ea0aaf6b35bc44fa247433",
+   "ImageBlurHashes": {
+    "Primary": {
+     "6d722edf9c60f909e32b672d32548ea9": "dQCP3F=|0z57?HxaIpNG9uNG-V-VE2NG$*xaR*WCs.of"
+    }
+   },
+   "Name": "Christopher Walken",
+   "PrimaryImageTag": "6d722edf9c60f909e32b672d32548ea9",
+   "Role": "Burt Goodman",
+   "Type": "Actor"
+  },
+  {
+   "Id": "14b8700f3ccae988d6f0c43a6eac6cf1",
+   "ImageBlurHashes": {
+    "Primary": {
+     "60b85884619ae54e6b40d233e1261994": "dQHU35xb0|tl~X%2baNw9[og$jWAozS4RislSgt8s.jY"
+    }
+   },
+   "Name": "Jeff McCarthy",
+   "PrimaryImageTag": "60b85884619ae54e6b40d233e1261994",
+   "Role": "Nature Documentary Voice (voice)",
+   "Type": "Actor"
+  },
+  {
+   "Id": "0412331315807a4be17bee6af510bff0",
+   "ImageBlurHashes": {
+    "Primary": {}
+   },
+   "Name": "Hudson Flynn",
+   "Role": "WMC Activist 1",
+   "Type": "Actor"
+  },
+  {
+   "Id": "add44bfd81864ac1f4aafd7cf67ca33c",
+   "ImageBlurHashes": {
+    "Primary": {}
+   },
+   "Name": "Ruby Stevens",
+   "Role": "WMC Activist 2",
+   "Type": "Actor"
+  },
+  {
+   "Id": "454ee9c6027082af67fd647346ec1a91",
+   "ImageBlurHashes": {
+    "Primary": {}
+   },
+   "Name": "Alexis Cofield",
+   "Role": "Checkout Girl",
+   "Type": "Actor"
+  },
+  {
+   "Id": "d42d2bf47a4f1d8126f7cc2035e4648e",
+   "ImageBlurHashes": {
+    "Primary": {
+     "336985b3865a07d3ec70112b57778126": "d#F~aNkC%M%M~qWBxuxu%gRjWBkCxuaeM{ofxuofRjt7"
+    }
+   },
+   "Name": "Jessica Lee Gagn\u00e9",
+   "PrimaryImageTag": "336985b3865a07d3ec70112b57778126",
+   "Role": "Producer",
+   "Type": "Producer"
+  },
+  {
+   "Id": "e7a86b8ae57bb708b7bcc9a61c9da236",
+   "ImageBlurHashes": {
+    "Primary": {}
+   },
+   "Name": "Sean Fogel",
+   "Role": "Producer",
+   "Type": "Producer"
+  },
+  {
+   "Id": "15572a867ac5775d11d88e0f16ebbcd7",
+   "ImageBlurHashes": {
+    "Primary": {}
+   },
+   "Name": "Wei-Ning Yu",
+   "Role": "Producer",
+   "Type": "Producer"
+  },
+  {
+   "Id": "2fcb9b025fbf105e25ee923e4b198faf",
+   "ImageBlurHashes": {
+    "Primary": {
+     "b1546686d4128d7571eb1acad92fc688": "dKHL3v?H0yEM-4e-_4xuOsX8VYjYFxR+Z~ae9YRj%2%2"
+    }
+   },
+   "Name": "Dan Erickson",
+   "PrimaryImageTag": "b1546686d4128d7571eb1acad92fc688",
+   "Role": "",
+   "Type": "Creator"
+  }
+ ],
+ "PlayAccess": "Full",
+ "PremiereDate": "2022-02-16T23:00:00.0000000Z",
+ "PrimaryImageAspectRatio": 0.6666666666666666,
+ "ProductionYear": 2022,
+ "ProviderIds": {
+  "Imdb": "tt11280740",
+  "Tmdb": "95396",
+  "Tvdb": "371980"
+ },
+ "RecursiveItemCount": 19,
+ "RemoteTrailers": [
+  {
+   "Name": "Official Trailer",
+   "Url": "https://www.youtube.com/watch?v=xEQP4VVuyrY"
+  },
+  {
+   "Name": "Official Teaser",
+   "Url": "https://www.youtube.com/watch?v=dTqlZkvbNVg"
+  }
+ ],
+ "RunTimeTicks": 0,
+ "ServerId": "feedfacefeedfacefeedfacefeedface",
+ "SortName": "severance",
+ "SpecialFeatureCount": 0,
+ "Status": "Continuing",
+ "Studios": [
+  {
+   "Id": "865e87e3544b4bcd5f1fcd3f7b8358e8",
+   "Name": "Apple TV"
+  },
+  {
+   "Id": "5ce4cbcc8a7ec65815f65c881ddf1eca",
+   "Name": "Endeavor Content"
+  },
+  {
+   "Id": "5d7a3aecc41a8abf51d028936ef1961f",
+   "Name": "Red Hour"
+  },
+  {
+   "Id": "98f123195e5e6c9b17ea8f2586c70e6c",
+   "Name": "Fifth Season"
+  },
+  {
+   "Id": "c3838323ee3d449bbf87425045301437",
+   "Name": "Animals & People"
+  },
+  {
+   "Id": "f447340a780f9c26fc4be92f29256b5a",
+   "Name": "Westward"
+  }
+ ],
+ "Taglines": [],
+ "Tags": [
+  "office",
+  "workplace",
+  "memory",
+  "office politics",
+  "brain surgery",
+  "thriller"
+ ],
+ "Type": "Series",
+ "UserData": {
+  "IsFavorite": false,
+  "ItemId": "7820db538a32435f48c0a565e198f893",
+  "Key": "371980",
+  "PlayCount": 0,
+  "PlaybackPositionTicks": 0,
+  "Played": false,
+  "PlayedPercentage": 15.789473684210526,
+  "UnplayedItemCount": 16
+ }
+}

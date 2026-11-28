@@ -1,0 +1,36 @@
+{
+ "Items": [
+  {
+   "AirDays": [],
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "ChildCount": 1,
+   "DateCreated": "2026-11-27T15:04:57.3752096Z",
+   "GenreItems": [],
+   "Genres": [],
+   "Id": "a78f10681b65abb992b94676bab2846b",
+   "ImageBlurHashes": {},
+   "ImageTags": {},
+   "IsFolder": true,
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Weekend Projects",
+   "ProviderIds": {},
+   "RecursiveItemCount": 6,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Series",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "a78f10681b65abb992b94676bab2846b",
+    "Key": "a78f1068-1b65-abb9-92b9-4676bab2846b",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false,
+    "PlayedPercentage": 0,
+    "UnplayedItemCount": 6
+   }
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 1
+}

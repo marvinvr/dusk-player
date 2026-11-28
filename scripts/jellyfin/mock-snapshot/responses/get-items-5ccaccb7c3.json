@@ -1,0 +1,82 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [
+    "1676f5a4dec19f33258e88482c88208d"
+   ],
+   "ChannelId": null,
+   "CommunityRating": 7.843,
+   "Container": "mkv",
+   "DateCreated": "2026-06-18T11:06:59.8066228Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "83a9dab21914792744c8fb23b9925dc6",
+     "Name": "Crime"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Crime",
+    "Mystery"
+   ],
+   "HasSubtitles": true,
+   "Id": "980dffd6dfa0d8cfd69e5bd6b350e983",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "1676f5a4dec19f33258e88482c88208d": "WCD8B~OS9[}G1uxr~ARkRnxuNG$yG9-Bn5KMw1oeEzxGV@J%i|xI"
+    },
+    "Logo": {
+     "3441313fb0eccf339d51d98e1c117ff9": "PhJH]vofxuWBayxuM{ofM{oft7xuayxuxuay00oft7xuRjoft7WB"
+    },
+    "Primary": {
+     "0365dc4be0aee9bc30ce697faff421fb": "dEC=I?%K0$#;?WxGE6Se0zRjxGSvD-Nat2niIdbaxqai"
+    },
+    "Thumb": {
+     "1c19a28452e05a1aa8346335467d8935": "WKD@?WO912,vEyt5$+R+t2xZI;xXB5r]w0OnnjsoOTV[RkSenisW"
+    }
+   },
+   "ImageTags": {
+    "Logo": "3441313fb0eccf339d51d98e1c117ff9",
+    "Primary": "0365dc4be0aee9bc30ce697faff421fb",
+    "Thumb": "1c19a28452e05a1aa8346335467d8935"
+   },
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Knives Out",
+   "OfficialRating": "CH-12",
+   "OriginalLanguage": "en",
+   "PremiereDate": "2019-11-26T23:00:00.0000000Z",
+   "ProductionYear": 2019,
+   "ProviderIds": {
+    "Imdb": "tt8946378",
+    "Tmdb": "546554",
+    "TmdbCollection": "722971"
+   },
+   "RunTimeTicks": 78172470000,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Movie",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "980dffd6dfa0d8cfd69e5bd6b350e983",
+    "Key": "980dffd6-dfa0-d8cf-d69e-5bd6b350e983",
+    "LastPlayedDate": "2026-11-28T19:36:29.0000000Z",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 9737470000,
+    "Played": false,
+    "PlayedPercentage": 12.456392896373877
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 1
+}

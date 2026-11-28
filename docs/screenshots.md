@@ -19,6 +19,7 @@ by launch arguments:
 | --- | --- |
 | `-DuskScreenshotMode YES` | Signs in with a fake account token (Keychain untouched); hero rotation off |
 | `-DuskScreenshotPlexTV <url>` | Replaces `https://plex.tv` (`MediaService.plexTVBase`) |
+| `-DuskScreenshotJellyfin <url>` | Starts signed in to the Jellyfin mock at that address instead of Plex (see Jellyfin mode below); item ids are Jellyfin ids |
 | `-DuskScreenshotScreen <name>` | `home`, `movies`, `shows`, `library`, `collections`, `detail`, `search`, `player`, `downloads`, `settings`, `serverPriority`, `connectionDiagnostics`, `hiddenLibraries`, `trakt`, `supporter`, `icons`, `playlists`, `playlist`, `playlistPlay`, `addToPlaylist`, `seerrSeason` |
 | `-DuskScreenshotPlaylistStart <n>` | `playlistPlay` (with `-DuskScreenshotItem <playlist rk>`): plays the playlist from item `n`; `addToPlaylist` opens the item's page with the Add to Playlist sheet |
 | `-DuskScreenshotItem <ratingKey>` / `-DuskScreenshotItemType <type>` | Item for `detail`/`player`; type also picks the `library` tab |
@@ -46,6 +47,31 @@ Hooks: `MediaService` (plex.tv base + token), `MainTabView` (routing + sheet),
 countdowns), `PlayerView` (tvOS input replay, iOS picker),
 `DownloadManager.seedCompletedDownloadForScreenshot`, `SeerrService` (demo
 session), `HomeCinematicHero` (rotation).
+
+## Jellyfin mode
+
+`scripts/jellyfin/mock_jellyfin.py` is a record-and-replay mock of a Jellyfin
+server. With `-DuskScreenshotJellyfin http://127.0.0.1:<port>` the app holds
+one in-memory Jellyfin user (`JellyfinAccountProvider.restoreScreenshotAccount`:
+server `feedface…`, user `5ca1ab1e…`, the fake token) and no Plex account.
+
+- `mock_jellyfin.py serve --port 47900` answers from
+  `scripts/jellyfin/mock-snapshot/` (`index.json` + `responses/`): by method,
+  path and sorted query (tokens, device fields and clock-relative dates
+  ignored), then by method and path, else an empty list logged as `MISS`
+  (`--log` writes one JSON line per request). Images are solid colours per
+  item and image type; writes answer 204; nothing streams, so player screens
+  are out of reach.
+- `mock_jellyfin.py record --port 47900` proxies to jellyfin-demo as the
+  comparison user with its own DeviceId (logged out on exit), forwards GET and
+  `PlaybackInfo` only, maps the placeholder ids to the real ones and back, and
+  scrubs like `scripts/jellyfin/record_fixtures.sh`. Launch the app once per
+  screen against it, then commit the snapshot.
+- The 2026-11-28 snapshot covers, on iPhone and Apple TV: `home`, `movies`,
+  `shows`, `detail` (Knives Out `980dffd6dfa0d8cfd69e5bd6b350e983`, The Office
+  `4eb7e22c1653ab565cf44daa4176ca56`), `search` (`Knives`), `settings`,
+  `serverPriority`, and on iPhone `playlists`, `collections`, `photos`.
+  Replayed, all requests hit and the screenshots match the recording.
 
 When changing routing, sign-in, the player HUD or Home loading, keep these
 hooks compiling and behaving; a broken hook only shows up when screenshots are

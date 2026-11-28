@@ -13,6 +13,7 @@ enum ScreenshotMode {
     private enum Key {
         static let mode = "DuskScreenshotMode"
         static let plexTV = "DuskScreenshotPlexTV"
+        static let jellyfin = "DuskScreenshotJellyfin"
         static let screen = "DuskScreenshotScreen"
         static let item = "DuskScreenshotItem"
         static let itemType = "DuskScreenshotItemType"
@@ -61,6 +62,18 @@ enum ScreenshotMode {
         guard isActive else { return nil }
         return defaults.string(forKey: Key.plexTV)?.nilIfEmpty
     }
+
+    /// `-DuskScreenshotJellyfin <url>`: start signed in to the Jellyfin mock
+    /// (`scripts/jellyfin/mock_jellyfin.py`) at that address instead of the
+    /// Plex mock. The user, server and token are fixed; the mock maps them.
+    static var jellyfinBaseURL: URL? {
+        guard isActive else { return nil }
+        return defaults.string(forKey: Key.jellyfin)?.nilIfEmpty.flatMap(URL.init(string:))
+    }
+
+    /// Must match `SERVER_PLACEHOLDER` / `USER_PLACEHOLDER` in the mock.
+    static let jellyfinServerID = "feedfacefeedfacefeedfacefeedface"
+    static let jellyfinUserID = "5ca1ab1e5ca1ab1e5ca1ab1e5ca1ab1e"
 
     /// Replacement for `https://discover.provider.plex.tv` (the Watchlist):
     /// the mock's `/discover` prefix.

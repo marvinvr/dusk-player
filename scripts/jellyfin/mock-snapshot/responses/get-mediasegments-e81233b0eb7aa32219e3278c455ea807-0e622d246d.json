@@ -1,0 +1,20 @@
+{
+ "Items": [
+  {
+   "EndTicks": 545550000,
+   "Id": "01a21de6e29678238a65da617a9b3671",
+   "ItemId": "e81233b0eb7aa32219e3278c455ea807",
+   "StartTicks": 0,
+   "Type": "Intro"
+  },
+  {
+   "EndTicks": 13310800000,
+   "Id": "01a21de7ce9a7750b8dc560c36f14790",
+   "ItemId": "e81233b0eb7aa32219e3278c455ea807",
+   "StartTicks": 12993810000,
+   "Type": "Outro"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 2
+}

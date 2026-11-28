@@ -1,0 +1,62 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "DateCreated": "2026-11-27T21:35:23.0000000Z",
+   "DisplayOrder": "PremiereDate",
+   "Id": "4d939de8177eb0deb337d21d3bd6abbe",
+   "ImageBlurHashes": {},
+   "ImageTags": {},
+   "IsFolder": true,
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Blender Open Movies",
+   "OfficialRating": "G",
+   "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+   "ProductionYear": 2006,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "BoxSet",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "4d939de8177eb0deb337d21d3bd6abbe",
+    "Key": "4d939de8-177e-b0de-b337-d21d3bd6abbe",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false,
+    "PlayedPercentage": 0,
+    "UnplayedItemCount": 5
+   }
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "DateCreated": "2026-11-27T21:35:23.0000000Z",
+   "DisplayOrder": "PremiereDate",
+   "Id": "e04c30f97d5c03e629a5e68268fb48a1",
+   "ImageBlurHashes": {},
+   "ImageTags": {},
+   "IsFolder": true,
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Weekend Watch",
+   "OfficialRating": "G",
+   "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+   "ProductionYear": 2008,
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "BoxSet",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "e04c30f97d5c03e629a5e68268fb48a1",
+    "Key": "e04c30f9-7d5c-03e6-29a5-e68268fb48a1",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false,
+    "PlayedPercentage": 0,
+    "UnplayedItemCount": 8
+   }
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 2
+}

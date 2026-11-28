@@ -1,0 +1,166 @@
+{
+ "Items": [
+  {
+   "ChannelId": null,
+   "CommunityRating": 7.55,
+   "Container": "mkv",
+   "HasSubtitles": true,
+   "Id": "bf695ca96f49ed398033495d141110b4",
+   "ImageBlurHashes": {
+    "Primary": {
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    }
+   },
+   "IndexNumber": 1,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Pilot",
+   "OriginalLanguage": "en",
+   "ParentIndexNumber": 1,
+   "PremiereDate": "2005-03-23T23:00:00.0000000Z",
+   "PrimaryImageAspectRatio": 0.6666666666666666,
+   "ProductionYear": 2005,
+   "RunTimeTicks": 14051620000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "bf695ca96f49ed398033495d141110b4",
+    "Key": "73244001001",
+    "LastPlayedDate": "2026-11-28T13:34:15.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "ChannelId": null,
+   "CommunityRating": 8.023,
+   "Container": "mkv",
+   "HasSubtitles": true,
+   "Id": "2a7c385320c3c1409bdb10acd9bb1aaa",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    }
+   },
+   "IndexNumber": 3,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "In Perpetuity",
+   "OriginalLanguage": "en",
+   "ParentIndexNumber": 1,
+   "PremiereDate": "2022-02-23T23:00:00.0000000Z",
+   "PrimaryImageAspectRatio": 0.6666666666666666,
+   "ProductionYear": 2022,
+   "RunTimeTicks": 34014400000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "2a7c385320c3c1409bdb10acd9bb1aaa",
+    "Key": "371980001003",
+    "LastPlayedDate": "2026-11-27T20:43:48.577082Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "ChannelId": null,
+   "CommunityRating": 8.238,
+   "Container": "mkv",
+   "HasSubtitles": true,
+   "Id": "55b8b869a6031bce5e16e6962788464c",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    }
+   },
+   "IndexNumber": 2,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Half Loop",
+   "OriginalLanguage": "en",
+   "ParentIndexNumber": 1,
+   "PremiereDate": "2022-02-16T23:00:00.0000000Z",
+   "PrimaryImageAspectRatio": 0.6666666666666666,
+   "ProductionYear": 2022,
+   "RunTimeTicks": 32039140000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "55b8b869a6031bce5e16e6962788464c",
+    "Key": "371980001002",
+    "LastPlayedDate": "2026-11-27T20:43:48.5487161Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "ChannelId": null,
+   "CommunityRating": 8.166,
+   "Container": "mkv",
+   "HasSubtitles": true,
+   "Id": "ac6c6131ff98e20e4ffda2c8de489a72",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    }
+   },
+   "IndexNumber": 1,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Good News About Hell",
+   "OriginalLanguage": "en",
+   "ParentIndexNumber": 1,
+   "PremiereDate": "2022-02-16T23:00:00.0000000Z",
+   "PrimaryImageAspectRatio": 0.6666666666666666,
+   "ProductionYear": 2022,
+   "RunTimeTicks": 34367250000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "ac6c6131ff98e20e4ffda2c8de489a72",
+    "Key": "371980001001",
+    "LastPlayedDate": "2026-11-27T20:43:48.5128732Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 4
+}

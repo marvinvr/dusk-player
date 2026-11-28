@@ -88,8 +88,9 @@ final class PlexAccountProvider: MediaAccountProvider {
         }
         #if DEBUG
         // Screenshot mode signs in to the mock server's demo account and never
-        // touches a real Plex sign-in stored in the Keychain.
-        if ScreenshotMode.isActive {
+        // touches a real Plex sign-in stored in the Keychain. With
+        // `-DuskScreenshotJellyfin` it starts signed in to Jellyfin instead.
+        if ScreenshotMode.isActive, ScreenshotMode.jellyfinBaseURL == nil {
             state.primaryAccountToken = ScreenshotMode.accountToken
         }
         #endif

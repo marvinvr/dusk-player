@@ -1,0 +1,427 @@
+[
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-11-27T20:40:32.6034771Z",
+  "GenreItems": [],
+  "Genres": [],
+  "HasSubtitles": true,
+  "Id": "247ae485a248e8fddfbf595504876e87",
+  "ImageBlurHashes": {
+   "Primary": {
+    "7ecf9f04a5084bdaa37ec11db70e8cec": "W+I#[U[Qt1z5rL]}xujXbFnTWXoI-;s$WTilRRxW%gsibEikaNxW"
+   }
+  },
+  "ImageTags": {
+   "Primary": "7ecf9f04a5084bdaa37ec11db70e8cec"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "Dusk Subtitles VobSub Forced",
+  "ProductionYear": 2026,
+  "ProviderIds": {},
+  "RunTimeTicks": 600210000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "247ae485a248e8fddfbf595504876e87",
+   "Key": "247ae485-a248-e8fd-dfbf-595504876e87",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-11-27T20:39:40.6330509Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "49fb75cec81f20c3ac05b53d6af3b082",
+  "ImageBlurHashes": {
+   "Primary": {
+    "63e74c4ed7a13643fc28ea350109407c": "W%IOwq[QtKz5rL]}xvj:bEnUWVsm.7s$WTilRSxX-;sjbEnBeoxY"
+   }
+  },
+  "ImageTags": {
+   "Primary": "63e74c4ed7a13643fc28ea350109407c"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "Dusk Two Parts",
+  "PartCount": 2,
+  "ProductionYear": 2026,
+  "ProviderIds": {},
+  "RunTimeTicks": 450210000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "49fb75cec81f20c3ac05b53d6af3b082",
+   "Key": "49fb75ce-c81f-20c3-ac05-b53d6af3b082",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-11-27T20:39:37.4530249Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "a8299e98d8c7fbc41a70c2cc3ac757ad",
+  "ImageBlurHashes": {
+   "Primary": {
+    "8fa9cdfdbfa0512b5188da026317cf21": "W-IYIJ:|t1z5rL]#xun#j?rwaysm-;s~WTilRRxs-;xAj=iki~xW"
+   }
+  },
+  "ImageTags": {
+   "Primary": "8fa9cdfdbfa0512b5188da026317cf21"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "Dusk Two Versions",
+  "ProductionYear": 2026,
+  "ProviderIds": {},
+  "RunTimeTicks": 600210000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "a8299e98d8c7fbc41a70c2cc3ac757ad",
+   "Key": "a8299e98-d8c7-fbc4-1a70-c2cc3ac757ad",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-10-23T13:35:51.0442767Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "42630c98301eaa70f091132991759dab",
+  "ImageBlurHashes": {
+   "Primary": {
+    "d0e125f350aac34edf3dacf61a738e65": "WpF~?H;axm*Zmq]$xtoIj@rvahsojabGfRjsa|f8tRsRoIj1njoI"
+   }
+  },
+  "ImageTags": {
+   "Primary": "d0e125f350aac34edf3dacf61a738e65"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "AV1 HDR10 Test (2026)",
+  "ProductionYear": 2026,
+  "ProviderIds": {},
+  "RunTimeTicks": 120000000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "42630c98301eaa70f091132991759dab",
+   "Key": "42630c98-301e-aa70-f091-132991759dab",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "DateCreated": "2026-10-23T13:31:01.9115709Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "06d2a28cf2c5d82d654e6f149481ef2d",
+  "ImageBlurHashes": {
+   "Primary": {
+    "155af2d6c471cd7ce8374d2113332347": "W~J[-G;ZXLqVms^JxuoHfhnUjGs.jYf9n%jbn%f8xtn$n$esnkso"
+   }
+  },
+  "ImageTags": {
+   "Primary": "155af2d6c471cd7ce8374d2113332347"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "AV1 MP4 Test (2026)",
+  "ProductionYear": 2026,
+  "ProviderIds": {},
+  "RunTimeTicks": 240000000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "06d2a28cf2c5d82d654e6f149481ef2d",
+   "Key": "06d2a28c-f2c5-d82d-654e-6f149481ef2d",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-10-16T05:46:31.794341Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "81ba174d17d1bf41b4848d207ebec984",
+  "ImageBlurHashes": {
+   "Primary": {
+    "4987798659e38ef3ec646402354980b7": "WLLg|kxu00%MM{x]RlM{V@f6WBof9FRjWAj[ofoe~pofRit7j[jt"
+   }
+  },
+  "ImageTags": {
+   "Primary": "4987798659e38ef3ec646402354980b7"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "DTS-HD MA DTS-X - Gravity Demo (2020)",
+  "PremiereDate": "2016-06-24T12:39:45.0000000Z",
+  "ProductionYear": 2020,
+  "ProviderIds": {},
+  "RunTimeTicks": 868060000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "81ba174d17d1bf41b4848d207ebec984",
+   "Key": "81ba174d-17d1-bf41-b484-8d207ebec984",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "ts",
+  "DateCreated": "2026-10-16T05:46:28.8443138Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "7ccd85d1345804338cad2264cf2982c4",
+  "ImageBlurHashes": {
+   "Primary": {
+    "3c783bdbcd560023f0f5b5caca949274": "WbN11H-;oL%Nt7%MMxWBs:oLofoL_3WBWBj[ayog~qt7ozofogt7"
+   }
+  },
+  "ImageTags": {
+   "Primary": "3c783bdbcd560023f0f5b5caca949274"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "TrueHD 7.1 - Channel Check (2020)",
+  "ProductionYear": 2020,
+  "ProviderIds": {},
+  "RunTimeTicks": 944960000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "7ccd85d1345804338cad2264cf2982c4",
+   "Key": "7ccd85d1-3458-0433-8cad-2264cf2982c4",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-10-16T05:46:26.6442935Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "136ce2b98a0bb5e481da2de17bfae3c4",
+  "ImageBlurHashes": {
+   "Primary": {
+    "2150184adfb4ebbd13e5e8162f054fb5": "N23[h,I=4;=xxtNcx]jbV@W;oyoL58$%-oI;Rjs."
+   }
+  },
+  "ImageTags": {
+   "Primary": "2150184adfb4ebbd13e5e8162f054fb5"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "EAC3 Atmos JOC - HDR10",
+  "PremiereDate": "2021-09-26T20:23:47.0000000Z",
+  "ProductionYear": 2020,
+  "ProviderIds": {},
+  "RunTimeTicks": 486310000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "136ce2b98a0bb5e481da2de17bfae3c4",
+   "Key": "136ce2b9-8a0b-b5e4-81da-2de17bfae3c4",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mkv",
+  "DateCreated": "2026-10-16T05:46:24.9542779Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "1883347ebdb987cabc25b4e7b9f73b43",
+  "ImageBlurHashes": {
+   "Primary": {
+    "d7c662f6c6c40a23e8d0490435ee1de5": "WTID,C~V9uVYIUt5^j%Lxs$zNHR*0M9axFxuXTS5D*IVE2IWs;kW"
+   }
+  },
+  "ImageTags": {
+   "Primary": "d7c662f6c6c40a23e8d0490435ee1de5"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "HDR10+ - Profile B EAC3 5.1 (2020)",
+  "PremiereDate": "2022-01-17T22:14:31.0000000Z",
+  "ProductionYear": 2020,
+  "ProviderIds": {},
+  "RunTimeTicks": 500720000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "1883347ebdb987cabc25b4e7b9f73b43",
+   "Key": "1883347e-bdb9-87ca-bc25-b4e7b9f73b43",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "DateCreated": "2026-10-16T05:46:22.1342519Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "f7815447fe8cd1b9450ee666278cbdb7",
+  "ImageBlurHashes": {
+   "Primary": {
+    "0aa74a7f8e662724c4fe00f738658fe6": "WRFN5GxKo3xJs?s?,{bHjYjuwhsXs?jvawoNsrsr=koNfljtj^oN"
+   }
+  },
+  "ImageTags": {
+   "Primary": "0aa74a7f8e662724c4fe00f738658fe6"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "HDR10 - Jellyfin 4K HEVC 60M (2024)",
+  "ProductionYear": 2024,
+  "ProviderIds": {},
+  "RunTimeTicks": 299500000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "f7815447fe8cd1b9450ee666278cbdb7",
+   "Key": "f7815447-fe8c-d1b9-450e-e666278cbdb7",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "DateCreated": "2026-10-16T05:46:19.4742273Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "869cadc182960ec4ddf8ada36bfab22b",
+  "ImageBlurHashes": {
+   "Primary": {
+    "d0bc6b43c11367d912058c94e9e96a48": "WICO*vxejYxJs?s=$:j]f4j^sDw~oioNadoNsrs=-asrWUjuohj^"
+   }
+  },
+  "ImageTags": {
+   "Primary": "d0bc6b43c11367d912058c94e9e96a48"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "DV P5 - Jellyfin 4K Test (2024)",
+  "ProductionYear": 2024,
+  "ProviderIds": {},
+  "RunTimeTicks": 299500000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "869cadc182960ec4ddf8ada36bfab22b",
+   "Key": "869cadc1-8296-0ec4-ddf8-ada36bfab22b",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ },
+ {
+  "BackdropImageTags": [],
+  "ChannelId": null,
+  "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "DateCreated": "2026-10-16T05:46:17.1042055Z",
+  "GenreItems": [],
+  "Genres": [],
+  "Id": "12de43ba115347ecd4e0dcbd43b304cb",
+  "ImageBlurHashes": {
+   "Primary": {
+    "ac9e6f4cfecd1f6b8279126d9e7bf7b8": "WGCElVxKjYxKs?s?$oj]awj]sEsXoioNWToNoNsr-Hsra_o3oNoN"
+   }
+  },
+  "ImageTags": {
+   "Primary": "ac9e6f4cfecd1f6b8279126d9e7bf7b8"
+  },
+  "IsFolder": false,
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "Name": "DV P8.4 HLG - Jellyfin 4K Test (2024)",
+  "ProductionYear": 2024,
+  "ProviderIds": {},
+  "RunTimeTicks": 299500000,
+  "ServerId": "feedfacefeedfacefeedfacefeedface",
+  "Type": "Movie",
+  "UserData": {
+   "IsFavorite": false,
+   "ItemId": "12de43ba115347ecd4e0dcbd43b304cb",
+   "Key": "12de43ba-1153-47ec-d4e0-dcbd43b304cb",
+   "PlayCount": 0,
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "VideoType": "VideoFile"
+ }
+]

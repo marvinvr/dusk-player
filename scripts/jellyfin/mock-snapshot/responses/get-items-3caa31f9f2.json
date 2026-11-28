@@ -1,0 +1,435 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.55,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:56:16.0000000Z",
+   "HasSubtitles": true,
+   "Id": "bf695ca96f49ed398033495d141110b4",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "2951db227fc18090be8ff9fc256faec9": "WAC$yIx^xvE00JoKxu~qt7D%t7D%Ipt7xv?bM{Rj_2%M%Mxaj[Rj",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "2951db227fc18090be8ff9fc256faec9"
+   },
+   "IndexNumber": 1,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Pilot",
+   "OriginalLanguage": "en",
+   "Overview": "A documentary crew arrives at the offices of Dunder Mifflin to observe the employees and learn about modern management. Manager Michael Scott tries to paint a happy picture, while sales rep Jim fights with his nemesis Dwight and flirts with receptionist Pam.",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-03-23T23:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664521",
+    "Tmdb": "170135",
+    "TvRage": "200103",
+    "Tvdb": "110413"
+   },
+   "RunTimeTicks": 14051620000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "bf695ca96f49ed398033495d141110b4",
+    "Key": "73244001001",
+    "LastPlayedDate": "2026-11-28T13:34:15.0000000Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 0,
+    "Played": true
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.792,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:56:50.0000000Z",
+   "HasSubtitles": true,
+   "Id": "e81233b0eb7aa32219e3278c455ea807",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "68153018696963911aa5e631f3890765": "WDDI|9ISIU~W%MR*Rh?bM_%LIV9Z_3V?V@X9oMM|-;M_RPxuoyoz",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "68153018696963911aa5e631f3890765"
+   },
+   "IndexNumber": 2,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Diversity Day",
+   "OriginalLanguage": "en",
+   "Overview": "A consultant arrives to teach the staff about tolerance and diversity but Michael insists on imparting his own knowledge. Meanwhile, Jim struggles to keep hold of a lucrative contract extension.",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-03-28T22:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664514",
+    "Tmdb": "170132",
+    "TvRage": "200104",
+    "Tvdb": "110414"
+   },
+   "RunTimeTicks": 13310800000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "e81233b0eb7aa32219e3278c455ea807",
+    "Key": "e81233b0-eb7a-a322-19e3-278c455ea807",
+    "LastPlayedDate": "2026-11-28T15:36:19.4199467Z",
+    "PlayCount": 1,
+    "PlaybackPositionTicks": 695560000,
+    "Played": false,
+    "PlayedPercentage": 5.2255311476395105
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.6,
+   "Container": "mkv",
+   "DateCreated": "2022-01-31T02:17:08.0000000Z",
+   "HasSubtitles": true,
+   "Id": "c2aeadb0ed08609c2e13fa216ba26989",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV",
+     "e699d98003f9412f2b2e19b28ec1966a": "WCBp5^Ip-;-ooy%goz%0IpNFjXoz9as,WAM{a#xa~BWZs:%Lxujr"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "e699d98003f9412f2b2e19b28ec1966a"
+   },
+   "IndexNumber": 3,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Health Care",
+   "OriginalLanguage": "en",
+   "Overview": "Michael doesn't want to upset the staff so he gets Dwight to pass on news about the company's reduced health provisions. Fed up with his nosiness, Jim and Pam pretend they are suffering from a variety of conditions including Ebola, Mad Cow Disease, spontaneous dentohydroplosion, hotdog fingers, nano-robot infection...",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-04-04T22:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664517",
+    "Tmdb": "170134",
+    "TvRage": "200105",
+    "Tvdb": "110415"
+   },
+   "RunTimeTicks": 13466869999,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "c2aeadb0ed08609c2e13fa216ba26989",
+    "Key": "73244001003",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.8,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:57:25.0000000Z",
+   "HasSubtitles": true,
+   "Id": "667d6c21839c472b997b2646a4778421",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "7d75c7c496b8e52baab163f83fd310b3": "WFC616~DNfofNGE2vzRNROM{ofxtoMs:s,WEogt7?Hxbaes:oMNH",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "7d75c7c496b8e52baab163f83fd310b3"
+   },
+   "IndexNumber": 4,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "The Alliance",
+   "OriginalLanguage": "en",
+   "Overview": "Michael arranges a morale-boosting birthday party for Meredith and is determined to come up with the funniest message in her card. Dwight wants a pact with Jim to fight the downsizing, and Michael regrets showing off when Oscar asks for sponsorship for a charity walk being undertaken by his nephew, who has cerebral palsy.",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-04-11T22:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664523",
+    "Tmdb": "170133",
+    "TvRage": "200106",
+    "Tvdb": "110416"
+   },
+   "RunTimeTicks": 13424740000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "667d6c21839c472b997b2646a4778421",
+    "Key": "73244001004",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:57:43.0000000Z",
+   "HasSubtitles": true,
+   "Id": "f2750640b3ebb1f0354ce6525f9eabe6",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "78dd672fa40d337d07df318c846b12a3": "W8Bp63%29Z~WNG^*9ZM{IoIp-pD%bvxu%2%2RjtRs.$*xbxtRjbI",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "78dd672fa40d337d07df318c846b12a3"
+   },
+   "IndexNumber": 5,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Basketball",
+   "OriginalLanguage": "en",
+   "Overview": "The office staff play a basketball game against the warehouse workers in which Jim shows off to impress Pam and upstage her fiancee who is on the opposing team.",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-04-18T22:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664510",
+    "Tmdb": "170131",
+    "TvRage": "200107",
+    "Tvdb": "110417"
+   },
+   "RunTimeTicks": 13476470000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "f2750640b3ebb1f0354ce6525f9eabe6",
+    "Key": "73244001005",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.6,
+   "Container": "mkv",
+   "DateCreated": "2020-12-20T08:57:59.0000000Z",
+   "HasSubtitles": true,
+   "Id": "4f863158ed71c6f5e379f3ebe8612b4b",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "8635884fe0a24bdb4edee384b5c54ca7": "WSC%UO?bNLD$M{NNOeM{ai%Lxuo$9HIURjxvn#jFxujYaxogaxNF"
+    },
+    "Logo": {
+     "cc076bcbb16ed56a9ffe2b09f2f7eb5b": "HAHC1RRj?b_3of00M{%M-;4nWBIU_3ofRj-;M{D%"
+    },
+    "Primary": {
+     "22f82df02f46e618909e146f5de1907a": "dpODRZ-:-;?b$xxuRjad~pxuWDoe-oR*bIs.M_RkaeRj",
+     "c459168ca1b890669f2f9964c17a1eec": "WOC~uD^*-;kDS$Io~Vt6W=IoNGIoj=RiIVIVM{axxaxaV[WBWBt7",
+     "e0ce18f7308a1a86a0463d6acf99bd55": "ddM%[*_3t6-;00ofRPM{xtM{oMRj?bWBt7ogaeoykCWV"
+    },
+    "Thumb": {
+     "20adba5802b559b4284240b66107aaf8": "WQDck5^,ES9FROWZb~M{NMxv%LxvD*IUIptSxAsk%Ln$R+bJoHRi"
+    }
+   },
+   "ImageTags": {
+    "Primary": "c459168ca1b890669f2f9964c17a1eec"
+   },
+   "IndexNumber": 6,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Hot Girl",
+   "OriginalLanguage": "en",
+   "Overview": "A woman who comes to the office to sell purses gets the male members of staff excited. She rejects Dwight's advances, but Michael reckons he's still in with a chance.",
+   "ParentBackdropImageTags": [
+    "8635884fe0a24bdb4edee384b5c54ca7"
+   ],
+   "ParentBackdropItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "cc076bcbb16ed56a9ffe2b09f2f7eb5b",
+   "ParentLogoItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "ParentPrimaryImageItemId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "ParentPrimaryImageTag": "22f82df02f46e618909e146f5de1907a",
+   "ParentThumbImageTag": "20adba5802b559b4284240b66107aaf8",
+   "ParentThumbItemId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "PremiereDate": "2005-04-25T22:00:00.0000000Z",
+   "ProductionYear": 2005,
+   "ProviderIds": {
+    "Imdb": "tt0664518",
+    "Tmdb": "170130",
+    "TvRage": "200108",
+    "Tvdb": "110418"
+   },
+   "RunTimeTicks": 13494820000,
+   "SeasonId": "89b6f2f7378f55721704fcbc3b7b776f",
+   "SeasonName": "Season 1",
+   "SeriesId": "4eb7e22c1653ab565cf44daa4176ca56",
+   "SeriesName": "The Office",
+   "SeriesPrimaryImageTag": "e0ce18f7308a1a86a0463d6acf99bd55",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "4f863158ed71c6f5e379f3ebe8612b4b",
+    "Key": "73244001006",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 6
+}

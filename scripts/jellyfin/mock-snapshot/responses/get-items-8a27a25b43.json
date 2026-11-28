@@ -1,0 +1,1316 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.944,
+   "Container": "mkv",
+   "DateCreated": "2026-10-07T01:49:40.3189415Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "1425b2d45aa726f909625431ba326ce2",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "921a21ffd2060748e108b59c37323b00": "WMDcgu~oR5vyMdN1-;aKVr-nxaa%M{niw]s,t7V[%M%1smV@V[V[",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "921a21ffd2060748e108b59c37323b00"
+   },
+   "IndexNumber": 10,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Being Alive",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-10-05T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494482",
+    "Tmdb": "7203315",
+    "Tvdb": "11767190"
+   },
+   "RunTimeTicks": 33223359999,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "1425b2d45aa726f909625431ba326ce2",
+    "Key": "383203004010",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.21,
+   "Container": "mkv",
+   "DateCreated": "2026-09-30T01:28:28.0938347Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "a354925c04b18780fe4ce84dd17bfc3f",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "a2326171df3ac860738628389e461f98": "WfEp1foej:WAof%L_MaxR%WUxsoyx]R*RkWXoej[nna#s,ofWDRj",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "a2326171df3ac860738628389e461f98"
+   },
+   "IndexNumber": 9,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Mae Rides the Bus",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-09-28T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494481",
+    "Tmdb": "7203314",
+    "Tvdb": "11767189"
+   },
+   "RunTimeTicks": 25675840000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "a354925c04b18780fe4ce84dd17bfc3f",
+    "Key": "383203004009",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.75,
+   "Container": "mkv",
+   "DateCreated": "2026-09-23T21:43:49.7110446Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "44bb7186996a9153c08661590fe8d742",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "3af843c3fe00e8ed1203708cb85f638f": "WJD9bO_14p0MXA?a?bNeRPs,x]t8o5NKR%xs-ot7?a-.M{IVs;xu",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "3af843c3fe00e8ed1203708cb85f638f"
+   },
+   "IndexNumber": 8,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Follow the Anger",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-09-21T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494479",
+    "Tmdb": "7203313",
+    "Tvdb": "11767188"
+   },
+   "RunTimeTicks": 30831040000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "44bb7186996a9153c08661590fe8d742",
+    "Key": "383203004008",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.683,
+   "Container": "mkv",
+   "DateCreated": "2026-09-16T01:35:56.2701295Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "d6202d6e126bd19b64510b5e7e64beb2",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "5398ccc82bebb4164a1ba7c3ce09c8c2": "WAAAs@-.IB?b~n%Mm_RotOt7Ibai56NctRIV9bbbO+V]nnRkR~xa",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "5398ccc82bebb4164a1ba7c3ce09c8c2"
+   },
+   "IndexNumber": 7,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Yes & Baby",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-09-14T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494478",
+    "Tmdb": "7203311",
+    "Tvdb": "11767187"
+   },
+   "RunTimeTicks": 24644800000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "d6202d6e126bd19b64510b5e7e64beb2",
+    "Key": "383203004007",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.571,
+   "Container": "mkv",
+   "DateCreated": "2026-09-09T01:27:33.1509629Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "6b837fe273aaf10a2af56eb7fe74f526",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "f69a15801633bae4e41ce09aa2e6db98": "W47,-~^P01wI_2KOE2WD^iWB9boM10WX$fNHoM$i=_xGE3sp-nI:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "f69a15801633bae4e41ce09aa2e6db98"
+   },
+   "IndexNumber": 6,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Don't Jump Around Much Anymore",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-09-07T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494472",
+    "Tmdb": "7203310",
+    "Tvdb": "11767186"
+   },
+   "RunTimeTicks": 27617590000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "6b837fe273aaf10a2af56eb7fe74f526",
+    "Key": "383203004006",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.45,
+   "Container": "mkv",
+   "DateCreated": "2026-09-02T01:46:07.7761992Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "175bb98dae8ba7b8801ab5ae73c3c270",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "53946e070b0338c564d94887b1a8b9d3": "WE8Nkf%L-;%LX7%2_4tR%LxskWxu%%x]tQt8xtt6bxxbs,jsxtkC",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "53946e070b0338c564d94887b1a8b9d3"
+   },
+   "IndexNumber": 5,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Riches of Embarrassment",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-08-31T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494468",
+    "Tmdb": "7203309",
+    "Tvdb": "11767185"
+   },
+   "RunTimeTicks": 28628600000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "175bb98dae8ba7b8801ab5ae73c3c270",
+    "Key": "383203004005",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.742,
+   "Container": "mkv",
+   "DateCreated": "2026-08-26T01:52:03.3613029Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "46eb3535c2eb219ddb656f78ccf07cf9",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "63f72855bd53874464d91797ae9d745a": "WyGu]@-:owtQxtRj~qxvRloMogRj-;xuR*jaj[ofx]t7WUoej?t7",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "63f72855bd53874464d91797ae9d745a"
+   },
+   "IndexNumber": 4,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Greyhounds' Day Off",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-08-24T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494466",
+    "Tmdb": "7203308",
+    "Tvdb": "11767184"
+   },
+   "RunTimeTicks": 26336320000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "46eb3535c2eb219ddb656f78ccf07cf9",
+    "Key": "383203004004",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.882,
+   "Container": "mkv",
+   "DateCreated": "2026-08-19T01:42:40.9216939Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "f775e5ac68128cb87684603b91bbb7f3",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "510b0d3e148a6e1608e11c73f19134e1": "WpCa.WIEEAyGt7V@%OWHM{tQade-WZoMjXaxRjozkXWBoea$oebI",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "510b0d3e148a6e1608e11c73f19134e1"
+   },
+   "IndexNumber": 3,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Richmond's Got Talent",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-08-17T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494464",
+    "Tmdb": "7203307",
+    "Tvdb": "11767183"
+   },
+   "RunTimeTicks": 27897920000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "f775e5ac68128cb87684603b91bbb7f3",
+    "Key": "383203004003",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8,
+   "Container": "mkv",
+   "DateCreated": "2026-08-12T01:36:01.2708716Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "d76fa855e5acc0f090d04929cbf6fdcd",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "f6783c188ba1dfc926f35fd526e654ae": "WHD]0rIAv2~X-p#7=yWXv~xZR*RP9Ex^%hD$Io%gsEoJsmV[aLxF"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "f6783c188ba1dfc926f35fd526e654ae"
+   },
+   "IndexNumber": 2,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Curiouser and Curiouser!",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-08-10T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt38494462",
+    "Tmdb": "7203306",
+    "Tvdb": "11767182"
+   },
+   "RunTimeTicks": 28153600000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "d76fa855e5acc0f090d04929cbf6fdcd",
+    "Key": "383203004002",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.3,
+   "Container": "mkv",
+   "DateCreated": "2026-08-05T01:55:43.6027317Z",
+   "GenreItems": [
+    {
+     "Id": "08d31605d366d63a7a924f944b4417f1",
+     "Name": "Comedy"
+    },
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "38d1d324295e7b98896184f04eabec7f",
+     "Name": "Sport"
+    }
+   ],
+   "Genres": [
+    "Comedy",
+    "Drama",
+    "Sport"
+   ],
+   "HasSubtitles": true,
+   "Id": "196ee64ba22efe8424584a8785f93c56",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "5bbe8c328f72e3e8d3c3a66429afa304": "WbH1JSTKo#x[JB%2}@xZWBs:WAs:aJrrnhVtr=jF$%n%ayn%t6R*"
+    },
+    "Logo": {
+     "b4f06deff1b4fb84bf3dbfee628a4747": "HDP6~xRj_3_34n4nD%%Mxu-;%M~qj[M{j[-;xuj["
+    },
+    "Primary": {
+     "7f97e9e31cea4e2a236911e05fd070c6": "WkECRWsSNGbbayjF~WsTWBfkoLn%.7ayoeoeofjZ.8WBjFt7jZWB",
+     "cbca09e11db683a2f4e85043ac9851d9": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:",
+     "da55742315e47ea7339f09ca44b89be4": "dTF;{Do#V@xa}ln#s;sl={xYj]%2D,s;axxDM{axi|s:"
+    },
+    "Thumb": {
+     "87b044ad27772cdec898df2bc9da2cc6": "WRHwu:Y5Sjx[E*$*}rxWkDxtaexunNv~nNR6r=aK=|xaRji{oyM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "7f97e9e31cea4e2a236911e05fd070c6"
+   },
+   "IndexNumber": 1,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Home",
+   "ParentBackdropImageTags": [
+    "5bbe8c328f72e3e8d3c3a66429afa304"
+   ],
+   "ParentBackdropItemId": "13a31c432423066216ecba4adc386996",
+   "ParentIndexNumber": 4,
+   "ParentLogoImageTag": "b4f06deff1b4fb84bf3dbfee628a4747",
+   "ParentLogoItemId": "13a31c432423066216ecba4adc386996",
+   "ParentPrimaryImageItemId": "80598c2c808c8fc8de7b70113e52d733",
+   "ParentPrimaryImageTag": "da55742315e47ea7339f09ca44b89be4",
+   "ParentThumbImageTag": "87b044ad27772cdec898df2bc9da2cc6",
+   "ParentThumbItemId": "13a31c432423066216ecba4adc386996",
+   "PremiereDate": "2026-08-03T22:00:00.0000000Z",
+   "ProductionYear": 2026,
+   "ProviderIds": {
+    "Imdb": "tt34101660",
+    "Tmdb": "7203305",
+    "Tvdb": "11766070"
+   },
+   "RunTimeTicks": 24925120000,
+   "SeasonId": "80598c2c808c8fc8de7b70113e52d733",
+   "SeasonName": "Season 4",
+   "SeriesId": "13a31c432423066216ecba4adc386996",
+   "SeriesName": "Ted Lasso",
+   "SeriesPrimaryImageTag": "cbca09e11db683a2f4e85043ac9851d9",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "196ee64ba22efe8424584a8785f93c56",
+    "Key": "383203004001",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.636,
+   "Container": "mkv",
+   "DateCreated": "2025-04-01T09:09:47.2560078Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "4e972cf98f0f4b620684bf4a5c3199a7",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "2cc85d7a2848a55aea5f424de7613288": "WoM7_oxu?v%gITxu?bogxuozRjofR-ayRPV@kDaz_NozRjofWBkC",
+     "87a4488ca1c39ecadb648d33caf1b9a4": "djEXFxyDRio#.TkCxutQs*WBjZaf-;ofM|W=%LjsV[kC",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "2cc85d7a2848a55aea5f424de7613288"
+   },
+   "IndexNumber": 10,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Cold Harbor",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 2,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "ParentPrimaryImageTag": "87a4488ca1c39ecadb648d33caf1b9a4",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2025-03-19T23:00:00.0000000Z",
+   "ProductionYear": 2025,
+   "ProviderIds": {
+    "Imdb": "tt15242998",
+    "Tmdb": "5469142",
+    "Tvdb": "10592768"
+   },
+   "RunTimeTicks": 45512969999,
+   "SeasonId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "SeasonName": "Season 2",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "4e972cf98f0f4b620684bf4a5c3199a7",
+    "Key": "371980002010",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.968,
+   "Container": "mkv",
+   "DateCreated": "2025-04-01T09:02:51.4368783Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "aa31635e8cca2ea62f6d8c6d96bae1ab",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "87a4488ca1c39ecadb648d33caf1b9a4": "djEXFxyDRio#.TkCxutQs*WBjZaf-;ofM|W=%LjsV[kC",
+     "b0b738084e6a07046bf768ab6e704781": "WPA_9cx]XT.8MxM{tlazWBogRPV@4TRPV?IU%MtRM{kCt7WVtRoz",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "b0b738084e6a07046bf768ab6e704781"
+   },
+   "IndexNumber": 9,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "The After Hours",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 2,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "ParentPrimaryImageTag": "87a4488ca1c39ecadb648d33caf1b9a4",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2025-03-12T23:00:00.0000000Z",
+   "ProductionYear": 2025,
+   "ProviderIds": {
+    "Imdb": "tt15242994",
+    "Tmdb": "5469139",
+    "Tvdb": "10592766"
+   },
+   "RunTimeTicks": 26955260000,
+   "SeasonId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "SeasonName": "Season 2",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "aa31635e8cca2ea62f6d8c6d96bae1ab",
+    "Key": "371980002009",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 6.964,
+   "Container": "mkv",
+   "DateCreated": "2025-04-01T09:10:05.5250075Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "3041e38018554c3519af5b8574b23113",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "360ef8f784eecc25f52a42364cfe6f13": "W|IZ0Ut8bHof%hx]_NozkCa|oft7%MWVayaeRjayt6j]axj[WBWB",
+     "87a4488ca1c39ecadb648d33caf1b9a4": "djEXFxyDRio#.TkCxutQs*WBjZaf-;ofM|W=%LjsV[kC",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "360ef8f784eecc25f52a42364cfe6f13"
+   },
+   "IndexNumber": 8,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Sweet Vitriol",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 2,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "ParentPrimaryImageTag": "87a4488ca1c39ecadb648d33caf1b9a4",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2025-03-05T23:00:00.0000000Z",
+   "ProductionYear": 2025,
+   "ProviderIds": {
+    "Imdb": "tt15242986",
+    "Tmdb": "5469133",
+    "Tvdb": "10592765"
+   },
+   "RunTimeTicks": 22459940000,
+   "SeasonId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "SeasonName": "Season 2",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "3041e38018554c3519af5b8574b23113",
+    "Key": "371980002008",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.575,
+   "Container": "mkv",
+   "DateCreated": "2025-04-01T09:09:45.7760078Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "f3b8b0319c6bab5bf42b9daacf4be022",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "87a4488ca1c39ecadb648d33caf1b9a4": "djEXFxyDRio#.TkCxutQs*WBjZaf-;ofM|W=%LjsV[kC",
+     "e8be948bda5b7abdc5046da0e04ee0d8": "W32Pf1kDD4V@.mtRx]j[Mxaex]kCH?ae%#ozMJVsHrae%~ozH=V@",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "e8be948bda5b7abdc5046da0e04ee0d8"
+   },
+   "IndexNumber": 7,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Chikhai Bardo",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 2,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "ParentPrimaryImageTag": "87a4488ca1c39ecadb648d33caf1b9a4",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2025-02-26T23:00:00.0000000Z",
+   "ProductionYear": 2025,
+   "ProviderIds": {
+    "Imdb": "tt15242980",
+    "Tmdb": "5469128",
+    "Tvdb": "10592764"
+   },
+   "RunTimeTicks": 30003730000,
+   "SeasonId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "SeasonName": "Season 2",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "f3b8b0319c6bab5bf42b9daacf4be022",
+    "Key": "371980002007",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 7.975,
+   "Container": "mkv",
+   "DateCreated": "2025-04-01T09:09:27.1460077Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "101b248eebc08494e03bbac3f3d94490",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "83dec8c1407f4938d5c77455eb9136aa": "WE9IC[DjyYmmD$%#.mRntRR5bIo|tljYV@kWjFW.yXjGflRjt7g2",
+     "87a4488ca1c39ecadb648d33caf1b9a4": "djEXFxyDRio#.TkCxutQs*WBjZaf-;ofM|W=%LjsV[kC",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "83dec8c1407f4938d5c77455eb9136aa"
+   },
+   "IndexNumber": 6,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "Attila",
+   "OriginalLanguage": "en",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 2,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "ParentPrimaryImageTag": "87a4488ca1c39ecadb648d33caf1b9a4",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2025-02-19T23:00:00.0000000Z",
+   "ProductionYear": 2025,
+   "ProviderIds": {
+    "Imdb": "tt15242972",
+    "Tmdb": "5469123",
+    "Tvdb": "10592763"
+   },
+   "RunTimeTicks": 29009820000,
+   "SeasonId": "800ab6180ab278c3877eec1e40e3d3e3",
+   "SeasonName": "Season 2",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "101b248eebc08494e03bbac3f3d94490",
+    "Key": "371980002006",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 15
+}

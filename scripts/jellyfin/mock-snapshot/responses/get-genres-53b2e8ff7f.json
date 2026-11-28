@@ -1,0 +1,102 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "08d31605d366d63a7a924f944b4417f1",
+   "ImageBlurHashes": {
+    "Primary": {
+     "8203d3489e7b79a618be583fb32dbd23": "eaIq}+Dkj=EKRjX*}wELEKoLahIoNZs:ayD*EKxanls:Rkoej[oLof"
+    }
+   },
+   "ImageTags": {
+    "Primary": "8203d3489e7b79a618be583fb32dbd23"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Comedy",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "090eac6e9de4fe1fbc194e5b96691277",
+   "ImageBlurHashes": {
+    "Primary": {
+     "97c1a9070f6f72f23c026db76a34abf3": "eTG[p8WrfQR.x[_Lj?fQj=%MX.oLfQs:ofw[WVfQaznjW.oLfQs:Mx"
+    }
+   },
+   "ImageTags": {
+    "Primary": "97c1a9070f6f72f23c026db76a34abf3"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Drama",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "d3a0ead52489743e5a68704142092c71",
+   "ImageBlurHashes": {
+    "Primary": {
+     "b23449419a7be786250fa17c2767847a": "ebGIGmbHfQWobw?^j[fQjb%LtRbHfQbHxtxUj@fQoeM}ELoLfQsoRP"
+    }
+   },
+   "ImageTags": {
+    "Primary": "b23449419a7be786250fa17c2767847a"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Mystery",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "d3bf560475125eed829c435f3d8329e3",
+   "ImageBlurHashes": {},
+   "ImageTags": {},
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Sci-Fi",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "3d621c0b6dc1921bc93fa859f7512270",
+   "ImageBlurHashes": {
+    "Primary": {
+     "ea4b189069d4596cfd2c74eed1f0d079": "eJIOtabIfQNI?]-;j[fQofxufQfQfQfQfQ_MoefQs:-q57oLfQxG8_"
+    }
+   },
+   "ImageTags": {
+    "Primary": "ea4b189069d4596cfd2c74eed1f0d079"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Sci-Fi & Fantasy",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "38d1d324295e7b98896184f04eabec7f",
+   "ImageBlurHashes": {},
+   "ImageTags": {},
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Sport",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 6
+}

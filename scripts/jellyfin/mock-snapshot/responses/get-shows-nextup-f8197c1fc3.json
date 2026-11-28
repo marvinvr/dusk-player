@@ -1,0 +1,95 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "CommunityRating": 8.281,
+   "Container": "mkv",
+   "DateCreated": "2026-06-19T20:27:15.4054111Z",
+   "GenreItems": [
+    {
+     "Id": "090eac6e9de4fe1fbc194e5b96691277",
+     "Name": "Drama"
+    },
+    {
+     "Id": "d3a0ead52489743e5a68704142092c71",
+     "Name": "Mystery"
+    },
+    {
+     "Id": "d3bf560475125eed829c435f3d8329e3",
+     "Name": "Sci-Fi"
+    }
+   ],
+   "Genres": [
+    "Drama",
+    "Mystery",
+    "Sci-Fi"
+   ],
+   "HasSubtitles": true,
+   "Id": "689ee48ed9f46ad912e68b6955d4e1fa",
+   "ImageBlurHashes": {
+    "Backdrop": {
+     "738e55368c36e11fb5eddea9c2f2075b": "WPB}I8V?k?R:ROtS?wozRkj=V@V@IUbIMxs8t7a}NMV?Rij^t7t7"
+    },
+    "Logo": {
+     "2dd39ca091a74f68fccfec873c650fd2": "HLJuAa%Mxut7xuWBxuWBM{00xut7xut7t7ofj[xu"
+    },
+    "Primary": {
+     "323da82bb94c2c94cd072399fe3462d1": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL",
+     "69d05c78335c74d592d8b24fb0278914": "WfDJq[xuofMxxutR_N%gM{Rjozt7%Mx^M{a}a}f5t7flaeayaeV@",
+     "ebeeae2c16c3f3a2ac1a5da2e7a46d1a": "dSIF9#tRyD_2_Mt6-pof9[s:IAE1ISozIoNFD$M{R*oL"
+    },
+    "Thumb": {
+     "ab76af26e69fcb02dfb1e7077fa65235": "WSCQ=H?GDiOZcFOt?^w[Mxbco#XTI;WCxus.WBt6S%WAoJfkbIt7"
+    }
+   },
+   "ImageTags": {
+    "Primary": "69d05c78335c74d592d8b24fb0278914"
+   },
+   "IndexNumber": 4,
+   "IsFolder": false,
+   "LocationType": "FileSystem",
+   "MediaType": "Video",
+   "Name": "The You You Are",
+   "OriginalLanguage": "en",
+   "Overview": "Irving finds an intriguing book at work. Helly aggressively pursues a meeting with her Outie. Mark attends a funeral with Ms. Selvig.",
+   "ParentBackdropImageTags": [
+    "738e55368c36e11fb5eddea9c2f2075b"
+   ],
+   "ParentBackdropItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentIndexNumber": 1,
+   "ParentLogoImageTag": "2dd39ca091a74f68fccfec873c650fd2",
+   "ParentLogoItemId": "7820db538a32435f48c0a565e198f893",
+   "ParentPrimaryImageItemId": "fe534a8faf46aabe947fb46815c0d635",
+   "ParentPrimaryImageTag": "323da82bb94c2c94cd072399fe3462d1",
+   "ParentThumbImageTag": "ab76af26e69fcb02dfb1e7077fa65235",
+   "ParentThumbItemId": "7820db538a32435f48c0a565e198f893",
+   "PremiereDate": "2022-03-02T23:00:00.0000000Z",
+   "ProductionYear": 2022,
+   "ProviderIds": {
+    "Imdb": "tt13411248",
+    "Tmdb": "3396431",
+    "Tvdb": "8891224"
+   },
+   "RunTimeTicks": 27972580000,
+   "SeasonId": "fe534a8faf46aabe947fb46815c0d635",
+   "SeasonName": "Season 1",
+   "SeriesId": "7820db538a32435f48c0a565e198f893",
+   "SeriesName": "Severance",
+   "SeriesPrimaryImageTag": "ebeeae2c16c3f3a2ac1a5da2e7a46d1a",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Episode",
+   "UserData": {
+    "IsFavorite": false,
+    "ItemId": "689ee48ed9f46ad912e68b6955d4e1fa",
+    "Key": "371980001004",
+    "PlayCount": 0,
+    "PlaybackPositionTicks": 0,
+    "Played": false
+   },
+   "VideoType": "VideoFile"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 1
+}

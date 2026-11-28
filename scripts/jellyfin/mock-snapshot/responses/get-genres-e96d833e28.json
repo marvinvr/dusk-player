@@ -1,0 +1,114 @@
+{
+ "Items": [
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "51cec9645b896084d12b259acd05ccb1",
+   "ImageBlurHashes": {
+    "Primary": {
+     "0bd107533faaa99a54fc0d523cccf7f2": "eLE.2_R*fQNH9Z?GWVfQS4RjfQfQfQfQfQ~CR+fQNINFXAbIfQbcM{"
+    }
+   },
+   "ImageTags": {
+    "Primary": "0bd107533faaa99a54fc0d523cccf7f2"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Adventure",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "074229225b7254292f131f9f49f8dcd6",
+   "ImageBlurHashes": {
+    "Primary": {
+     "535e6c8221c06d3f786503aa2d2bc5bb": "eLEV7+@eK4BmWC.hqvS}Ose;AHFdt6wKjZ0%Kis.v~jZaNoLs.njbG"
+    }
+   },
+   "ImageTags": {
+    "Primary": "535e6c8221c06d3f786503aa2d2bc5bb"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Animation",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "08d31605d366d63a7a924f944b4417f1",
+   "ImageBlurHashes": {
+    "Primary": {
+     "8203d3489e7b79a618be583fb32dbd23": "eaIq}+Dkj=EKRjX*}wELEKoLahIoNZs:ayD*EKxanls:Rkoej[oLof"
+    }
+   },
+   "ImageTags": {
+    "Primary": "8203d3489e7b79a618be583fb32dbd23"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Comedy",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "ccbd8d9008aab2b5e749e1cc4bc458a4",
+   "ImageBlurHashes": {
+    "Primary": {
+     "a2daf598832fdece1603a167996a3b4b": "eSHK3N.9EL9YR*DO0yxZ-ps:b^-Us:S4WBFx$PNGI:j@R*n%j[ofoe"
+    }
+   },
+   "ImageTags": {
+    "Primary": "a2daf598832fdece1603a167996a3b4b"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Family",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "a30dcc65be22eb3c21c03f7c1c7a57d1",
+   "ImageBlurHashes": {
+    "Primary": {
+     "feee3f5939771c397a8adea8efc6778b": "euHdK;0y$%oLWBD~x]WAWBoLS~r?WBofayOFwIofR+jtayj[WVo1j["
+    }
+   },
+   "ImageTags": {
+    "Primary": "feee3f5939771c397a8adea8efc6778b"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Fantasy",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  },
+  {
+   "BackdropImageTags": [],
+   "ChannelId": null,
+   "Id": "0430d514c35e1f158fa93f1eeb8361ea",
+   "ImageBlurHashes": {
+    "Primary": {
+     "5247d7136fd1b1f8b9e0e9de22f3b43e": "ePFzgCK+wJM{azAD0~w]$%jto]=YWVJAjt10+wS2W;j@smoIWpo2a|"
+    }
+   },
+   "ImageTags": {
+    "Primary": "5247d7136fd1b1f8b9e0e9de22f3b43e"
+   },
+   "LocationType": "FileSystem",
+   "MediaType": "Unknown",
+   "Name": "Science Fiction",
+   "ServerId": "feedfacefeedfacefeedfacefeedface",
+   "Type": "Genre"
+  }
+ ],
+ "StartIndex": 0,
+ "TotalRecordCount": 6
+}

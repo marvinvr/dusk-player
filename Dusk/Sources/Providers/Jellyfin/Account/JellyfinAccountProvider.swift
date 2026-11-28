@@ -123,6 +123,9 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         var reads = readsStoredSignIn
         #if DEBUG
         if ScreenshotMode.isActive { reads = false }
+        if let baseURL = ScreenshotMode.jellyfinBaseURL {
+            restoreScreenshotAccount(baseURL: baseURL)
+        }
         #endif
         guard reads else { return }
         let records = JellyfinAccountStore.loadRecords()
@@ -140,6 +143,29 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         })
         state.linkedRecords = linked.filter { state.linkedTokens[$0.id] != nil }
     }
+
+    #if DEBUG
+    /// Screenshot mode's Jellyfin user on the mock server: in memory only,
+    /// nothing is written to the Keychain.
+    @MainActor
+    private func restoreScreenshotAccount(baseURL: URL) {
+        let record = JellyfinAccountRecord(
+            serverID: ScreenshotMode.jellyfinServerID,
+            serverName: "Jellyfin",
+            serverVersion: nil,
+            userID: ScreenshotMode.jellyfinUserID,
+            userName: "Demo",
+            baseURL: baseURL,
+            localAddress: nil,
+            deviceID: "dusk-screenshot",
+            policy: .serverDefaults,
+            hasPrimaryImage: false
+        )
+        state.records = [record]
+        state.tokens = [record.id: ScreenshotMode.accountToken]
+        state.activeAccountID = record.id
+    }
+    #endif
 
     @MainActor
     func attach(recovering: any SessionRecovering) {
