@@ -83,6 +83,39 @@ final class VideoEnhancementRenderer {
         return _totalDroppedFrames
     }
 
+    /// Vsync pacing for this surface (`VideoPresentationPacer`). Configured by
+    /// the engine; off until it is.
+    nonisolated let presentationPacing = VideoPresentationPacing()
+
+    /// What reached the glass, frame by frame, from the drawables' presented
+    /// handlers. Drained by the engine's `VideoCadenceRecoveryMonitor`.
+    /// Guarded by `cadenceLock`.
+    private let cadenceLock = NSLock()
+    nonisolated(unsafe) private var presentedFrames: [VideoPresentedFrame] = []
+    nonisolated private static let maximumPresentedFrames = 1_200
+
+    /// Presented frames since the last call, oldest first.
+    nonisolated func takePresentedFrames() -> [VideoPresentedFrame] {
+        cadenceLock.lock()
+        defer { cadenceLock.unlock() }
+        let frames = presentedFrames
+        presentedFrames.removeAll(keepingCapacity: true)
+        return frames
+    }
+
+    nonisolated private func recordPresented(_ frame: VideoPresentedFrame, period: CFTimeInterval?) {
+        if let target = frame.target, let presented = frame.presented, let period,
+           presented - target > period / 2 {
+            presentationPacing.noteMissedTarget(period: period)
+        }
+        cadenceLock.lock()
+        presentedFrames.append(frame)
+        if presentedFrames.count > Self.maximumPresentedFrames {
+            presentedFrames.removeFirst(presentedFrames.count - Self.maximumPresentedFrames)
+        }
+        cadenceLock.unlock()
+    }
+
     /// Adaptive quality: when the GPU cannot sustain the source frame rate the
     /// coalescing path drops frames, which the viewer sees as judder. Instead of
     /// dropping, step the shader down (Lanczos -> bilinear -> bilinear without
@@ -222,7 +255,7 @@ final class VideoEnhancementRenderer {
 
             if let frame {
                 lastDrawnFrame = frame
-                renderToLayer(frame: frame)
+                renderToLayer(frame: frame, isNewFrame: true)
                 evaluateAdaptiveQuality()
             }
         }
@@ -234,6 +267,8 @@ final class VideoEnhancementRenderer {
         droppedFrameCount = 0
         frameLock.unlock()
         setStatus(request.isPotentiallyEnabled ? .idle : .disabled)
+        presentationPacing.reset()
+        _ = takePresentedFrames()
         renderQueue.async { [weak self] in
             self?.lastDrawnFrame = nil
             self?.resetAdaptiveState()
@@ -254,7 +289,7 @@ final class VideoEnhancementRenderer {
     func renderCurrentFrame() {
         renderQueue.async { [weak self] in
             guard let self, let frame = self.lastDrawnFrame else { return }
-            self.renderToLayer(frame: frame)
+            self.renderToLayer(frame: frame, isNewFrame: false)
         }
     }
 
@@ -341,7 +376,9 @@ final class VideoEnhancementRenderer {
         statusLock.unlock()
     }
 
-    nonisolated private func renderToLayer(frame: VideoEnhancementFrame) {
+    /// `isNewFrame` is false for a redraw of the last frame (layout, zoom),
+    /// which is shown at once and is not part of the cadence.
+    nonisolated private func renderToLayer(frame: VideoEnhancementFrame, isNewFrame: Bool) {
         guard let metalLayer else { return }
         let pixelBuffer = frame.pixelBuffer
 
@@ -407,7 +444,35 @@ final class VideoEnhancementRenderer {
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
 
-        commandBuffer.present(drawable)
+        // libvlc hands frames over when they are due and presenting them "as
+        // soon as possible" left the refresh they land on to jitter (see
+        // `VideoPresentationCadence.swift`). Paced frames go to a chosen vsync.
+        if isNewFrame {
+            let submitted = frame.submittedAt
+            let presentation = presentationPacing.presentation(submitted: submitted, now: CACurrentMediaTime())
+            // Simulator SDKs have no presented times: the cadence monitor and
+            // the learned lead only run on hardware.
+            #if !targetEnvironment(simulator)
+            (drawable as MTLDrawable).addPresentedHandler { [weak self] shown in
+                let presentedTime = shown.presentedTime
+                self?.recordPresented(
+                    VideoPresentedFrame(
+                        submitted: submitted,
+                        presented: presentedTime > 0 ? presentedTime : nil,
+                        target: presentation?.target
+                    ),
+                    period: presentation?.period
+                )
+            }
+            #endif
+            if let presentation {
+                commandBuffer.present(drawable, atTime: presentation.presentTime)
+            } else {
+                commandBuffer.present(drawable)
+            }
+        } else {
+            commandBuffer.present(drawable)
+        }
         commandBuffer.commit()
 
         setStatus(decision.status)

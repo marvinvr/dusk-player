@@ -31,6 +31,11 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// (`VLCVideoDegradationWatchdog`); `count` is then the frames dropped in
     /// its window.
     case droppedFrames = "dropped_frames"
+    /// What VLCKit's video put on the glass went off cadence, or its vsync
+    /// pacer slipped (`VideoPresentationCadence.swift`). `surface`,
+    /// `refresh_hz`, `position_min`; recoveries add `cadence` and `count` =
+    /// off-cadence frames in the 6 s window, slips `count` = slips on the item.
+    case pictureCadence = "picture_cadence"
     /// The automatic delivery ladder moved a failed session to another rung.
     /// `reason` names the rung.
     case engineFallback = "engine_fallback"
@@ -88,6 +93,15 @@ enum AnalyticsErrorReason: String, Sendable {
     /// The same item needed the watchdog again: the last re-seek did not hold.
     case lateFramesReseekRepeat = "late_frames_reseek_repeat"
     case frozenPictureReseek = "frozen_picture_reseek"
+    // picture_cadence (`VideoCadenceRecoveryMonitor` re-seeked in place)
+    /// Unpaced Metal presents went off cadence.
+    case cadenceReseek = "cadence_reseek"
+    /// The same item needed it again.
+    case cadenceReseekRepeat = "cadence_reseek_repeat"
+    /// Paced presents went off cadence anyway: pacing is off for the item.
+    case pacedCadenceReseek = "paced_cadence_reseek"
+    /// The pacer deliberately slipped one refresh (TestFlight/debug only).
+    case pacerSlip = "pacer_slip"
     // engine_fallback
     case av1ServerStream = "av1_server_stream"
     case dolbyVision7ConversionRetry = "dv7_conversion_retry"
@@ -262,6 +276,12 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     var includesPositionMinutes = BuildChannel.isTestFlight
     /// `major.minor.patch` of the media server involved, when known.
     var serverVersion: String?
+    /// `picture_cadence` only: which VLCKit surface, the panel refresh in
+    /// whole Hz (`AnalyticsErrorSanitizer.refreshHz`), and what the bad
+    /// window looked like.
+    var surface: AnalyticsVideoSurface?
+    var refreshHz: Int?
+    var cadence: AnalyticsCadencePattern?
     /// The playing server's provider for playback reports, else the
     /// install's (`ErrorReporter`).
     var provider: AnalyticsProvider?
@@ -368,6 +388,9 @@ struct AnalyticsErrorReport: Sendable, Equatable {
             result["position_min"] = .int(positionMinutes)
         }
         put("server_version", serverVersion)
+        put("surface", surface?.rawValue)
+        if let refreshHz { result["refresh_hz"] = .int(refreshHz) }
+        put("cadence", cadence?.rawValue)
         put("provider", provider?.rawValue)
         put("tried", triedConnections)
         put("failed", failedConnections)
@@ -381,6 +404,22 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         put("resolution", media.resolution)
         return result
     }
+}
+
+/// The surface VLCKit's picture is on: the raw vmem tap into the Metal
+/// renderer, or libvlc's own OpenGL ES view (while a subtitle is drawn).
+enum AnalyticsVideoSurface: String, Sendable {
+    case metal
+    case native
+}
+
+/// What an off-cadence window looked like (`VideoCadenceRecoveryMonitor`).
+enum AnalyticsCadencePattern: String, Sendable {
+    /// Latency split between two refreshes: the present sat on a vsync edge.
+    case straddle
+    /// Mostly drawables the compositor never showed.
+    case unpresented
+    case irregular
 }
 
 /// Allowlists and buckets. Anything that does not match comes out as
@@ -582,6 +621,14 @@ enum AnalyticsErrorSanitizer {
 
     /// Counts are bucketed so they describe magnitude, not a fingerprint.
     /// Whole minutes into the item, capped at 600 (10 h).
+    /// Whole Hz for the refresh rates a panel runs at (23.976 → 24, 59.94 →
+    /// 60); anything else is left out.
+    static func refreshHz(period: TimeInterval?) -> Int? {
+        guard let period, period > 0 else { return nil }
+        let hz = Int((1 / period).rounded())
+        return [24, 25, 30, 48, 50, 60, 100, 120].contains(hz) ? hz : nil
+    }
+
     static func positionMinutes(_ seconds: TimeInterval?) -> Int? {
         guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
         return min(Int(seconds / 60), 600)

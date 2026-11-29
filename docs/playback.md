@@ -1739,6 +1739,60 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   turns choppy on device, these two rows separate a VT loss from a throttled
   hardware path.
 
+### VLCKit vsync pacing (choppy for minutes, then fine again)
+- 2.0.0 (388/389) on Apple TV 4K: plain 1080p H.264 MKV (a fresh Bluray
+  remux, then also B99 S08E08) goes choppy after ~8–30 min while the audio
+  keeps playing, and **clears by itself a few minutes later**. A seek or
+  stop/resume cures it at once. Builds 388 = `d74bf00` and 389 = `548e5fa`
+  had both the watchdog and the VideoToolbox recovery, yet Rybbit holds no
+  `late_frames_reseek`, `frozen_picture_reseek` or `videotoolbox` from any
+  device (11-27..29), while other errors arrive normally. libvlc never saw a
+  late, lost or missing picture.
+- Verified in libvlc 3.0.23 source and the shipped TVVLCKit binary:
+  `ThreadDisplayRenderedPicture` waits until the picture's host-clock date
+  (`mwait(todisplay->date)`) and presents straight away. The native view's
+  `-[VLCOpenGLES2VideoView presentRenderbuffer]` is a bare
+  `[_eaglContext presentRenderbuffer:GL_RENDERBUFFER]`, and our Metal renderer
+  did `commandBuffer.present(drawable)`; neither names a vsync. For a file
+  (`b_can_pace_control`) the clock runs at exactly the content rate in host
+  time and the audio is resampled to follow it.
+- Inferred, not reproduced: the panel's refresh (Match Frame Rate, e.g.
+  23.976 Hz) and the host clock differ by tens of ppm, so the unpaced present
+  walks slowly round the vsync grid (~35 min per refresh at 20 ppm). While it
+  sits on an edge, ms of jitter decide frame by frame which refresh it makes
+  (one frame shown twice, the next never) until the drift has crossed the
+  jitter band. That fits the random 8–30 min onset, the self-cure after
+  minutes, the seek cure (libvlc's clock gets a new random phase) and the clean
+  libvlc counters. `DuskTests/VideoPresentationCadenceTests` models exactly
+  this; at 60 Hz with 24 fps (3:2) it is mostly hidden.
+- **Fix** (`VideoPresentationCadence.swift`, tvOS default, `defaults write …
+  videoPresentationPacing off` restores libvlc's timing): `VideoPresentationPacer`
+  presents every frame at a chosen vsync, carrying the submit → vsync offset
+  from frame to frame. Drift costs one deliberate slip per walk-round (a
+  repeated or dropped frame) instead of minutes of judder.
+  `VideoDisplayGrid` gets the grid from a `CADisplayLink`, held by the engine
+  through a lease, and refines the period over 120 ticks. Pacing only runs for
+  a 1:1, 1:2… cadence (`isIntegralCadence`, from libvlc's track frame rate); 3:2
+  stays unpaced. Metal: `present(drawable, atTime:)`, with presented-time
+  feedback that adds 2 ms of lead per missed target (up to 0.4 refresh).
+  Native: `DuskVLCNativePresentPacing` replaces that one libvlc method with
+  `presentRenderbuffer:atTime:` and falls back to the original for anything
+  unpaceable, for a missing class or ivar, or for an unexpected type encoding.
+  The native path has no presented times, so it is paced but never measured.
+- **Fast recovery** (Metal path only): `VideoCadenceRecoveryMonitor` judges
+  6 s windows of presented frames after the watchdog's eligibility plus a 15 s
+  settle. A window is bad with ≥ 10 off-cadence frames (never shown, or a gap
+  more than ¾ refresh off libvlc's gap) that make up ≥ 8 % of the window. The
+  engine then re-seeks in place. If pacing was on, it also turns pacing off for
+  the item. 60 s cooldown, 3 per item. It is content-blind (low motion is
+  presented like anything else) and ignores frames libvlc itself dropped.
+  Simulator SDKs have no `presentedTime`, so this only runs on hardware.
+- Telemetry `picture_cadence` (`docs/analytics.md`): `cadence_reseek`,
+  `cadence_reseek_repeat`, `paced_cadence_reseek`, and on TestFlight
+  `pacer_slip`. Evenly spaced slips in `position_min` give the drift directly.
+  Playback Info → `Video Presentation` shows the surface, the refresh, whether
+  frames are paced and why not, slips, and the last window's off-cadence count.
+
 ### Audio revive machinery (dormant) and session ownership
 
 > Full history, root-cause analysis, false leads, and diagnostic tooling for

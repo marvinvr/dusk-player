@@ -254,12 +254,25 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             smoothedVideoBitrate = nil
             didReportDroppedFrames = false
             videoWatchdog.reset()
+            cadenceMonitor.reset()
+            isPacingDisabledForItem = false
+            videoEnhancementRenderer?.presentationPacing.reset()
+            if VLCNativePresentPacing.isOwned(by: self) { VLCNativePresentPacing.pacing.reset() }
         }
     }
     /// One `dropped_frames` report per session.
     @ObservationIgnored private var didReportDroppedFrames = false
     /// Re-seeks in place when the picture degrades while the clock runs.
     @ObservationIgnored private var videoWatchdog = VLCVideoDegradationWatchdog()
+    /// Re-seeks in place when what the Metal path put on the glass went bad.
+    @ObservationIgnored private var cadenceMonitor = VideoCadenceRecoveryMonitor()
+    /// Vsync pacing for both video surfaces (`VideoPresentationPacer`).
+    @ObservationIgnored private let presentationPacingMode = VideoPresentationPacingMode.current
+    /// Pacing went bad once on this item: plain presents for the rest of it.
+    @ObservationIgnored private var isPacingDisabledForItem = false
+    /// Keeps the display link that feeds `VideoDisplayGrid` running.
+    @ObservationIgnored private var displayGridLease: VideoDisplayGridLease?
+    @ObservationIgnored private var loggedPacingEngaged = false
     /// Reopens in place when VideoToolbox gave up mid-play. Per item: a reopen
     /// keeps its budget (`playbackDiagnostics` resets do not touch it).
     @ObservationIgnored private var hardwareDecoderRecovery = VLCHardwareDecoderRecovery()
@@ -550,6 +563,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         rawVideoOutput?.detach()
         mediaPlayer.delegate = nil
         renderingHost.detach(from: mediaPlayer)
+        VLCNativePresentPacing.release(owner: self)
     }
 
     func load(source: PlaybackSource) {
@@ -564,6 +578,9 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         videoRefreshTask?.cancel()
         videoRefreshTask = nil
         mediaPlayer.rate = 1
+        if presentationPacingMode == .on, displayGridLease == nil {
+            displayGridLease = VideoDisplayGrid.shared.lease()
+        }
         cancelAudioRevive()
         armSettleAudioRevive(initialBringUp: true)
         vlcReportedPlaying = false
@@ -853,6 +870,8 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         tearDownPictureInPictureSupportModeIfNeeded()
         #endif
         videoEnhancementRenderer?.clear()
+        displayGridLease = nil
+        VLCNativePresentPacing.release(owner: self)
         state = .stopped
         hasReportedPlaybackEnded = false
         playbackDiagnostics = []
@@ -1784,6 +1803,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             && coordinatedItemIdentifier == nil
             && currentSource?.isLiveStream == false
         if checkHardwareDecoder(stats: stats, eligible: eligible) { return }
+        updatePresentationPacing()
+        if checkPresentationCadence(
+            eligible: eligible && hardwareDecoderRecovery.pendingReopenPosition == nil
+        ) { return }
         let sample = VLCVideoDegradationWatchdog.Sample(
             date: now,
             position: observedPlayerTime,
@@ -1815,6 +1838,155 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         ErrorReporter.report(.droppedFrames, reason: reason, engine: .vlcKit, count: dropped, position: sample.position)
         // Local, never coordinated: the watchdog only runs outside SharePlay.
         seekLocally(to: sample.position)
+    }
+
+    // MARK: - Presentation cadence
+
+    /// Which surface shows the picture: the raw vmem tap into Metal, or
+    /// libvlc's own OpenGL ES view (any selected subtitle).
+    private var presentationSurface: AnalyticsVideoSurface {
+        rawVideoOutput != nil && videoEnhancementRenderer != nil ? .metal : .native
+    }
+
+    /// The pacing of whichever surface is live.
+    private var livePresentationPacing: VideoPresentationPacing? {
+        switch presentationSurface {
+        case .metal: videoEnhancementRenderer?.presentationPacing
+        case .native: VLCNativePresentPacing.isOwned(by: self) ? VLCNativePresentPacing.pacing : nil
+        }
+    }
+
+    /// Keeps both surfaces' vsync pacing in step with the item: on (tvOS
+    /// default) unless it went bad on this item, at libvlc's frame rate. See
+    /// `VideoPresentationCadence.swift` for why libvlc's own presents judder.
+    private func updatePresentationPacing() {
+        let enabled = presentationPacingMode == .on && !isPacingDisabledForItem
+        let frameRate = currentVideoQuality?.frameRate ?? videoEnhancementRequest.frameRate
+        let framePeriod = frameRate.flatMap { $0 > 1 ? 1 / $0 : nil }
+        switch presentationSurface {
+        case .metal:
+            videoEnhancementRenderer?.presentationPacing.configure(
+                grid: .shared,
+                framePeriod: framePeriod,
+                enabled: enabled
+            )
+            VLCNativePresentPacing.release(owner: self)
+        case .native:
+            #if os(tvOS)
+            VLCNativePresentPacing.configure(owner: self, framePeriod: framePeriod, enabled: enabled)
+            #endif
+        }
+        let engaged = livePresentationPacing?.isEngaged == true
+        if engaged != loggedPacingEngaged {
+            loggedPacingEngaged = engaged
+            vlcKitEngineLogger.notice(
+                "VLCKit presentation pacing \(engaged ? "engaged" : "disengaged", privacy: .public) on \(self.presentationSurface.rawValue, privacy: .public) (\(self.presentationDiagnosticValue, privacy: .public))"
+            )
+        }
+        reportNewPacerSlips()
+    }
+
+    /// Deliberate one-refresh slips. When pacing works there is nothing else to
+    /// see, and evenly spaced slips give the clock drift directly.
+    /// TestFlight/debug only: a diagnostic, not an error.
+    private func reportNewPacerSlips() {
+        guard let pacing = livePresentationPacing else { return }
+        let slips = pacing.takeNewSlips()
+        guard slips.new > 0 else { return }
+        vlcKitEngineLogger.notice(
+            "VLCKit presentation pacer slipped one refresh (\(slips.total, privacy: .public) on this item, \(self.presentationSurface.rawValue, privacy: .public)) at \(self.observedPlayerTime, format: .fixed(precision: 1), privacy: .public)s"
+        )
+        guard BuildChannel.isTestFlight else { return }
+        reportPresentation(.pacerSlip, count: slips.total, summary: nil)
+    }
+
+    /// Re-seeks in place when the Metal path's picture went bad on the glass,
+    /// which is what used to end the choppy stretch, minutes later and on its
+    /// own. Returns true when it seeked. Only the Metal path has presented
+    /// times; the native view cannot be judged.
+    private func checkPresentationCadence(eligible: Bool) -> Bool {
+        guard presentationSurface == .metal, let renderer = videoEnhancementRenderer else {
+            _ = cadenceMonitor.evaluate(
+                newFrames: [],
+                now: CACurrentMediaTime(),
+                eligible: false,
+                refreshPeriod: nil,
+                isPacing: false
+            )
+            return false
+        }
+        let isPacing = renderer.presentationPacing.isEngaged
+        guard let decision = cadenceMonitor.evaluate(
+            newFrames: renderer.takePresentedFrames(),
+            now: CACurrentMediaTime(),
+            eligible: eligible,
+            refreshPeriod: VideoDisplayGrid.shared.snapshot?.period,
+            isPacing: isPacing
+        ) else { return false }
+
+        let summary = decision.summary
+        let reason: AnalyticsErrorReason
+        if decision.wasPaced {
+            // Pacing did not hold here (a compositor that ignores the target,
+            // a lead it cannot meet): plain presents for the rest of the item.
+            isPacingDisabledForItem = true
+            renderer.presentationPacing.configure(grid: nil, framePeriod: nil, enabled: false)
+            reason = .pacedCadenceReseek
+        } else {
+            reason = decision.isRepeat ? .cadenceReseekRepeat : .cadenceReseek
+        }
+        let position = observedPlayerTime
+        vlcKitEngineLogger.notice(
+            "VLCKit presentation went bad: \(summary.badEvents, privacy: .public)/\(summary.frames, privacy: .public) frames off cadence (\(summary.unpresented, privacy: .public) never shown, \(summary.irregular, privacy: .public) irregular, \(summary.missedTargets, privacy: .public) missed targets, late share \(summary.lateLatencyShare, format: .fixed(precision: 2), privacy: .public)), paced \(decision.wasPaced, privacy: .public); \(reason.rawValue, privacy: .public) at \(position, format: .fixed(precision: 1), privacy: .public)s (\(self.cadenceMonitor.recoveries, privacy: .public)/\(VideoCadenceRecoveryMonitor.maximumRecoveries, privacy: .public))"
+        )
+        reportPresentation(reason, count: summary.badEvents, summary: decision)
+        seekLocally(to: position)
+        return true
+    }
+
+    private func reportPresentation(
+        _ reason: AnalyticsErrorReason,
+        count: Int,
+        summary decision: VideoCadenceRecoveryMonitor.Decision?
+    ) {
+        var report = AnalyticsErrorReport(.pictureCadence, reason: reason, count: count)
+        report.media.engine = AnalyticsErrorSanitizer.engine(.vlcKit)
+        report.positionMinutes = AnalyticsErrorSanitizer.positionMinutes(observedPlayerTime)
+        report.surface = presentationSurface
+        report.refreshHz = AnalyticsErrorSanitizer.refreshHz(period: VideoDisplayGrid.shared.snapshot?.period)
+        if let decision {
+            report.cadence = decision.straddlesVsync ? .straddle
+                : decision.summary.unpresented * 2 >= decision.summary.badEvents ? .unpresented : .irregular
+        }
+        ErrorReporter.report(report)
+    }
+
+    /// The Playback Info row: whether frames are paced and how the last
+    /// judged window looked on the glass.
+    private var presentationDiagnosticValue: String {
+        let surface = presentationSurface == .metal ? "Metal" : "VLC native"
+        let grid = VideoDisplayGrid.shared.snapshot
+        let refresh = grid.map { String(format: "%.3f Hz", 1 / $0.period) } ?? "no display grid"
+        var parts = [surface, refresh]
+        if presentationPacingMode == .off {
+            parts.append("unpaced (off)")
+        } else if isPacingDisabledForItem {
+            parts.append("unpaced (went bad on this item)")
+        } else if let pacing = livePresentationPacing, pacing.isEngaged {
+            let lead = pacing.currentExtraLead
+            parts.append(lead > 0 ? String(format: "paced, +%.0f ms lead", lead * 1000) : "paced")
+        } else if presentationSurface == .native, !VLCNativePresentPacing.isInstalled {
+            parts.append("unpaced (hook unavailable)")
+        } else {
+            parts.append("unpaced (cadence not 1:1)")
+        }
+        if let slips = livePresentationPacing.map({ $0.takeSlipTotal() }), slips > 0 {
+            parts.append("\(slips) slip\(slips == 1 ? "" : "s")")
+        }
+        if presentationSurface == .metal, let summary = cadenceMonitor.lastSummary {
+            parts.append("\(summary.badEvents)/\(summary.frames) off cadence")
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// VideoToolbox gave up mid-play: libvlc decodes in software for the rest
@@ -1875,6 +2047,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
                 label: "Thermal State",
                 value: Self.thermalStateDescription(ProcessInfo.processInfo.thermalState)
             ),
+            PlaybackEngineDiagnostic(label: "Video Presentation", value: presentationDiagnosticValue),
         ]
         var updated = playbackDiagnostics
         for row in rows {

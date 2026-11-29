@@ -1,5 +1,6 @@
 import CoreVideo
 import Foundation
+import QuartzCore
 import SwiftUI
 
 enum VideoEnhancementMode: String, CaseIterable, Identifiable, Sendable {
@@ -203,6 +204,9 @@ final class VideoEnhancementFrame: @unchecked Sendable {
 
     private let retainedPixelBuffer: Unmanaged<CVPixelBuffer>
     let channelLayout: ChannelLayout
+    /// Host time the producer handed the frame over: for libvlc, the moment its
+    /// clock said the picture is due (see `VideoPresentationCadence.swift`).
+    let submittedAt: CFTimeInterval
 
     var pixelBuffer: CVPixelBuffer {
         retainedPixelBuffer.takeUnretainedValue()
@@ -211,6 +215,7 @@ final class VideoEnhancementFrame: @unchecked Sendable {
     init(retaining pixelBuffer: CVPixelBuffer, channelLayout: ChannelLayout = .bgra) {
         self.retainedPixelBuffer = Unmanaged.passRetained(pixelBuffer)
         self.channelLayout = channelLayout
+        self.submittedAt = CACurrentMediaTime()
     }
 
     deinit {

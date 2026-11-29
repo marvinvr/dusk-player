@@ -24,7 +24,7 @@ privacy policy makes:
   carve-out is the technical profile on error reports (container, codecs, HDR
   format, resolution bucket, media server `major.minor.patch`, connection
   candidate classes such as `lan_https`, and on `dropped_frames` /
-  `playback_stall_recovery` / `decoder_failed` · `videotoolbox` the playback
+  `playback_stall_recovery` / `picture_cadence` / `decoder_failed` · `videotoolbox` the playback
   position in whole minutes, and only
   from debug and TestFlight builds), and it
   only passes through allowlists — see
@@ -159,6 +159,7 @@ name is an `AnalyticsErrorCategory`; the path is `/player`, `/downloads`,
 | `playback_stall_recovery` | `PlayerViewModel` 12 s no-progress reload | — (`count` = attempt, `position_min`) |
 | `decoder_failed` | VLCKit TrueHD decoder; AVPlayer DV7 → 8.1 conversion; libvlc's VideoToolbox decoder gave up mid-play (`VLCHardwareDecoderRecovery`, the engine reopens in place) | `truehd`, `dv7_conversion`, `videotoolbox` (`count` = failures on the item, `position_min`) |
 | `dropped_frames` | AVPlayer access log; VLCKit `lostPictures`; VLCKit video watchdog re-seek (`VLCVideoDegradationWatchdog`) | — (`count` = dropped, `position_min`); watchdog: `late_frames_reseek` (`count` = dropped in its 10 s window), `late_frames_reseek_repeat` (a later firing on the same item), `frozen_picture_reseek` |
+| `picture_cadence` | VLCKit presentation (`VideoPresentationCadence.swift`): the Metal path's presented frames went off cadence and `VideoCadenceRecoveryMonitor` re-seeked in place; the vsync pacer slipped one refresh | `cadence_reseek`, `cadence_reseek_repeat`, `paced_cadence_reseek` (pacing was on; now off for the item) (`count` = off-cadence frames in the 6 s window, `cadence`); `pacer_slip` (TestFlight/debug only, `count` = slips on the item); all with `surface`, `refresh_hz`, `position_min` |
 | `engine_fallback` | `performDirectPlayServerStreamFallback` rungs, remote-refusal retry | `av1_server_stream`, `dv7_conversion_retry`, `hdr_remux_recovery`, `remux_to_direct_play`, `media_playlist`, `direct_play_to_server_stream`, `remote_refusal_to_local` |
 | `engine_fallback_failed` | the ladder's last rung failed | `server_stream_unavailable`, `server_stream_request_failed` |
 | `transcode_failed` | quality switch, AirPlay HLS, start-time server stream; Jellyfin `PlaybackInfo` with an error code (`JellyfinPlayback`) | `quality_switch`, `airplay`, `server_stream_request_failed`, `playback_info` |
@@ -180,7 +181,8 @@ Properties — the complete list:
 | `provider` | `plex`, `jellyfin`: the playing server's provider on playback categories; else the install's signed-in accounts, `both` when accounts of both kinds are |
 | `tried`, `failed` | `connection_failed` only: sorted distinct candidate classes, `<lan\|tailscale\|remote\|relay>[_plex_direct]_<http\|https>`, e.g. `lan_plex_direct_https,relay_https`. Domain/code or `http_status` (or `kind`) on this category describe the best-ranked failed candidate |
 | `count` | Bucketed (exact to 10, then tens, hundreds, thousands) |
-| `position_min` | `dropped_frames`, `playback_stall_recovery` and `decoder_failed` · `videotoolbox`: playback position in whole minutes (capped at 600), to see whether they cluster in time. Not part of the signature. Sent only when `BuildChannel.isTestFlight` (debug and TestFlight); App Store builds omit it |
+| `position_min` | `dropped_frames`, `playback_stall_recovery`, `picture_cadence` and `decoder_failed` · `videotoolbox`: playback position in whole minutes (capped at 600), to see whether they cluster in time. Not part of the signature. Sent only when `BuildChannel.isTestFlight` (debug and TestFlight); App Store builds omit it |
+| `surface`, `refresh_hz`, `cadence` | `picture_cadence` only: `metal` / `native` (libvlc's own view, while a subtitle is drawn); the panel refresh in whole Hz from the display link (24, 25, 30, 48, 50, 60, 100, 120, else omitted); `straddle` / `unpresented` / `irregular` |
 | `engine` | `avplayer`, `vlckit` |
 | `delivery` | `direct_play`, `download`, `transcode`, `server_stream`, `remux`, `airplay`, `live_tv` |
 | `network` | `file`, `lan`, `remote` |
