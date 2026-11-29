@@ -368,13 +368,18 @@ struct HomeCinematicHero: View {
         }
         #endif
         .contentShape(Rectangle())
-        .onChange(of: heroItemIDs) { _, ids in
+        .onChange(of: heroItemIDs) { oldIDs, ids in
             guard !ids.isEmpty else {
                 resetHeroSelection(restartRotation: false)
                 return
             }
 
-            resetHeroSelection()
+            // A refreshed list (a server connecting or answering late, a
+            // reload) keeps the page on screen if it is still in it. Going
+            // back to the first page made the hero jump there mid-rotation,
+            // with nothing pressed.
+            let visibleKey = oldIDs.isEmpty ? nil : oldIDs[min(currentHeroIndex, oldIDs.count - 1)]
+            resetHeroSelection(toIndex: visibleKey.flatMap { ids.firstIndex(of: $0) })
         }
         .onChange(of: selectionResetRevision) { _, _ in
             resetHeroSelection()
@@ -1683,15 +1688,16 @@ struct HomeCinematicHero: View {
         isHeroDragging = false
     }
 
-    private func resetHeroSelection(restartRotation: Bool = true) {
+    /// Back to the first page, or to `index`.
+    private func resetHeroSelection(toIndex index: Int? = nil, restartRotation: Bool = true) {
         resetHeroSlideState()
         resetHeroDragState()
-        currentHeroIndex = Self.initialHeroIndex
+        currentHeroIndex = index ?? Self.initialHeroIndex
         #if os(tvOS)
-        // The first page back on the strip's middle slot, its neighbours
-        // either side, in the same transaction as the scroll.
+        // That page on the strip's middle slot, its neighbours either side,
+        // in the same transaction as the scroll.
         withoutAnimation {
-            tvStrip.reset(firstItem: min(Self.initialHeroIndex, max(items.count - 1, 0)))
+            tvStrip.reset(firstItem: min(index ?? Self.initialHeroIndex, max(items.count - 1, 0)))
             tvPagePosition.scrollTo(x: CGFloat(tvStrip.restingSlot) * pixelAlignedLength(containerSize.width))
         }
         #endif
@@ -1721,6 +1727,7 @@ struct HomeCinematicHero: View {
     /// pages and pages through all of them, so all of them. iOS and the Mac
     /// keep an unbounded list of banner-sized backdrops: a window that moves
     /// with the hero, three pages ahead of any one-page step or rotation.
+    /// Pages outside it keep their backdrop loaded but not decoded.
     private var heroBackdropPrepareRadius: Int {
         #if os(tvOS)
         Int.max
@@ -1779,26 +1786,30 @@ struct HomeCinematicHero: View {
             let item = items[(startIndex + step + count) % count]
             let key = item.id.storageKey
             let isNear = ring <= 1
-            if ring <= radius,
-               let url = viewModel.heroBackgroundURL(for: item, width: backdropWidth, height: backdropHeight) {
-                windowBackdropKeys.insert(key)
-                if preloadedHeroBackdropImages[key]?.url != url {
-                    requests.append(HeroImageRequest(itemID: key, kind: .backdrop, url: url, isNear: isNear))
+            if let url = viewModel.heroBackgroundURL(for: item, width: backdropWidth, height: backdropHeight) {
+                let inWindow = ring <= radius
+                let loaded = preloadedHeroBackdropImages[key]
+                if inWindow { windowBackdropKeys.insert(key) }
+                if loaded?.url != url || (inWindow && loaded?.isDecoded == false) {
+                    requests.append(HeroImageRequest(itemID: key, kind: .backdrop, url: url, isNear: isNear, decodes: inWindow))
                 }
             }
             if let url = viewModel.heroTitleLogoURL(for: item, width: logoWidth, height: logoHeight) {
                 requestedLogoKeys.insert(key)
                 if preloadedHeroTitleImages[key]?.url != url {
-                    requests.append(HeroImageRequest(itemID: key, kind: .titleLogo, url: url, isNear: isNear))
+                    requests.append(HeroImageRequest(itemID: key, kind: .titleLogo, url: url, isNear: isNear, decodes: true))
                 }
             }
         }
 
-        // Items that left the hero or the window, logos it no longer asks
-        // for. A page outside the window loads its own backdrop
-        // (`heroBackdrop`) if a pager tap jumps there first.
-        let backdrops = preloadedHeroBackdropImages.filter { windowBackdropKeys.contains($0.key) }
-        if backdrops.count != preloadedHeroBackdropImages.count {
+        // Items that left the hero, logos it no longer asks for; pages that
+        // left the window go back to their undecoded image.
+        var backdrops = preloadedHeroBackdropImages.filter { validKeys.contains($0.key) }
+        for (key, image) in backdrops where image.isDecoded && !windowBackdropKeys.contains(key) {
+            backdrops[key] = image.undecoded
+        }
+        if backdrops.keys != preloadedHeroBackdropImages.keys
+            || backdrops.contains(where: { $0.value.isDecoded != preloadedHeroBackdropImages[$0.key]?.isDecoded }) {
             preloadedHeroBackdropImages = backdrops
         }
         let logos = preloadedHeroTitleImages.filter { requestedLogoKeys.contains($0.key) }
@@ -1874,12 +1885,12 @@ struct HomeCinematicHero: View {
             let key = load.request.itemID
             switch load.request.kind {
             case .backdrop:
-                if let image = load.image {
-                    backdrops[key] = HeroPreparedImage(image: image, url: load.request.url)
+                if let image = load.image, let raw = load.raw {
+                    backdrops[key] = HeroPreparedImage(image: image, raw: raw, url: load.request.url, isDecoded: load.request.decodes)
                 }
             case .titleLogo:
-                if let image = load.image {
-                    logos[key] = HeroPreparedImage(image: image, url: load.request.url)
+                if let image = load.image, let raw = load.raw {
+                    logos[key] = HeroPreparedImage(image: image, raw: raw, url: load.request.url, isDecoded: true)
                     failedLogos.remove(key)
                 } else {
                     failedLogos.insert(key)
@@ -2182,6 +2193,8 @@ private struct HeroImageRequest: Sendable {
     let url: URL
     /// The page on screen or one of its neighbours.
     let isNear: Bool
+    /// Decode it here (see `heroBackdropPrepareRadius`).
+    let decodes: Bool
 }
 
 /// One image's answer in the hero preload task group; nil means it failed. A
@@ -2189,6 +2202,8 @@ private struct HeroImageRequest: Sendable {
 private struct HeroImageLoad: Sendable {
     let request: HeroImageRequest
     let image: PlatformImage?
+    /// As loaded, before decoding.
+    var raw: PlatformImage? = nil
 
     /// The group child's whole body: no `catch` in the child. Off the main
     /// actor, so the decode is too.
@@ -2196,7 +2211,11 @@ private struct HeroImageLoad: Sendable {
         guard let image = try? await DuskImageLoader.shared.image(for: request.url, using: media) else {
             return HeroImageLoad(request: request, image: nil)
         }
-        return HeroImageLoad(request: request, image: await decoded(image))
+        return HeroImageLoad(
+            request: request,
+            image: request.decodes ? await decoded(image) : image,
+            raw: image
+        )
     }
 
     /// The image with its bitmap decoded, so the first frame that shows it
@@ -2226,7 +2245,15 @@ private struct HeroImageLoad: Sendable {
 /// loads what changed.
 private struct HeroPreparedImage {
     let image: PlatformImage
+    /// The image as loaded, kept to go back to when it leaves the decode
+    /// window (`heroBackdropPrepareRadius`).
+    let raw: PlatformImage
     let url: URL
+    let isDecoded: Bool
+
+    var undecoded: HeroPreparedImage {
+        HeroPreparedImage(image: raw, raw: raw, url: url, isDecoded: false)
+    }
 }
 
 private enum HeroTransitionDirection {

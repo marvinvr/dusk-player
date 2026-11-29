@@ -414,8 +414,9 @@ struct HomeTVView: View {
                 scheduleFoldSettle(heroHeight: heroHeight, hasHeroItems: !heroItems.isEmpty)
             }
             .task(id: heroItemIDs) {
-                // New items start the hero over on its first page by itself
-                // (`visibleHeroKey` follows).
+                // New items keep the hero on the page it showed if that item
+                // is still there, else start it over on its first page
+                // (`visibleHeroKey` follows either way).
                 await requestHeroPrimaryFocusIfNeeded(hasHeroItems: !heroItems.isEmpty)
             }
             // The hero is back on its first page (Home reselected, the app

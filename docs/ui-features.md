@@ -522,15 +522,17 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   previous, …), four at a time, and decoded off the main thread
   (`byPreparingForDisplay`; a CGContext draw on the Mac), so no page's first
   frame decodes on the main thread. tvOS decodes all of its (at most 10) pages;
-  iOS and the Mac keep a window of three pages either side of the page on screen
-  (the list is unbounded there), and a page outside it loads its own backdrop.
-  Results reach the hero in batches: the nearest pages at once, the rest at most
-  twice a second and never mid-slide, since every commit re-renders all pages. On
-  Apple TV per-image commits landing during slides made the first pass through
-  the hero stutter (reproduced in the simulator with a bandwidth-limited mock:
-  pass 1 dropped ~1.5–2× the frames of pass 2; batched, the two passes match). A
-  failed backdrop is retried twice; the tvOS page shows the plain surface until
-  it arrives. Extend it carefully; it is stateful and timing-sensitive.
+  iOS and the Mac decode a window of three pages either side of the page on
+  screen (the list is unbounded there) and keep the other pages' backdrops
+  loaded but undecoded, so a reset or a pill tap far away never shows an empty
+  page. Results reach the hero in batches: the nearest pages at once, the rest
+  at most twice a second and never mid-slide, since every commit re-renders all
+  pages. In the tvOS simulator with a bandwidth-limited mock, per-image commits
+  added ~200 ms of dropped frames to the first pass, all between slides (the
+  slides themselves hitched the same in both passes); batched, the two passes
+  match. The simulator does not reproduce the device's first-pass stutter
+  itself. A failed backdrop is retried twice; the tvOS page shows the plain
+  surface until it arrives. Extend it carefully; it is stateful and timing-sensitive.
 - On iPad (regular width) the home hero uses `HomeCinematicHeroLayout.iPad`: it fills
   the scroll viewport down to the bottom inset (`heroHeightFactor: 1`), so at rest only
   the first shelf's header and poster tops peek in below it — that peek is iPad's
