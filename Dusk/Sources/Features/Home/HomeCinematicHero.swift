@@ -222,9 +222,9 @@ struct HomeCinematicHero: View {
     /// tvOS: the `storageKey` of the page whose play button has focus, `nil`
     /// while focus is anywhere else. Rotation only runs while it is set.
     var focusedItemKey: String? = nil
-    /// tvOS: moves focus to that page's play button. Rotation and the
-    /// wrap-around at either end page through it, so a page change is always
-    /// the focus engine's own move and scroll.
+    /// tvOS: moves focus to that page's play button. Rotation (and a step
+    /// the page strip could not offer the engine, see `HeroTVPageStrip`)
+    /// pages through it, so a page change is always a focus move.
     var onFocusItem: ((MediaItem) -> Void)? = nil
     /// tvOS: the `storageKey` of the page on screen, whenever it changes.
     /// It follows the page scroll, so it is the page actually showing even
@@ -255,8 +255,8 @@ struct HomeCinematicHero: View {
     #if os(tvOS)
     /// The horizontal page scroll of the tvOS hero. See `tvPages`.
     @State private var tvPagePosition = ScrollPosition()
-    /// The page `tvPages` is on or sliding to.
-    @State private var tvRestingPage = 0
+    /// Where each page sits on the looping page strip. See `tvPages`.
+    @State private var tvStrip = HeroTVPageStrip(firstItem: Self.initialHeroIndex)
     /// The page a jump left (`slideToPage`), drawn over the hero while it
     /// fades out.
     @State private var jumpFadeItem: MediaItem?
@@ -272,8 +272,9 @@ struct HomeCinematicHero: View {
     /// The Mac's right-click menu for a page (`macContextMenu(_:)`).
     var macContextMenuContent: ((MediaItem) -> AnyView)? = nil
     #endif
-    @State private var preloadedHeroBackdropImages: [String: PlatformImage] = [:]
-    @State private var preloadedHeroTitleImages: [String: PlatformImage] = [:]
+    /// Every page's backdrop and title logo, decoded (`preloadHeroImages`).
+    @State private var preloadedHeroBackdropImages: [String: HeroPreparedImage] = [:]
+    @State private var preloadedHeroTitleImages: [String: HeroPreparedImage] = [:]
     @State private var failedHeroTitleImageKeys: Set<String> = []
 
     private let heroRotationInterval: UInt64 = 7_000_000_000
@@ -392,11 +393,18 @@ struct HomeCinematicHero: View {
         .task(id: heroRotationSeed) {
             await rotateHeroIfNeeded()
         }
-        .task(id: heroBackdropPrefetchSeed(width: backdropWidth, height: backdropHeight)) {
-            await preloadHeroBackdropImages(width: backdropWidth, height: backdropHeight)
-        }
-        .task(id: heroTitlePrefetchSeed(width: titleLogoWidth, height: titleLogoHeight)) {
-            await preloadHeroTitleImages(width: titleLogoWidth, height: titleLogoHeight)
+        .task(id: heroImagePrefetchSeed(
+            backdropWidth: backdropWidth,
+            backdropHeight: backdropHeight,
+            logoWidth: titleLogoWidth,
+            logoHeight: titleLogoHeight
+        )) {
+            await preloadHeroImages(
+                backdropWidth: backdropWidth,
+                backdropHeight: backdropHeight,
+                logoWidth: titleLogoWidth,
+                logoHeight: titleLogoHeight
+            )
         }
 
         #if os(tvOS)
@@ -525,10 +533,19 @@ struct HomeCinematicHero: View {
     /// swipes are the engine's own, exactly as in any row of cards. The page
     /// scroll itself is the hero's: scrolling is disabled, so the engine does
     /// not reveal the newly focused button with its own slow scroll (~0.9s),
-    /// and the hero slides to the focused page instead (`tvPageSlide`). The hero used to be a single slide with the only focusable item
-    /// on screen, paged by `onMoveCommand`; with nothing to the left or right
-    /// the engine had no horizontal move to make, and the arc of a sideways
-    /// swipe ended as a move down into the shelves.
+    /// and the hero slides to the focused page instead (`tvPageSlide`). The
+    /// hero used to be a single slide with the only focusable item on screen,
+    /// paged by `onMoveCommand`; with nothing to the left or right the engine
+    /// had no horizontal move to make, and the arc of a sideways swipe ended
+    /// as a move down into the shelves.
+    ///
+    /// The pages loop. They sit on a long strip of page slots
+    /// (`HeroTVPageStrip`), and when the page on screen reaches either end of
+    /// the run of pages, the page at the far end, off screen, is put back on
+    /// the near side. So the page on screen always has real neighbours, with
+    /// their own play buttons, on both sides, and the wrap from the last page
+    /// to the first (or back) is the same one-page focus move and slide as
+    /// any other step. It used to jump there with a cross-fade.
     ///
     /// Not lazy: a page the engine is to move to must exist before it is on
     /// screen, and the hero holds at most `heroItemLimit` items.
@@ -540,7 +557,7 @@ struct HomeCinematicHero: View {
         contentWidth: CGFloat
     ) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 0) {
+            HeroTVPageStripContent(strip: tvStrip, count: items.count, pageWidth: heroWidth) {
                 ForEach(items, id: \.id) { item in
                     heroSlide(
                         item: item,
@@ -573,63 +590,143 @@ struct HomeCinematicHero: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.zero, for: .scrollContent)
+        // The strip opens on its middle slot, where the first page sits.
+        .defaultScrollAnchor(.center, for: .initialOffset)
         .scrollPosition($tvPagePosition)
         .scrollDisabled(true)
-        .onChange(of: focusedItemKey) { _, key in
-            guard let key,
-                  let index = heroItemIDs.firstIndex(of: key),
-                  index != tvRestingPage else { return }
-            slideToPage(index, from: tvRestingPage, heroWidth: heroWidth)
+        .onChange(of: focusedItemKey) { old, key in
+            guard let key, let index = heroItemIDs.firstIndex(of: key) else {
+                if key == nil { tvStrip.noteFocusLeft() }
+                return
+            }
+            tvStrip.noteFocusMove(
+                from: old.flatMap { heroItemIDs.firstIndex(of: $0) },
+                to: index,
+                count: items.count
+            )
+            guard tvStrip.slot(ofItem: index, count: items.count) != tvStrip.restingSlot else { return }
+            slideToPage(index, heroWidth: heroWidth)
         }
-        // A `scrollTo` issued while the previous slide is still running is
-        // sometimes dropped (measured with quick left/right presses): the
-        // hero settled a page or two short of the focused play button, which
-        // then sat off screen, and nothing moved it again until the next
-        // press. Once the scroll is at rest, finish the move it missed.
         .onScrollPhaseChange { _, phase in
-            guard phase == .idle,
-                  currentHeroIndex != tvRestingPage,
-                  items.indices.contains(tvRestingPage) else { return }
-            slideToPage(tvRestingPage, from: currentHeroIndex, heroWidth: heroWidth)
+            guard phase == .idle else { return }
+            settleTVPages(heroWidth: heroWidth)
         }
-        .onScrollGeometryChange(for: Int.self) { geometry in
-            guard heroWidth > 0 else { return 0 }
-            return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / heroWidth).rounded())
-        } action: { _, page in
-            currentHeroIndex = min(max(page, 0), max(items.count - 1, 0))
+        // The scroll offset is a slot times the page width: a new width
+        // (first real layout, a display mode change) moves it with it.
+        .onChange(of: heroWidth) { _, width in
+            withoutAnimation {
+                tvPagePosition.scrollTo(x: CGFloat(tvStrip.restingSlot) * width)
+            }
+        }
+        .onScrollGeometryChange(for: HeroTVVisibleSlots.self) { geometry in
+            HeroTVVisibleSlots(
+                offset: geometry.contentOffset.x + geometry.contentInsets.leading,
+                pageWidth: heroWidth
+            )
+        } action: { _, slots in
+            tvStrip.visibleSlots = slots
+            if let item = tvStrip.item(atSlot: slots.nearest, count: items.count),
+               item != currentHeroIndex {
+                currentHeroIndex = item
+            }
         }
     }
 
     /// The page slide that follows focus, with the hero's own curve.
     ///
-    /// Only to a neighbouring page. Any page further away (the wrap past
-    /// either end, rotation going back to the start) would slide across every
-    /// full-screen page in between, which is what made the wrap stutter. That
-    /// move jumps there unanimated instead, and the page left behind fades out
-    /// on top.
-    private func slideToPage(_ index: Int, from: Int, heroWidth: CGFloat) {
-        tvRestingPage = index
-        let x = CGFloat(index) * heroWidth
+    /// Only to a neighbouring slot, which every one-page step is, the wrap
+    /// included (`HeroTVPageStrip`). A page further away (several presses
+    /// whose slides were dropped, a reset) would slide across every
+    /// full-screen page in between. That move jumps there unanimated
+    /// instead, and the page left behind fades out on top.
+    private func slideToPage(_ index: Int, heroWidth: CGFloat, fromSlot: Int? = nil) {
+        let count = items.count
+        guard items.indices.contains(index) else { return }
+        let from = fromSlot ?? tvStrip.restingSlot
+        let target = tvStrip.slot(ofItem: index, count: count)
+        tvStrip.restingSlot = target
+        let x = CGFloat(target) * heroWidth
 
-        guard abs(index - from) > 1, items.indices.contains(from) else {
+        guard abs(target - from) > 1 else {
+            withoutAnimation {
+                tvStrip.ensureNeighbours(ofSlot: target, count: count)
+            }
             withAnimation(tvPageSlide) {
                 tvPagePosition.scrollTo(x: x)
             }
             return
         }
 
-        jumpFadeItem = items[from]
-        jumpFadeOpacity = 1
-        var jump = Transaction()
-        jump.disablesAnimations = true
-        withTransaction(jump) {
+        if let fromItem = tvStrip.item(atSlot: from, count: count) {
+            jumpFadeItem = items[fromItem]
+            jumpFadeOpacity = 1
+        }
+        withoutAnimation {
             tvPagePosition.scrollTo(x: x)
+            // The fading page covers the slots around the old position.
+            tvStrip.ensureNeighbours(ofSlot: target, count: count, evenIfVisible: true)
         }
         withAnimation(.easeOut(duration: accessibilityReduceMotion ? 0.2 : 0.35)) {
             jumpFadeOpacity = 0
         } completion: {
             if jumpFadeOpacity == 0 { jumpFadeItem = nil }
         }
+    }
+
+    /// The page scroll came to rest.
+    private func settleTVPages(heroWidth: CGFloat) {
+        let count = items.count
+        guard count > 0, heroWidth > 0 else { return }
+        let visibleSlot = tvStrip.visibleSlots.nearest
+
+        // A `scrollTo` issued while the previous slide is still running is
+        // sometimes dropped (measured with quick left/right presses): the
+        // hero settled a page or two short of the focused play button, which
+        // then sat off screen, and nothing moved it again until the next
+        // press. Once the scroll is at rest, finish the move it missed.
+        if visibleSlot != tvStrip.restingSlot,
+           let restingItem = tvStrip.item(atSlot: tvStrip.restingSlot, count: count) {
+            slideToPage(restingItem, heroWidth: heroWidth, fromSlot: visibleSlot)
+            return
+        }
+
+        // A press that found no page to move to, mid-slide.
+        if tvStrip.queuedSteps != 0, count > 1,
+           let item = tvStrip.item(atSlot: visibleSlot, count: count) {
+            let step = tvStrip.queuedSteps > 0 ? 1 : -1
+            tvStrip.queuedSteps -= step
+            if withoutAnimation({ tvStrip.bringNeighbour(ofSlot: visibleSlot, direction: step, count: count) }) {
+                focusTVPage((item + step + count) % count)
+                return
+            }
+        }
+
+        withoutAnimation {
+            // Neighbours a quick press could not move while they were on screen.
+            tvStrip.ensureNeighbours(ofSlot: visibleSlot, count: count)
+            // Hundreds of steps the same way bring the pages near the end of
+            // the strip: move them, and the scroll with them, back to the
+            // middle in one go. The page on screen does not change.
+            if let delta = tvStrip.recentringDelta(count: count) {
+                tvStrip.recentre(by: delta)
+                tvPagePosition.scrollTo(x: CGFloat(tvStrip.restingSlot) * heroWidth)
+            }
+        }
+    }
+
+    /// Moves focus to a page's play button from the hero itself (rotation,
+    /// a wrap with two pages), so `noteFocusMove` does not take it for the
+    /// focus engine's.
+    private func focusTVPage(_ index: Int) {
+        guard items.indices.contains(index) else { return }
+        tvStrip.programmaticFocusItem = index
+        onFocusItem?(items[index])
+    }
+
+    private func withoutAnimation<Result>(_ body: () -> Result) -> Result {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        return withTransaction(transaction, body)
     }
     #endif
 
@@ -707,7 +804,10 @@ struct HomeCinematicHero: View {
     }
 
     private var heroRotationDuration: TimeInterval {
-        Double(heroRotationInterval) / 1_000_000_000
+        #if DEBUG
+        if let seconds = ScreenshotMode.heroRotationSeconds { return seconds }
+        #endif
+        return Double(heroRotationInterval) / 1_000_000_000
     }
 
     private var heroRotationSeed: String {
@@ -1026,7 +1126,7 @@ struct HomeCinematicHero: View {
 
     @ViewBuilder
     private func heroTitleArtwork(for item: MediaItem, width: CGFloat, height: CGFloat) -> some View {
-        if let image = preloadedHeroTitleImages[item.id.storageKey] {
+        if let image = preloadedHeroTitleImages[item.id.storageKey]?.image {
             Image(platformImage: image)
                 .resizable()
                 .scaledToFit()
@@ -1090,7 +1190,7 @@ struct HomeCinematicHero: View {
         return ZStack(alignment: .bottomLeading) {
             Color.duskSurface
 
-            if let backdrop = preloadedHeroBackdropImages[key] {
+            if let backdrop = preloadedHeroBackdropImages[key]?.image {
                 Image(uiImage: backdrop)
                     .resizable()
                     .scaledToFill()
@@ -1105,7 +1205,7 @@ struct HomeCinematicHero: View {
             )
 
             VStack(alignment: .leading, spacing: 6) {
-                if let logo = preloadedHeroTitleImages[key] {
+                if let logo = preloadedHeroTitleImages[key]?.image {
                     Image(uiImage: logo)
                         .resizable()
                         .scaledToFit()
@@ -1269,8 +1369,9 @@ struct HomeCinematicHero: View {
 
     private func rotateHeroIfNeeded() async {
         #if DEBUG
-        // Screenshot mode holds the first slide so captures are deterministic.
-        if ScreenshotMode.isActive { return }
+        // Screenshot mode holds the first slide so captures are deterministic,
+        // unless a capture asks for rotation (`heroRotationSeconds`).
+        if ScreenshotMode.isActive, ScreenshotMode.heroRotationSeconds == nil { return }
         #endif
         guard autoRotates,
               heroItemIDs.count > 1,
@@ -1296,8 +1397,21 @@ struct HomeCinematicHero: View {
                   !isRotationSuspended else { return }
 
             #if os(tvOS)
-            let index = focusedItemKey.flatMap { heroItemIDs.firstIndex(of: $0) } ?? currentHeroIndex
-            onFocusItem?(items[(index + 1) % items.count])
+            // One page on from the page the strip rests on (the focused
+            // one), read from the strip itself: this task's copy of the
+            // view's properties is from when the interval started.
+            let count = items.count
+            let index = tvStrip.item(atSlot: tvStrip.restingSlot, count: count) ?? resolvedHeroIndex
+            // With more than two pages the next one is already to the right.
+            // With two, the other page may be on the left: bring it round.
+            _ = withoutAnimation {
+                tvStrip.bringNeighbour(
+                    ofSlot: tvStrip.slot(ofItem: index, count: count),
+                    direction: 1,
+                    count: count
+                )
+            }
+            focusTVPage((index + 1) % count)
             #else
             moveHero(
                 to: (currentHeroIndex + 1) % heroItemIDs.count,
@@ -1478,23 +1592,33 @@ struct HomeCinematicHero: View {
             onMoveDown?()
         case .left, .right:
             // Moving to the neighbouring page's play button is the focus
-            // engine's (`tvPages`). Past either end page it has nothing to
-            // move to, so the move wraps around to the other end here.
+            // engine's (`tvPages`), the wrap included: the page strip always
+            // has a page on either side of the focused one.
             //
-            // It fires for every move, also after the engine has moved focus
-            // for it, and `focusedItemKey` may or may not have caught up with
-            // that move yet (both measured). The page on screen has not: the
-            // scroll to a new page has only just started. So only a move on
-            // an end page that is also at rest on screen wraps.
+            // This fires when the press is released, usually after the
+            // engine has moved focus for it, and for a held click (measured:
+            // 180 ms) the slide is past half way by then. The old wrap here
+            // ("an end page at rest on screen") read that as a second move
+            // and jumped from the second-last page straight to the first.
+            // `noteMoveCommand` pairs it with the engine's move instead.
             restartHeroRotation()
-            guard items.count > 1,
+            let step = direction == .right ? 1 : -1
+            guard !tvStrip.noteMoveCommand(step),
+                  items.count > 1,
                   let focusedItemKey,
                   let focusedIndex = heroItemIDs.firstIndex(of: focusedItemKey) else { return }
-            let lastIndex = items.count - 1
-            if direction == .right, focusedIndex == lastIndex, currentHeroIndex == lastIndex {
-                onFocusItem?(items[0])
-            } else if direction == .left, focusedIndex == 0, currentHeroIndex == 0 {
-                onFocusItem?(items[lastIndex])
+            let count = items.count
+            let slot = tvStrip.slot(ofItem: focusedIndex, count: count)
+            // A page on that side: the engine's move.
+            guard tvStrip.item(atSlot: slot + step, count: count) == nil else { return }
+            // Nothing there (two pages, or presses quicker than the strip
+            // could follow): bring the next page round and move there. If
+            // that page is still on screen, sliding out, the step waits for
+            // the slide to end (`settleTVPages`).
+            if withoutAnimation({ tvStrip.bringNeighbour(ofSlot: slot, direction: step, count: count) }) {
+                focusTVPage((focusedIndex + step + count) % count)
+            } else {
+                tvStrip.queuedSteps += step
             }
         case .up:
             // The focus engine's: the tab bar.
@@ -1564,8 +1688,12 @@ struct HomeCinematicHero: View {
         resetHeroDragState()
         currentHeroIndex = Self.initialHeroIndex
         #if os(tvOS)
-        tvRestingPage = 0
-        tvPagePosition.scrollTo(edge: .leading)
+        // The first page back on the strip's middle slot, its neighbours
+        // either side, in the same transaction as the scroll.
+        withoutAnimation {
+            tvStrip.reset(firstItem: min(Self.initialHeroIndex, max(items.count - 1, 0)))
+            tvPagePosition.scrollTo(x: CGFloat(tvStrip.restingSlot) * pixelAlignedLength(containerSize.width))
+        }
         #endif
 
         if restartRotation {
@@ -1573,111 +1701,200 @@ struct HomeCinematicHero: View {
         }
     }
 
-    private func heroBackdropPrefetchSeed(width: Int, height: Int) -> String {
-        [
-            items.map(\.id.storageKey).joined(separator: "|"),
-            "\(width)x\(height)"
-        ].joined(separator: "::")
-    }
-
-    private func heroTitlePrefetchSeed(width: Int, height: Int) -> String {
+    private func heroImagePrefetchSeed(
+        backdropWidth: Int,
+        backdropHeight: Int,
+        logoWidth: Int,
+        logoHeight: Int
+    ) -> String {
         [
             items.map { "\($0.id.storageKey):\($0.clearLogo ?? "")" }.joined(separator: "|"),
-            "\(width)x\(height)"
+            "\(backdropWidth)x\(backdropHeight)",
+            "\(logoWidth)x\(logoHeight)",
+            // Off tvOS the decoded backdrops follow the page on screen.
+            heroBackdropWindowAnchor.map(String.init) ?? ""
         ].joined(separator: "::")
     }
 
-    private func preloadHeroBackdropImages(width: Int, height: Int) async {
-        let backdropRequests = items.compactMap { item -> (String, URL)? in
-            guard let url = viewModel.heroBackgroundURL(for: item, width: width, height: height) else {
-                return nil
-            }
+    /// How many pages either side of the page on screen keep a decoded
+    /// backdrop. The tvOS hero holds at most `heroItemLimit` full-screen
+    /// pages and pages through all of them, so all of them. iOS and the Mac
+    /// keep an unbounded list of banner-sized backdrops: a window that moves
+    /// with the hero, three pages ahead of any one-page step or rotation.
+    private var heroBackdropPrepareRadius: Int {
+        #if os(tvOS)
+        Int.max
+        #else
+        3
+        #endif
+    }
 
-            return (item.id.storageKey, url)
-        }
+    /// The page the decoded-backdrop window is centred on, nil while the
+    /// window holds every page anyway.
+    private var heroBackdropWindowAnchor: Int? {
+        let radius = heroBackdropPrepareRadius
+        guard radius != .max, items.count > radius * 2 + 1 else { return nil }
+        return resolvedHeroIndex
+    }
 
+    /// A page slide is running. A commit then re-renders every page in the
+    /// middle of it, so the pages further away wait for it to end.
+    private var isHeroPageMoving: Bool {
+        #if os(tvOS)
+        tvStrip.visibleSlots.low != tvStrip.visibleSlots.high
+        #else
+        transitioningHeroIndex != nil || isHeroDragActive
+        #endif
+    }
+
+    /// Loads every page's backdrop and title logo once Home has its items, at
+    /// the size the hero draws them, nearest pages first: the page on screen,
+    /// then the next and the previous one, and on round the loop.
+    ///
+    /// Each image is decoded here, off the main thread. An image left lazy
+    /// decodes on the main thread in the commit that first shows it, which
+    /// stalled the first pass through the hero's pages (on Apple TV most of
+    /// all); once every page had been shown, it no longer did. The images
+    /// reach the hero in a few batches, not one by one: every arrival
+    /// renders all of the hero's pages again. A backdrop that fails to load
+    /// is tried again a little later.
+    private func preloadHeroImages(
+        backdropWidth: Int,
+        backdropHeight: Int,
+        logoWidth: Int,
+        logoHeight: Int
+    ) async {
+        let count = items.count
         let validKeys = Set(items.map(\.id.storageKey))
-        await MainActor.run {
-            preloadedHeroBackdropImages = preloadedHeroBackdropImages.filter { validKeys.contains($0.key) }
+        let startIndex = resolvedHeroIndex
+        let radius = heroBackdropPrepareRadius
+
+        var requests: [HeroImageRequest] = []
+        var windowBackdropKeys: Set<String> = []
+        var requestedLogoKeys: Set<String> = []
+        for distance in 0..<count {
+            // 0, +1, −1, +2, −2, … from the page on screen.
+            let ring = (distance + 1) / 2
+            let step = ring * (distance.isMultiple(of: 2) ? -1 : 1)
+            let item = items[(startIndex + step + count) % count]
+            let key = item.id.storageKey
+            let isNear = ring <= 1
+            if ring <= radius,
+               let url = viewModel.heroBackgroundURL(for: item, width: backdropWidth, height: backdropHeight) {
+                windowBackdropKeys.insert(key)
+                if preloadedHeroBackdropImages[key]?.url != url {
+                    requests.append(HeroImageRequest(itemID: key, kind: .backdrop, url: url, isNear: isNear))
+                }
+            }
+            if let url = viewModel.heroTitleLogoURL(for: item, width: logoWidth, height: logoHeight) {
+                requestedLogoKeys.insert(key)
+                if preloadedHeroTitleImages[key]?.url != url {
+                    requests.append(HeroImageRequest(itemID: key, kind: .titleLogo, url: url, isNear: isNear))
+                }
+            }
         }
 
-        guard !backdropRequests.isEmpty else { return }
+        // Items that left the hero or the window, logos it no longer asks
+        // for. A page outside the window loads its own backdrop
+        // (`heroBackdrop`) if a pager tap jumps there first.
+        let backdrops = preloadedHeroBackdropImages.filter { windowBackdropKeys.contains($0.key) }
+        if backdrops.count != preloadedHeroBackdropImages.count {
+            preloadedHeroBackdropImages = backdrops
+        }
+        let logos = preloadedHeroTitleImages.filter { requestedLogoKeys.contains($0.key) }
+        if logos.count != preloadedHeroTitleImages.count {
+            preloadedHeroTitleImages = logos
+        }
+        let failedLogos = failedHeroTitleImageKeys.intersection(requestedLogoKeys)
+        if failedLogos != failedHeroTitleImageKeys {
+            failedHeroTitleImageKeys = failedLogos
+        }
 
-        await withTaskGroup(of: HeroImageLoad.self) { group in
-            for (itemID, url) in backdropRequests {
-                group.addTask {
-                    var image = try? await DuskImageLoader.shared.image(for: url, using: media)
-                    #if os(tvOS)
-                    // Decode the full-screen backdrop here, off the main
-                    // thread. Left lazy, it decodes on the first frame of
-                    // the slide that reveals it and stalls the animation
-                    // right as the press lands.
-                    if let loaded = image {
-                        image = await loaded.byPreparingForDisplay() ?? loaded
-                    }
-                    #endif
-                    return HeroImageLoad(itemID: itemID, image: image)
-                }
-            }
-
-            for await load in group {
-                guard let image = load.image else { continue }
-                let itemID = load.itemID
-
-                await MainActor.run {
-                    guard !Task.isCancelled else { return }
-                    guard validKeys.contains(itemID) else { return }
-                    preloadedHeroBackdropImages[itemID] = image
-                }
-            }
+        var attempt = 0
+        while !requests.isEmpty, !Task.isCancelled {
+            let failed = await loadHeroImages(requests, validKeys: validKeys)
+            attempt += 1
+            // Only backdrops: a logo that fails has the text title instead.
+            requests = failed.filter { $0.kind == .backdrop }
+            guard !requests.isEmpty, attempt < Self.heroBackdropLoadAttempts else { return }
+            try? await Task.sleep(for: .seconds(3 * attempt))
         }
     }
 
-    private func preloadHeroTitleImages(width: Int, height: Int) async {
-        let titleRequests = items.compactMap { item -> (String, URL)? in
-            guard let url = viewModel.heroTitleLogoURL(for: item, width: width, height: height) else {
-                return nil
-            }
-
-            return (item.id.storageKey, url)
-        }
-
-        let validKeys = Set(items.map(\.id.storageKey))
-        let requestedKeys = Set(titleRequests.map(\.0))
-
-        await MainActor.run {
-            preloadedHeroTitleImages = preloadedHeroTitleImages.filter { validKeys.contains($0.key) }
-            failedHeroTitleImageKeys = failedHeroTitleImageKeys
-                .filter { validKeys.contains($0) && requestedKeys.contains($0) }
-        }
-
-        guard !titleRequests.isEmpty else { return }
-
+    /// Loads and decodes `requests`, a few at a time, and hands the results
+    /// to the hero in batches. Returns the requests that failed.
+    private func loadHeroImages(_ requests: [HeroImageRequest], validKeys: Set<String>) async -> [HeroImageRequest] {
         await withTaskGroup(of: HeroImageLoad.self) { group in
-            for (itemID, url) in titleRequests {
+            // A few at a time, so the nearest pages are not queued behind
+            // every other page's request.
+            var nextRequest = 0
+            func addRequest(to group: inout TaskGroup<HeroImageLoad>) {
+                guard nextRequest < requests.count else { return }
+                let request = requests[nextRequest]
+                nextRequest += 1
                 group.addTask {
-                    let image = try? await DuskImageLoader.shared.image(for: url, using: media)
-                    return HeroImageLoad(itemID: itemID, image: image)
+                    await HeroImageLoad.load(request, using: media)
                 }
             }
+            for _ in 0..<Self.heroImagePrefetchConcurrency {
+                addRequest(to: &group)
+            }
 
+            var failed: [HeroImageRequest] = []
+            var batch: [HeroImageLoad] = []
+            var lastCommit = ContinuousClock.now
             for await load in group {
-                let itemID = load.itemID
-                let image = load.image
-                await MainActor.run {
-                    guard !Task.isCancelled else { return }
-                    guard validKeys.contains(itemID) else { return }
-
-                    if let image {
-                        preloadedHeroTitleImages[itemID] = image
-                        failedHeroTitleImageKeys.remove(itemID)
-                    } else {
-                        failedHeroTitleImageKeys.insert(itemID)
-                    }
+                addRequest(to: &group)
+                if load.image == nil { failed.append(load.request) }
+                batch.append(load)
+                // The nearest pages at once (one of them may be sliding in),
+                // the rest at most twice a second and not mid-slide.
+                if load.request.isNear
+                    || (ContinuousClock.now - lastCommit >= .milliseconds(500) && !isHeroPageMoving) {
+                    commitHeroImages(batch, validKeys: validKeys)
+                    batch.removeAll()
+                    lastCommit = .now
                 }
             }
+            while !batch.isEmpty, isHeroPageMoving, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            commitHeroImages(batch, validKeys: validKeys)
+            return failed
         }
     }
+
+    /// One state change for a whole batch, so the hero renders once for it.
+    private func commitHeroImages(_ loads: [HeroImageLoad], validKeys: Set<String>) {
+        guard !loads.isEmpty, !Task.isCancelled else { return }
+        var backdrops = preloadedHeroBackdropImages
+        var logos = preloadedHeroTitleImages
+        var failedLogos = failedHeroTitleImageKeys
+        for load in loads where validKeys.contains(load.request.itemID) {
+            let key = load.request.itemID
+            switch load.request.kind {
+            case .backdrop:
+                if let image = load.image {
+                    backdrops[key] = HeroPreparedImage(image: image, url: load.request.url)
+                }
+            case .titleLogo:
+                if let image = load.image {
+                    logos[key] = HeroPreparedImage(image: image, url: load.request.url)
+                    failedLogos.remove(key)
+                } else {
+                    failedLogos.insert(key)
+                }
+            }
+        }
+        preloadedHeroBackdropImages = backdrops
+        preloadedHeroTitleImages = logos
+        if failedLogos != failedHeroTitleImageKeys {
+            failedHeroTitleImageKeys = failedLogos
+        }
+    }
+
+    private static let heroBackdropLoadAttempts = 3
+    private static let heroImagePrefetchConcurrency = 4
 
     @ViewBuilder
     private func heroBackdrop(
@@ -1688,7 +1905,7 @@ struct HomeCinematicHero: View {
     ) -> some View {
         let imageAlignment = heroBackdropImageAlignment
 
-        if let image = preloadedHeroBackdropImages[item.id.storageKey] {
+        if let image = preloadedHeroBackdropImages[item.id.storageKey]?.image {
             GeometryReader { geometry in
                 ZStack {
                     Color.duskSurface
@@ -1714,6 +1931,15 @@ struct HomeCinematicHero: View {
             .frame(height: heroHeight)
             .frame(maxWidth: .infinity)
         } else {
+            #if os(tvOS)
+            // Every page is in the hierarchy at once (`tvPages`), so a page
+            // loading its own backdrop here got it undecoded and decoded it
+            // on the main thread, page after page, while Home was being
+            // paged. The decoded preload arrives for it instead.
+            Color.duskSurface
+                .frame(height: heroHeight)
+                .frame(maxWidth: .infinity)
+            #else
             DetailHeroBackdrop(
                 imageURL: viewModel.heroBackgroundURL(
                     for: item,
@@ -1723,6 +1949,7 @@ struct HomeCinematicHero: View {
                 height: heroHeight,
                 imageAlignment: imageAlignment
             )
+            #endif
         }
     }
 
@@ -1943,11 +2170,63 @@ struct HomeCinematicHero: View {
     }
 }
 
-/// One image's answer in the hero preload task groups; nil means it failed. A
+/// One image the hero preloads (`preloadHeroImages`).
+private struct HeroImageRequest: Sendable {
+    enum Kind: Sendable {
+        case backdrop
+        case titleLogo
+    }
+
+    let itemID: String
+    let kind: Kind
+    let url: URL
+    /// The page on screen or one of its neighbours.
+    let isNear: Bool
+}
+
+/// One image's answer in the hero preload task group; nil means it failed. A
 /// named type built in one place on purpose: see `Result.capturing`.
 private struct HeroImageLoad: Sendable {
-    let itemID: String
+    let request: HeroImageRequest
     let image: PlatformImage?
+
+    /// The group child's whole body: no `catch` in the child. Off the main
+    /// actor, so the decode is too.
+    static func load(_ request: HeroImageRequest, using media: MediaService) async -> HeroImageLoad {
+        guard let image = try? await DuskImageLoader.shared.image(for: request.url, using: media) else {
+            return HeroImageLoad(request: request, image: nil)
+        }
+        return HeroImageLoad(request: request, image: await decoded(image))
+    }
+
+    /// The image with its bitmap decoded, so the first frame that shows it
+    /// does not decode it on the main thread.
+    private static func decoded(_ image: PlatformImage) async -> PlatformImage {
+        #if canImport(UIKit)
+        return await image.byPreparingForDisplay() ?? image
+        #else
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let context = CGContext(
+                  data: nil,
+                  width: cgImage.width,
+                  height: cgImage.height,
+                  bitsPerComponent: 8,
+                  bytesPerRow: 0,
+                  space: cgImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+              ) else { return image }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
+        guard let decoded = context.makeImage() else { return image }
+        return NSImage(cgImage: decoded, size: image.size)
+        #endif
+    }
+}
+
+/// A preloaded hero image and the URL it came from, so a later pass only
+/// loads what changed.
+private struct HeroPreparedImage {
+    let image: PlatformImage
+    let url: URL
 }
 
 private enum HeroTransitionDirection {
@@ -1960,6 +2239,269 @@ private struct PendingHeroTransition {
     let direction: HeroTransitionDirection
     let duration: TimeInterval
 }
+
+#if os(tvOS)
+/// Where the tvOS hero's pages sit on its looping page strip (`tvPages`).
+///
+/// The strip is a row of `slotCount` page-wide slots. The pages fill a run
+/// of `count` neighbouring slots in their cyclic order (…, last, first,
+/// second, …), which starts at `blockStart` with the page `blockItem`.
+/// Shifting the run by one slot moves only the page at one end to the other
+/// end, so a shift that keeps the page on screen in the middle of the run
+/// moves a page nobody can see.
+///
+/// Only `shift` and `firstItem` are observed, and only by
+/// `HeroTVPageStripContent`, which lays the pages out: a shift re-places the
+/// pages without rendering the hero again.
+@MainActor
+@Observable
+final class HeroTVPageStrip {
+    /// Odd, so the middle slot is where `defaultScrollAnchor(.center)` opens.
+    /// Two hundred steps either way before a recentre (`recentringDelta`).
+    nonisolated static let slotCount = 401
+    nonisolated static let centerSlot = slotCount / 2
+
+    /// Run shifts since the last reset; positive is towards the right.
+    private(set) var shift = 0
+    /// The page on the middle slot after a reset.
+    private(set) var firstItem: Int
+
+    /// The slot the page scroll rests on or is sliding to.
+    @ObservationIgnored var restingSlot = centerSlot
+    /// The slots on screen, from the scroll geometry.
+    @ObservationIgnored var visibleSlots = HeroTVVisibleSlots(slot: centerSlot)
+    /// The page the hero itself is moving focus to (`focusTVPage`).
+    @ObservationIgnored var programmaticFocusItem: Int?
+    /// The halves of a left/right press seen so far (`noteFocusMove`).
+    @ObservationIgnored private var pendingEngineMove: (step: Int, at: Date)?
+    @ObservationIgnored private var pendingMoveCommand: (step: Int, at: Date)?
+    /// Presses that found no page to move to while the page they needed
+    /// was still on screen; positive is towards the right.
+    @ObservationIgnored var queuedSteps = 0
+    @ObservationIgnored private var lastFocusedItem: Int?
+    @ObservationIgnored private var focusLeftAt: Date?
+
+    init(firstItem: Int) {
+        self.firstItem = firstItem
+    }
+
+    func reset(firstItem: Int) {
+        self.firstItem = firstItem
+        shift = 0
+        restingSlot = Self.centerSlot
+        visibleSlots = HeroTVVisibleSlots(slot: Self.centerSlot)
+        programmaticFocusItem = nil
+        pendingEngineMove = nil
+        pendingMoveCommand = nil
+        lastFocusedItem = nil
+        focusLeftAt = nil
+        queuedSteps = 0
+    }
+
+    /// The run's first slot. `firstItem` sits on the middle slot with the
+    /// spare page of an even count on its right.
+    func blockStart(count: Int) -> Int {
+        Self.centerSlot - (max(count, 1) - 1) / 2 + shift
+    }
+
+    /// The page on `blockStart`.
+    func blockItem(count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return Self.wrapped(firstItem - (count - 1) / 2 + shift, count: count)
+    }
+
+    func slot(ofItem item: Int, count: Int) -> Int {
+        guard count > 0 else { return Self.centerSlot }
+        return blockStart(count: count) + Self.wrapped(item - blockItem(count: count), count: count)
+    }
+
+    /// The page on `slot`, nil for an empty slot.
+    func item(atSlot slot: Int, count: Int) -> Int? {
+        let offset = slot - blockStart(count: count)
+        guard count > 0, offset >= 0, offset < count else { return nil }
+        return Self.wrapped(blockItem(count: count) + offset, count: count)
+    }
+
+    /// Puts a page on `slot + direction` if that slot is empty, by moving the
+    /// page at the run's other end over. Not while that page is on screen
+    /// (a quick press with a short run), unless `evenIfVisible`. Returns
+    /// whether the slot has a page now.
+    @discardableResult
+    func bringNeighbour(ofSlot slot: Int, direction: Int, count: Int, evenIfVisible: Bool = false) -> Bool {
+        guard count > 1 else { return false }
+        if item(atSlot: slot + direction, count: count) != nil { return true }
+        let start = blockStart(count: count)
+        let otherEnd = direction > 0 ? start : start + count - 1
+        guard otherEnd != slot, evenIfVisible || !visibleSlots.contains(otherEnd) else { return false }
+        shift += direction > 0 ? 1 : -1
+        return item(atSlot: slot + direction, count: count) != nil
+    }
+
+    /// With three or more pages, a page on both sides of `slot`. With two
+    /// there is only ever one neighbour, brought round on demand.
+    func ensureNeighbours(ofSlot slot: Int, count: Int, evenIfVisible: Bool = false) {
+        guard count > 2 else { return }
+        bringNeighbour(ofSlot: slot, direction: 1, count: count, evenIfVisible: evenIfVisible)
+        bringNeighbour(ofSlot: slot, direction: -1, count: count, evenIfVisible: evenIfVisible)
+    }
+
+    /// A whole number of runs that moves the resting page back near the
+    /// middle, once it is close to either end of the strip.
+    func recentringDelta(count: Int) -> Int? {
+        let margin = max(count, 1) + 2
+        guard restingSlot < margin || restingSlot > Self.slotCount - 1 - margin else { return nil }
+        let runs = Int((Double(Self.centerSlot - restingSlot) / Double(max(count, 1))).rounded())
+        return runs == 0 ? nil : runs * max(count, 1)
+    }
+
+    /// Moves every page and the resting slot by `delta` slots. The caller
+    /// scrolls by the same amount in the same transaction.
+    func recentre(by delta: Int) {
+        shift += delta
+        restingSlot += delta
+    }
+
+    /// Records a focus change on the hero's play buttons. Together with
+    /// `noteMoveCommand`, it pairs the two halves of one left/right press:
+    /// the focus engine's own move to the neighbouring page (not
+    /// `programmaticFocusItem`), and the hero's `onMoveCommand`. The two
+    /// arrive in either order (both measured), and whichever comes second
+    /// takes the first one's place, so one press is never counted twice.
+    func noteFocusMove(from oldItem: Int?, to newItem: Int, count: Int) {
+        let now = Date()
+        defer {
+            lastFocusedItem = newItem
+            focusLeftAt = nil
+        }
+        if programmaticFocusItem == newItem {
+            programmaticFocusItem = nil
+            pendingEngineMove = nil
+            pendingMoveCommand = nil
+            return
+        }
+        // A page change can pass through no focus at all for a moment; focus
+        // back from the shelves or the tab bar is no page move.
+        let from = oldItem ?? focusLeftAt.flatMap { left in
+            now.timeIntervalSince(left) < Self.focusGapTolerance ? lastFocusedItem : nil
+        }
+        guard let from, from != newItem else { return }
+        let step = slot(ofItem: newItem, count: count) - slot(ofItem: from, count: count)
+        guard abs(step) == 1 else {
+            pendingEngineMove = nil
+            return
+        }
+        if let command = pendingMoveCommand,
+           command.step == step,
+           now.timeIntervalSince(command.at) < Self.pressPairingWindow {
+            // The command for this press came first, saw a page on that
+            // side, and left the move to the engine.
+            pendingMoveCommand = nil
+            return
+        }
+        pendingEngineMove = (step, now)
+    }
+
+    /// Focus left the hero's play buttons.
+    func noteFocusLeft() {
+        focusLeftAt = Date()
+        queuedSteps = 0
+    }
+
+    /// The hero's `onMoveCommand` for a left/right press. Returns whether
+    /// the focus engine already moved focus for this press.
+    func noteMoveCommand(_ step: Int) -> Bool {
+        let now = Date()
+        if let move = pendingEngineMove,
+           move.step == step,
+           now.timeIntervalSince(move.at) < Self.pressPairingWindow {
+            pendingEngineMove = nil
+            return true
+        }
+        pendingEngineMove = nil
+        pendingMoveCommand = (step, now)
+        return false
+    }
+
+    /// Longer than one press takes from the engine's move to the command
+    /// (a held click, measured: 180 ms), shorter than two presses apart.
+    nonisolated static let pressPairingWindow: TimeInterval = 0.5
+    nonisolated static let focusGapTolerance: TimeInterval = 0.25
+
+    nonisolated static func wrapped(_ value: Int, count: Int) -> Int {
+        ((value % count) + count) % count
+    }
+}
+
+/// The page slots a horizontal offset shows: one at rest, two mid-slide.
+struct HeroTVVisibleSlots: Equatable {
+    var low: Int
+    var high: Int
+    var nearest: Int
+
+    init(slot: Int) {
+        low = slot
+        high = slot
+        nearest = slot
+    }
+
+    init(offset: CGFloat, pageWidth: CGFloat) {
+        let position = pageWidth > 0 && offset.isFinite ? offset / pageWidth : 0
+        low = Int((position + 0.001).rounded(.down))
+        high = Int((position - 0.001).rounded(.up))
+        nearest = Int(position.rounded())
+    }
+
+    func contains(_ slot: Int) -> Bool {
+        (low...max(low, high)).contains(slot)
+    }
+}
+
+/// Lays the hero's pages out on their strip slots. Its own view, so a run
+/// shift re-lays the pages out without the hero's body running again.
+private struct HeroTVPageStripContent<Content: View>: View {
+    let strip: HeroTVPageStrip
+    let count: Int
+    let pageWidth: CGFloat
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HeroTVPageStripLayout(
+            blockStart: strip.blockStart(count: count),
+            blockItem: strip.blockItem(count: count),
+            pageWidth: pageWidth
+        ) {
+            content
+        }
+    }
+}
+
+/// Places subview `i` (page `i`) on its slot: the run starts at
+/// `blockStart` with page `blockItem`, in cyclic order. A real layout, not
+/// an offset, so the focus engine sees every play button where it is drawn.
+private struct HeroTVPageStripLayout: Layout {
+    var blockStart: Int
+    var blockItem: Int
+    var pageWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let height = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: pageWidth * CGFloat(HeroTVPageStrip.slotCount), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = subviews.count
+        guard count > 0 else { return }
+        for (index, subview) in subviews.enumerated() {
+            let slot = blockStart + HeroTVPageStrip.wrapped(index - blockItem, count: count)
+            subview.place(
+                at: CGPoint(x: bounds.minX + CGFloat(slot) * pageWidth, y: bounds.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: pageWidth, height: bounds.height)
+            )
+        }
+    }
+}
+#endif
 
 private enum HeroSlideRole {
     case outgoing

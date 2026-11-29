@@ -28,6 +28,7 @@ enum ScreenshotMode {
         static let upNext = "DuskScreenshotUpNext"
         static let playerSheet = "DuskScreenshotPlayerSheet"
         static let heroIndex = "DuskScreenshotHeroIndex"
+        static let heroRotation = "DuskScreenshotHeroRotation"
         static let photoAlbum = "DuskScreenshotPhotoAlbum"
         static let photoViewer = "DuskScreenshotPhotoViewer"
         static let photoSlideshow = "DuskScreenshotPhotoSlideshow"
@@ -195,6 +196,13 @@ enum ScreenshotMode {
     static var heroIndex: Int? {
         guard isActive, defaults.object(forKey: Key.heroIndex) != nil else { return nil }
         return max(defaults.integer(forKey: Key.heroIndex), 0)
+    }
+
+    /// `-DuskScreenshotHeroRotation <seconds>`: the Home hero auto-rotates
+    /// in screenshot mode (it holds its page otherwise), at that interval.
+    static var heroRotationSeconds: Double? {
+        guard isActive, defaults.object(forKey: Key.heroRotation) != nil else { return nil }
+        return max(defaults.double(forKey: Key.heroRotation), 0.5)
     }
 
     enum Screen: String {

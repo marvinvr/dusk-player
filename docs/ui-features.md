@@ -476,23 +476,33 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   sibling, one pill per item once widened the hero past the screen.
   **tvOS pages natively, through focus.** On tvOS every hero item
   is a full-width page of one horizontal `ScrollView` (`HomeCinematicHero.tvPages`,
-  a plain `HStack`: the page focus moves to must exist before it is on screen), and
+  not lazy: the page focus moves to must exist before it is on screen), and
   every page has its own play button. Left/right is an ordinary focus move to the
   neighbouring page's button. The page scroll is `.scrollDisabled`, so the engine
   does not reveal the new button itself (its reveal took ~0.9s, mostly a slow creep);
   the hero slides to the focused page with `tvPageSlide` (0.5s ease-out) instead.
   Never let both scroll: they stack. Clicks and
   touch-surface swipes are therefore handled like any row of cards, and the pager
-  pills follow the scroll offset. Past either end page the engine has no move, so
-  the hero's `onMoveCommand` wraps around to the other end by moving focus there
-  (`onFocusItem`). The page slide that follows focus (`slideToPage`) only animates
-  to a neighbouring page: to any page further away (the wrap, rotation returning to
-  the start) it would sweep across every full-screen page in between. It jumps
-  there unanimated instead and cross-fades the page it left (an overlay copy
-  without buttons, its action row stood in for by a spacer of the measured height). That command fires for every move, also after the engine has
-  moved focus, and `focusedItemKey` may or may not have caught up yet (both seen
-  in the simulator); only a move on an end page that is also at rest on screen
-  (`currentHeroIndex`, which follows the scroll) wraps. Rotation is on
+  pills follow the scroll offset. **The pages loop** (`HeroTVPageStrip`): they
+  sit in cyclic order on a run of slots of a 401-slot strip
+  (`HeroTVPageStripLayout`, a real `Layout`, so the engine sees every button where
+  it is drawn), and whenever a page lands, the page at the far end of the run (off
+  screen) is moved to the near side (`ensureNeighbours`). The focused page always
+  has real neighbours on both sides, so the wrap from the last page to the first
+  (or back) is the same one-slot focus move and slide as every other step. It used
+  to jump with a cross-fade, and before that through `onMoveCommand`, whose
+  "end page at rest" guard read the release of a held click (~180 ms, slide past
+  half way) as a second move: the second-last page jumped straight to the first.
+  Now `onMoveCommand` only steps itself when the strip has no page on that side
+  (two pages, or presses faster than the strip can follow; a step whose page is
+  still on screen waits for the slide to end, `queuedSteps`), and it pairs with the
+  engine's focus move for the same press in either order (`noteFocusMove` /
+  `noteMoveCommand`; both orders are measured), so one press is one step. After
+  ~190 steps one way the run and the scroll recentre together at rest
+  (`recentringDelta`), invisibly. A slide further than one slot (scrolls dropped
+  by quick presses, see `settleTVPages`) still jumps and cross-fades the page it
+  left. `HeroTVPageStripTests` covers the slot maths and press pairing.
+  Rotation is on
   (`autoRotates: true`, the same 7s as iOS) and advances the same way, by moving
   focus to the next page's button, so it is always the engine's own move and
   scroll. It only runs while a play button has focus (`focusedItemKey`): focus in
@@ -507,11 +517,20 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   old single slide tore down the focused button on every advance. On iOS discrete hero moves still use the two-slot slide
   model: mount the incoming slide at its off-screen offset before advancing
   animation progress, and queue overlapping moves behind the in-flight slide.
-  Backdrops are decoded off the main thread (`byPreparingForDisplay`) during
-  prefetch so the first frame of a page never stalls on a JPEG decode. Publish
-  prefetched artwork as each request completes; waiting for the entire batch lets
-  one slow image make other pages pop in late. Extend it carefully; it is stateful
-  and timing-sensitive.
+  Hero images (`preloadHeroImages`): every page's backdrop and title logo is
+  loaded at the size the hero draws it, nearest pages first (on screen, next,
+  previous, …), four at a time, and decoded off the main thread
+  (`byPreparingForDisplay`; a CGContext draw on the Mac), so no page's first
+  frame decodes on the main thread. tvOS decodes all of its (at most 10) pages;
+  iOS and the Mac keep a window of three pages either side of the page on screen
+  (the list is unbounded there), and a page outside it loads its own backdrop.
+  Results reach the hero in batches: the nearest pages at once, the rest at most
+  twice a second and never mid-slide, since every commit re-renders all pages. On
+  Apple TV per-image commits landing during slides made the first pass through
+  the hero stutter (reproduced in the simulator with a bandwidth-limited mock:
+  pass 1 dropped ~1.5–2× the frames of pass 2; batched, the two passes match). A
+  failed backdrop is retried twice; the tvOS page shows the plain surface until
+  it arrives. Extend it carefully; it is stateful and timing-sensitive.
 - On iPad (regular width) the home hero uses `HomeCinematicHeroLayout.iPad`: it fills
   the scroll viewport down to the bottom inset (`heroHeightFactor: 1`), so at rest only
   the first shelf's header and poster tops peek in below it — that peek is iPad's
