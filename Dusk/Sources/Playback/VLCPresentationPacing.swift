@@ -31,9 +31,9 @@ enum VLCNativePresentPacing {
             return installState
         }
         lock.unlock()
-        // The hook into libvlc's view (`DuskVLCNativePresentPacing`) lands
-        // separately; until then the native surface stays unpaced.
-        let installed = false
+        let installed = DuskVLCNativePresentPacing.install { now in
+            VLCNativePresentPacing.pacing.presentation(submitted: now, now: now)?.presentTime ?? 0
+        }
         lock.lock()
         installState = installed
         lock.unlock()

@@ -174,6 +174,7 @@
 		17478109AC93E8E714941952 /* SystemCaptionStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577AF30A0B108213C3ADFBBF /* SystemCaptionStyle.swift */; };
 		174BD82B0DDCCE95CBF29596 /* PlexItemDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = A88D5BB9C9EE8B4AE86E40B6 /* PlexItemDTO.swift */; };
 		17659FF0DE720FB3F98F31BB /* PlayerTVScrubOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D49BD6FB7D6AAD9C06890D7 /* PlayerTVScrubOverlay.swift */; };
+		176EF17FCAC683A58D35817E /* DuskVLCNativePresentPacing.m in Sources */ = {isa = PBXBuildFile; fileRef = A162621589F4878DECEC7361 /* DuskVLCNativePresentPacing.m */; };
 		17751D65FCF9BDF9A0B5AA96 /* PlaybackIdleTimerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C76244972F8A4D30764C70EA /* PlaybackIdleTimerTests.swift */; };
 		177E4A189E8C637E1A641862 /* LegacyContainer-downloads.json in Resources */ = {isa = PBXBuildFile; fileRef = EF894A91B0E99229CD7BB74C /* LegacyContainer-downloads.json */; };
 		178744ACA1B2511C64A64D0D /* MediaService+Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EF3F96BB40FDFD00293AAE /* MediaService+Photos.swift */; };
@@ -303,6 +304,7 @@
 		27712EED49F62CC561DF2C9A /* PlaybackCoordinator+ServerTracks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79DEDD9C48EF8044CEB78009 /* PlaybackCoordinator+ServerTracks.swift */; };
 		27B0DA42E0A8BD104ACF506E /* JellyfinLinkedAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09E683B5C888E155D4E2275 /* JellyfinLinkedAccounts.swift */; };
 		27C9A580EC895FDFB4FEB5F6 /* JellyfinItemMapper+UserContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FEBBA860CB0F27E8A8CBEE0 /* JellyfinItemMapper+UserContent.swift */; };
+		28191F0ABF19F3283390949E /* DuskVLCNativePresentPacing.m in Sources */ = {isa = PBXBuildFile; fileRef = A162621589F4878DECEC7361 /* DuskVLCNativePresentPacing.m */; };
 		28227C80FDA48BBBE74FD2CB /* DolbyVision7HLSProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A22DF0E628D243F3271D528 /* DolbyVision7HLSProxy.swift */; };
 		282EDD55DB6C64F26D090A5F /* jellyfin-system-info-public.json in Resources */ = {isa = PBXBuildFile; fileRef = 085F732A77E56F82AFEDCD98 /* jellyfin-system-info-public.json */; };
 		2878C90303987A6BCAA0ECFD /* MacShellRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 591012B02DAC12A97737C2F2 /* MacShellRouter.swift */; };
@@ -1182,6 +1184,7 @@
 		8B800889EA0516E7772E06B1 /* ConnectionSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABC8D4C2FC80043A7C85723 /* ConnectionSelectionTests.swift */; };
 		8BAB29DB476AE1B0258603B0 /* MediaService+LibraryOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D9B137FAA473FBD42DC44E /* MediaService+LibraryOrder.swift */; };
 		8BC6941B78C425E38B326251 /* ServerPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FE51A66043ABDF4980C620 /* ServerPermissions.swift */; };
+		8C0FB750D029BE1F3CBEF600 /* DuskVLCNativePresentPacing.m in Sources */ = {isa = PBXBuildFile; fileRef = A162621589F4878DECEC7361 /* DuskVLCNativePresentPacing.m */; };
 		8C255C8AAE53F5F4788255BA /* PlexMetadataSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E70EE058BBF997D406EBEF /* PlexMetadataSnapshot.swift */; };
 		8C3926750B6EBA20260B0E16 /* SubtitleSelectionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2408B8CF5A94FB6F59B9FFA1 /* SubtitleSelectionPolicy.swift */; };
 		8C3DB20C1AD6E8A757A762FC /* VideoEnhancementRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98DF050C007C8205042A9E6B /* VideoEnhancementRenderer.swift */; };
@@ -2256,6 +2259,7 @@
 /* Begin PBXFileReference section */
 		0032E9B1078F728B277B66AB /* ForcedSubtitleTwinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForcedSubtitleTwinTests.swift; sourceTree = "<group>"; };
 		00353ABB87B555FD887CC92B /* MetadataSnapshotCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataSnapshotCache.swift; sourceTree = "<group>"; };
+		0043128688A44D53A60DCFC7 /* DuskVLCNativePresentPacing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DuskVLCNativePresentPacing.h; sourceTree = "<group>"; };
 		004AB0767D4E0FE244A3537E /* jellyfin-playback-info-knives-out-avplayer.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "jellyfin-playback-info-knives-out-avplayer.json"; sourceTree = "<group>"; };
 		00E873624B104DE44EC8453F /* LiveTVHomeShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTVHomeShelf.swift; sourceTree = "<group>"; };
 		0158F1B38C5CFBC6F431C9AA /* PlexProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexProfiles.swift; sourceTree = "<group>"; };
@@ -2756,6 +2760,7 @@
 		A09EA98DBA7E79D3476F1D39 /* PlayerControlsTVOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerControlsTVOverlay.swift; sourceTree = "<group>"; };
 		A0F514D5703704182646605D /* MacRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacRootView.swift; sourceTree = "<group>"; };
 		A13AAB1A42F1B88142782B16 /* plex-contract-dune-part-two.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "plex-contract-dune-part-two.json"; sourceTree = "<group>"; };
+		A162621589F4878DECEC7361 /* DuskVLCNativePresentPacing.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DuskVLCNativePresentPacing.m; sourceTree = "<group>"; };
 		A1B3795AC7FBDD92991E0A49 /* VLCVideoDegradationWatchdog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VLCVideoDegradationWatchdog.swift; sourceTree = "<group>"; };
 		A20F5775A0A4AD82E095A6EE /* ProviderSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderSetup.swift; sourceTree = "<group>"; };
 		A21578CC7CBC35B8EE5C4EBE /* JellyfinItemDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinItemDetails.swift; sourceTree = "<group>"; };
@@ -4273,6 +4278,8 @@
 				4E9293A2289D4B731A384297 /* DolbyVision7 */,
 				9161EC7005C837D38006654D /* FairPlay */,
 				888D6327978234F944C7B711 /* AVPlayerEngine.swift */,
+				0043128688A44D53A60DCFC7 /* DuskVLCNativePresentPacing.h */,
+				A162621589F4878DECEC7361 /* DuskVLCNativePresentPacing.m */,
 				BE9E93908AC15F6014763CEA /* DuskVLCRawVideoOutput.h */,
 				3975EBC9E9E7D0BF6E3C56E3 /* DuskVLCRawVideoOutput.m */,
 				B0C46E635E402891B804B43D /* DuskVLCTextRenderer.h */,
@@ -5024,6 +5031,7 @@
 				7CA787B83F567FE1FC806EBD /* DuskIntents.swift in Sources */,
 				A9F205C6C86079D1EE90525F /* DuskJSONValue.swift in Sources */,
 				2B35B5C6A17F253D7D669E89 /* DuskTypography.swift in Sources */,
+				28191F0ABF19F3283390949E /* DuskVLCNativePresentPacing.m in Sources */,
 				DBBFA2144BEA4B9FC3946DFB /* DuskVLCRawVideoOutput.m in Sources */,
 				992FB476AA1C0448E2D2FB4D /* DuskVLCTextRenderer.m in Sources */,
 				E21006ECB09BC8D0DA73C4A5 /* DuskWatchTogetherActivity.swift in Sources */,
@@ -5575,6 +5583,7 @@
 				305D9A67BF6499787B816CC2 /* DuskIntents.swift in Sources */,
 				7420669B485296B6FBE81629 /* DuskJSONValue.swift in Sources */,
 				2E32384DFEBA1BFB653E6DE7 /* DuskTypography.swift in Sources */,
+				8C0FB750D029BE1F3CBEF600 /* DuskVLCNativePresentPacing.m in Sources */,
 				914C1F81E0C0109ADE6C2A9A /* DuskVLCRawVideoOutput.m in Sources */,
 				893124492691B89024F81855 /* DuskVLCTextRenderer.m in Sources */,
 				9931B5FE19F2DDB005AD3A5A /* DuskWatchTogetherActivity.swift in Sources */,
@@ -6270,6 +6279,7 @@
 				D5FE4E7C0F48AA4E3EB547D3 /* DuskIntents.swift in Sources */,
 				CD16D5C5528CC4D3FFE2675D /* DuskJSONValue.swift in Sources */,
 				B8EF9FE7929E50DC5FBE860F /* DuskTypography.swift in Sources */,
+				176EF17FCAC683A58D35817E /* DuskVLCNativePresentPacing.m in Sources */,
 				13D6AF2EB5B6DC0499AE9B58 /* DuskVLCRawVideoOutput.m in Sources */,
 				806C2FDE87548AA745B150FA /* DuskVLCTextRenderer.m in Sources */,
 				333EE45B2F958DEC14213070 /* DuskWatchTogetherActivity.swift in Sources */,
