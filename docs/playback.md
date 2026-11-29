@@ -1746,8 +1746,10 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   stop/resume cures it at once. Builds 388 = `d74bf00` and 389 = `548e5fa`
   had both the watchdog and the VideoToolbox recovery, yet Rybbit holds no
   `late_frames_reseek`, `frozen_picture_reseek` or `videotoolbox` from any
-  device (11-27..29), while other errors arrive normally. libvlc never saw a
-  late, lost or missing picture.
+  device (11-27..29), while other errors arrive normally (54 reason-less
+  lifetime `dropped_frames` came in, whose sources can't be told apart; the
+  owner's own analytics toggle is unconfirmed). No watchdog or decoder
+  recovery fired.
 - Verified in libvlc 3.0.23 source and the shipped TVVLCKit binary:
   `ThreadDisplayRenderedPicture` waits until the picture's host-clock date
   (`mwait(todisplay->date)`) and presents straight away. The native view's
@@ -1768,10 +1770,16 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
 - **Fix** (`VideoPresentationCadence.swift`, tvOS default, `defaults write …
   videoPresentationPacing off` restores libvlc's timing): `VideoPresentationPacer`
   presents every frame at a chosen vsync, carrying the submit → vsync offset
-  from frame to frame. Drift costs one deliberate slip per walk-round (a
-  repeated or dropped frame) instead of minutes of judder.
+  from frame to frame. It keeps the smoothed spare time (target minus
+  "could be ready") between 0.1 and 1.25 refresh. It re-locks one refresh
+  when the spare has been outside that band for 12 frames, or straight away
+  after 3 frames that cannot make their slot; a single late frame goes out a
+  refresh late without moving the lock. Drift costs one deliberate slip per
+  walk-round (a repeated or dropped frame) instead of minutes of judder.
   `VideoDisplayGrid` gets the grid from a `CADisplayLink`, held by the engine
-  through a lease, and refines the period over 120 ticks. Pacing only runs for
+  through a lease. It refines the period over 120 ticks and returns no grid
+  (plain presents) unless every tick sits within 1.5 ms of the fitted grid at
+  a standard rate. A loaded simulator read 59.468 Hz without that check. Pacing only runs for
   a 1:1, 1:2… cadence (`isIntegralCadence`, from libvlc's track frame rate); 3:2
   stays unpaced. Metal: `present(drawable, atTime:)`, with presented-time
   feedback that adds 2 ms of lead per missed target (up to 0.4 refresh).
@@ -1781,7 +1789,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   The native path has no presented times, so it is paced but never measured.
 - **Fast recovery** (Metal path only): `VideoCadenceRecoveryMonitor` judges
   6 s windows of presented frames after the watchdog's eligibility plus a 15 s
-  settle. A window is bad with ≥ 10 off-cadence frames (never shown, or a gap
+  settle, for a 1:1/1:2 cadence only (24 fps on 50 Hz or 50 on 60 holds frames
+  a refresh longer by design, and a re-seek cannot change it). A window is bad with ≥ 10 off-cadence frames (never shown, or a gap
   more than ¾ refresh off libvlc's gap) that make up ≥ 8 % of the window. The
   engine then re-seeks in place. If pacing was on, it also turns pacing off for
   the item. 60 s cooldown, 3 per item. It is content-blind (low motion is

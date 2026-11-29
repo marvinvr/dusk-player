@@ -101,9 +101,27 @@ enum VideoPresentationCadence {
                 let refreshes = ((time - origin) / period).rounded()
                 if refreshes >= 1 { period = (time - origin) / refreshes }
             }
-            return period
+            return isOnGrid(times, origin: origin, period: period) ? period : nil
         }
         return nil
+    }
+
+    /// Ticks this far off the fitted grid mean it is not a vsync grid (a
+    /// display mode switch, a starved display link): better unpaced than
+    /// paced to the wrong refreshes.
+    static let maximumGridResidual: CFTimeInterval = 0.0015
+
+    private static func isOnGrid(_ times: [CFTimeInterval], origin: CFTimeInterval, period: CFTimeInterval) -> Bool {
+        guard let nearestRate = refreshRates.min(by: { abs(1 / $0 - period) < abs(1 / $1 - period) }),
+              abs(period * nearestRate - 1) < 0.003 else { return false }
+        let tolerance = min(maximumGridResidual, period * 0.1)
+        // Refit the phase as the mean residual, then every tick must sit on it.
+        let residuals = times.map { time -> Double in
+            let offset = time - origin
+            return offset - (offset / period).rounded() * period
+        }
+        let phase = residuals.reduce(0, +) / Double(residuals.count)
+        return residuals.allSatisfy { abs($0 - phase) <= tolerance }
     }
 
     /// Every frame owns the same number of refreshes: 24 fps on 24/48 Hz, 25 on
@@ -164,19 +182,28 @@ struct VideoPresentationPacer: Sendable {
     private(set) var offset: CFTimeInterval?
     /// Deliberate one-refresh re-locks during continuous playback: the drift.
     private(set) var slips = 0
+    /// Smoothed spare time between "could be presented" and the target.
+    private(set) var smoothedSpare: CFTimeInterval?
     private var lateStreak = 0
-    private var earlyStreak = 0
+    private var lowStreak = 0
+    private var highStreak = 0
 
-    /// How far past one refresh above the budget the offset may grow before it
-    /// slips back. This is the hysteresis that stops it flapping.
-    static let slipBackShare = 0.15
-    /// Consecutive frames that cannot make the locked slot before re-locking
-    /// one refresh later. Fewer is a transient (a busy render queue): those
-    /// frames go out a refresh late and the lock stays.
+    /// The spare time is kept between these shares of a refresh. Re-locking
+    /// moves it by one refresh, which lands 0.15 refresh inside the other
+    /// bound: the hysteresis that stops it flapping.
+    static let lowSpareShare = 0.1
+    static let highSpareShare = 1.25
+    /// Consecutive frames with the smoothed spare outside the band before a
+    /// re-lock. Drift is microseconds per frame, so waiting costs nothing.
+    static let relockFrames = 12
+    /// Consecutive frames that cannot make the locked slot at all before
+    /// re-locking straight away. Fewer is a transient (a busy render queue):
+    /// those frames go out a refresh late and the lock stays.
     static let relockLateFrames = 3
-    /// Consecutive frames past the upper bound before re-locking one refresh
-    /// earlier. Drift is microseconds per frame, so waiting costs nothing.
-    static let relockEarlyFrames = 12
+    static let spareSmoothing = 0.1
+    /// A new lock puts the spare in [0.175, 1.175) refresh: one refresh wide,
+    /// 0.075 refresh clear of both bounds.
+    static let freshLockSpareShare = 0.175
 
     /// Time needed between deciding and the vsync: render plus compositor lead.
     static func renderBudget(period: CFTimeInterval, extraLead: CFTimeInterval = 0) -> CFTimeInterval {
@@ -185,8 +212,10 @@ struct VideoPresentationPacer: Sendable {
 
     mutating func reset() {
         offset = nil
+        smoothedSpare = nil
         lateStreak = 0
-        earlyStreak = 0
+        lowStreak = 0
+        highStreak = 0
     }
 
     /// The vsync to present at. `anchor` is any vsync time (they all sit on
@@ -208,38 +237,52 @@ struct VideoPresentationPacer: Sendable {
         func vsync(nearest time: CFTimeInterval) -> CFTimeInterval {
             anchor + ((time - anchor) / period).rounded() * period
         }
-
-        guard let offset, continuous else {
-            let target = vsync(onOrAfter: earliest)
-            self.offset = target - submitted
+        func lock(_ target: CFTimeInterval) -> CFTimeInterval {
+            offset = target - submitted
+            smoothedSpare = target - earliest
             lateStreak = 0
-            earlyStreak = 0
+            lowStreak = 0
+            highStreak = 0
             return target
         }
 
-        var target = vsync(nearest: submitted + offset)
+        guard let offset, continuous else {
+            // A fresh lock sits mid-band, clear of both re-lock bounds.
+            return lock(vsync(onOrAfter: earliest + period * Self.freshLockSpareShare))
+        }
+
+        let target = vsync(nearest: submitted + offset)
         if target < earliest {
-            earlyStreak = 0
             lateStreak += 1
-            let late = vsync(onOrAfter: earliest)
             if lateStreak >= Self.relockLateFrames {
-                self.offset = late - submitted
-                lateStreak = 0
                 slips += 1
+                return lock(vsync(onOrAfter: earliest + period * Self.freshLockSpareShare))
             }
-            return late
+            // A one-off: this frame goes out late, the slot stays.
+            return vsync(onOrAfter: earliest)
         }
         lateStreak = 0
 
-        if target - submitted > budget + period * (1 + Self.slipBackShare), target - period >= earliest {
-            earlyStreak += 1
-            if earlyStreak >= Self.relockEarlyFrames {
-                target -= period
-                earlyStreak = 0
+        let spare = target - earliest
+        let smoothed = (smoothedSpare ?? spare) * (1 - Self.spareSmoothing) + spare * Self.spareSmoothing
+        smoothedSpare = smoothed
+        if smoothed < period * Self.lowSpareShare {
+            lowStreak += 1
+            highStreak = 0
+            if lowStreak >= Self.relockFrames {
                 slips += 1
+                return lock(target + period)
+            }
+        } else if smoothed > period * Self.highSpareShare, target - period >= earliest {
+            highStreak += 1
+            lowStreak = 0
+            if highStreak >= Self.relockFrames {
+                slips += 1
+                return lock(target - period)
             }
         } else {
-            earlyStreak = 0
+            lowStreak = 0
+            highStreak = 0
         }
         // Follows the drift inside the slot. The slot itself only moves above.
         self.offset = target - submitted
@@ -333,6 +376,12 @@ struct VideoCadenceRecoveryMonitor {
         windowStart = now
         lastSummary = summary
 
+        // A non-integral cadence (24 fps on 50 Hz, 50 on 60) holds some
+        // frames a refresh longer by design, which reads as off cadence here,
+        // and a re-seek could not change it anyway.
+        guard let refreshPeriod, let framePeriod = summary.framePeriod,
+              VideoPresentationCadence.isIntegralCadence(framePeriod: framePeriod, refreshPeriod: refreshPeriod)
+        else { return nil }
         guard Self.isBad(summary), recoveries < Self.maximumRecoveries else { return nil }
         if let lastRecoveryAt, now - lastRecoveryAt < Self.cooldown { return nil }
 
@@ -341,13 +390,7 @@ struct VideoCadenceRecoveryMonitor {
         // The re-seek makes the next ticks ineligible; settle starts over.
         self.eligibleSince = nil
         self.windowStart = nil
-        let straddles: Bool = {
-            guard let refreshPeriod, let framePeriod = summary.framePeriod,
-                  VideoPresentationCadence.isIntegralCadence(framePeriod: framePeriod, refreshPeriod: refreshPeriod) else {
-                return false
-            }
-            return summary.lateLatencyShare >= 0.15 && summary.lateLatencyShare <= 0.85
-        }()
+        let straddles = summary.lateLatencyShare >= 0.15 && summary.lateLatencyShare <= 0.85
         return Decision(summary: summary, isRepeat: recoveries > 1, wasPaced: isPacing, straddlesVsync: straddles)
     }
 }

@@ -16,6 +16,8 @@ private struct PresentTimeline {
     var renderBase: Double = 0.004
     var renderJitter: Double = 0.002
     var compositorLead: Double = 0.003
+    /// How late the render queue gets to a frame: 0.5 ms plus up to this.
+    var nowJitter: Double = 0.0015
 
     var refreshPeriod: Double { framePeriod * (1 + driftPPM / 1_000_000) }
 
@@ -39,13 +41,14 @@ private struct PresentTimeline {
         frames.reserveCapacity(count)
         for index in 0..<count {
             let submitted = Double(index) * framePeriod
-            let ready = submitted + renderBase + renderJitter * generator.next()
+            let now = submitted + 0.0005 + nowJitter * abs(generator.next())
+            let ready = now + renderBase + renderJitter * generator.next()
             var shown = vsync(onOrAfter: ready + compositorLead)
             var target: Double?
             if paced {
                 let chosen = pacer.target(
                     submitted: submitted,
-                    now: submitted + 0.0005,
+                    now: now,
                     anchor: vsyncOrigin,
                     period: refreshPeriod
                 )
@@ -123,12 +126,40 @@ struct VideoPresentationCadenceTests {
         #expect(run.slips >= 1 && run.slips <= 3)
     }
 
+    @Test("With the panel faster than the clock, paced presents re-lock early instead of straddling")
+    func pacedPresentsHoldWithNegativeDrift() {
+        var timeline = PresentTimeline()
+        timeline.driftPPM = -25
+        let oneHour = Int(3600 / timeline.framePeriod)
+
+        #expect(!timeline.badWindows(timeline.run(frames: oneHour, paced: false).frames).isEmpty)
+        let paced = timeline.run(frames: oneHour, paced: true)
+        #expect(timeline.badWindows(paced.frames).isEmpty)
+        #expect(paced.slips >= 1 && paced.slips <= 3)
+        // Re-locking early means no frame ever missed its slot.
+        #expect(paced.frames.filter { $0.presented == nil }.count == 0)
+    }
+
+    static let drifts: [Double] = [25, -25]
+
+    @Test("Paced presents hold at 1:1 on 60 Hz too", arguments: drifts)
+    func pacedPresentsHoldAtSixty(drift: Double) {
+        var timeline = PresentTimeline()
+        timeline.framePeriod = 1 / 60.0
+        timeline.driftPPM = drift
+        timeline.renderJitter = 0.001
+        let thirtyMinutes = Int(1800 / timeline.framePeriod)
+        let paced = timeline.run(frames: thirtyMinutes, paced: true)
+        #expect(timeline.badWindows(paced.frames).isEmpty)
+        #expect(paced.slips <= 3)
+    }
+
     @Test("Paced presents hold with the present sitting right on a vsync edge")
     func pacedPresentsHoldOnAnEdge() {
         var timeline = PresentTimeline()
         timeline.driftPPM = 0
-        // Ready + lead lands exactly on the edge for every frame, forever.
-        timeline.vsyncOrigin = timeline.renderBase + timeline.compositorLead
+        // Ready + lead lands on the edge on average, for every frame, forever.
+        timeline.vsyncOrigin = timeline.renderBase + timeline.compositorLead + 0.0005 + timeline.nowJitter / 2
         let tenMinutes = Int(600 / timeline.framePeriod)
 
         #expect(!timeline.badWindows(timeline.run(frames: tenMinutes, paced: false).frames).isEmpty)
@@ -174,6 +205,18 @@ struct VideoPresentationCadenceTests {
         #expect(VideoPresentationCadence.estimateRefreshPeriod(vsyncTimes: [1, 1.04, 1.08]) == nil)
     }
 
+    @Test("Ticks that drift off the grid (a starved display link) give no period")
+    func noPeriodOffGrid() {
+        var generator = PresentTimeline.Generator(state: 5)
+        // 60 Hz on average, but each tick lands up to 3 ms off its vsync.
+        let jittered = (0..<96).map { 1_000 + Double($0) / 60 + 0.003 * generator.next() }
+        #expect(VideoPresentationCadence.estimateRefreshPeriod(vsyncTimes: jittered) == nil)
+        // Sub-millisecond timestamp noise is still a grid.
+        let noisy = (0..<96).map { 1_000 + Double($0) / 60 + 0.0002 * generator.next() }
+        let period = VideoPresentationCadence.estimateRefreshPeriod(vsyncTimes: noisy)
+        #expect(period.map { abs($0 - 1 / 60.0) < 2e-5 } == true)
+    }
+
     @Test("Only a whole number of refreshes per frame is paced")
     func integralCadence() {
         let film = 1001.0 / 24000
@@ -199,6 +242,31 @@ struct VideoPresentationCadenceTests {
         let summary = VideoPresentationCadence.summarize(frames, refreshPeriod: refresh)
         #expect(summary.badEvents == 0)
         #expect(!VideoCadenceRecoveryMonitor.isBad(summary))
+    }
+
+    /// (frame period, refresh period): 24 fps on 50 Hz, 50 on 60, 3:2.
+    static let nonIntegralCadences: [[Double]] = [
+        [1001.0 / 24000, 0.02], [0.02, 1.0 / 60], [1001.0 / 24000, 1.0 / 59.94],
+    ]
+
+    @Test("A non-integral cadence never triggers a re-seek", arguments: nonIntegralCadences)
+    func nonIntegralCadenceNeverTriggers(cadence: [Double]) {
+        let frame = cadence[0]
+        let refresh = cadence[1]
+        var monitor = VideoCadenceRecoveryMonitor()
+        var submitted = 0.0
+        var now = 0.0
+        for _ in 0..<300 {
+            var frames: [VideoPresentedFrame] = []
+            for _ in 0..<Int(2 / frame) {
+                let shown = (submitted / refresh).rounded(.up) * refresh + refresh
+                frames.append(VideoPresentedFrame(submitted: submitted, presented: shown))
+                submitted += frame
+            }
+            now += 2
+            #expect(monitor.evaluate(newFrames: frames, now: now, eligible: true,
+                                     refreshPeriod: refresh, isPacing: false) == nil)
+        }
     }
 
     @Test("A present alternating between two refreshes reads as a straddle")
