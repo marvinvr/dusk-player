@@ -1252,6 +1252,19 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   Metal enhancement is active, idle, disabled, or unavailable.
 - `load(source:)` should reset per-attempt state, validate playback URLs, honor
   `source.startPosition`, and begin playback when ready.
+- Until the start position is applied, `currentTime` is the start target and a
+  `seek` moves that target instead of the player (VLCKit through
+  `pendingSeekTarget`; AVPlayer through `pendingStartPosition` while
+  `isAwaitingStartPosition`, applied after `readyToPlay`, newest target wins).
+  On a slow remote link (a Plex relay is ~2 Mbps) the first load of a remux or
+  server stream takes tens of seconds; a seek sent to the not-ready
+  `AVPlayerItem` used to be lost or to interrupt the resume seek, and the
+  position it published started stall recovery on the load. AVPlayer publishes
+  `duration` from the item's KVO as soon as it is finite (HLS: once the media
+  playlist is parsed), so the Mac HUD and `MacPlayerCommands.canSeek` work
+  during that load instead of showing −00:00 with skips disabled.
+  `PlayerViewModel` does not count a position as started playback while the
+  engine is `.loading`.
 - `stop()` should release observers/media and leave a reusable stopped state.
 - Track IDs are engine-local. `PlayerViewModel` maps engine tracks to Plex
   stream metadata before presenting them. VLCKit 3 identifies player tracks by

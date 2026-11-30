@@ -283,6 +283,27 @@ struct PlaybackFallbackTests {
         return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
     }
 
+    /// A slow remote first load reports the pending start (resume point or a
+    /// skip pressed while loading) as its position; that is not playback, so
+    /// stall recovery must not reload the load that is still under way.
+    @Test func aLoadingStartPositionIsNotStartedPlayback() {
+        let engine = FailedPlaybackEngine(state: .loading)
+        engine.currentTime = 20
+        engine.isBuffering = true
+        let model = PlayerViewModel(engine: engine, markers: [])
+        defer { model.cleanup() }
+        model.sync()
+        #expect(model.hasStartedPlayback == false)
+
+        model.stalledPlaybackStartedAt = Date().addingTimeInterval(-60)
+        model.sync()
+        #expect(engine.stallRecoveryCount == 0)
+
+        engine.state = .playing
+        model.sync()
+        #expect(model.hasStartedPlayback)
+    }
+
     @Test func aPausedSessionNeverRunsStallRecovery() {
         let engine = FailedPlaybackEngine(state: .paused)
         engine.currentTime = 42
