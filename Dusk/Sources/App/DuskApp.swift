@@ -313,7 +313,7 @@ struct DuskApp: App {
                     downloadManager.sceneDidEnterBackground()
                     #if os(iOS)
                     SmartDownloadBackgroundRefill.schedule(
-                        hasRules: !downloadManager.storedSmartDownloadRules.isEmpty
+                        hasRules: downloadManager.hasBackgroundDownloadWork
                     )
                     #endif
                 }

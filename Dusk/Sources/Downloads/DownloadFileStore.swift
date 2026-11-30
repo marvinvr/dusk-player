@@ -227,6 +227,16 @@ struct DownloadFileStore: Sendable {
     }
 
     func availableStorageBytes() -> Int64? {
+        #if DEBUG
+        // Simulator testing of storage failures: the free space the app sees
+        // is the Mac's, so `Library/DuskDebugAvailableBytes` (plain number,
+        // rewritten from the host while the app runs) overrides it.
+        if let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first,
+           let text = try? String(contentsOf: library.appendingPathComponent("DuskDebugAvailableBytes"), encoding: .utf8),
+           let bytes = Int64(text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            return bytes
+        }
+        #endif
         #if os(tvOS)
         guard let values = try? rootDirectory.resourceValues(forKeys: [.volumeAvailableCapacityKey]) else {
             return nil
