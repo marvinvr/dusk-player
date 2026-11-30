@@ -95,7 +95,8 @@ extension MediaService {
     }
 
     /// Asks for an fMP4 HLS remux (`.losslessRemux`), or with `convertsAudio`
-    /// one that converts the audio to E-AC-3 (`.convertedAudioRemux`). Plex
+    /// one that converts the audio to `audioTarget` (`.convertedAudioRemux`;
+    /// E-AC-3 unless the caller asks for FLAC). Plex
     /// picks the session's subtitle from the part's server-side selection, so
     /// the caller sets that first (`selectStreams(partID:...)`). The stream's
     /// `decisions` let the caller validate copy/conversion and codecs before
@@ -108,13 +109,14 @@ extension MediaService {
         audioStreamID: String?,
         subtitleStreamID: String?,
         convertsAudio: Bool = false,
+        audioTarget: AudioTarget = .surroundEAC3,
         dolbyVision: RemuxDolbyVision = .none,
         serverID: String? = nil
     ) async throws -> ServerStream {
         try await openServerStream(
             itemID: itemID,
             mediaIndex: mediaIndex,
-            intent: convertsAudio ? .convertedAudioRemux(target: .surroundEAC3) : .losslessRemux,
+            intent: convertsAudio ? .convertedAudioRemux(target: audioTarget) : .losslessRemux,
             sessionIdentifier: sessionIdentifier,
             transcodeSessionID: transcodeSessionID,
             audioStreamID: audioStreamID,

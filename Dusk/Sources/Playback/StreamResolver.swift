@@ -561,6 +561,22 @@ enum StreamResolver {
         return codec == "truehd" || codec == "mlp" || codec.hasPrefix("dca") || codec.hasPrefix("dts")
     }
 
+    /// Lossless audio whose conversion asks for FLAC before E-AC-3: TrueHD/MLP
+    /// and DTS-HD MA / DTS:X (lossless core). Plex spells DTS `dca` with the
+    /// variant in `profile` (`ma`, `x`; the media summary says `dca-ma`),
+    /// Jellyfin `dts` with `DTS-HD MA`. Lossy DTS (core, HRA, Express) stays
+    /// on E-AC-3: FLAC of a lossy decode would cost lossless bandwidth for
+    /// no lossless gain.
+    static func isLosslessAudio(_ stream: MediaStream) -> Bool {
+        let codec = stream.codec?.lowercased() ?? ""
+        if codec == "truehd" || codec == "mlp" || codec == "dca-ma" { return true }
+        guard codec.hasPrefix("dca") || codec.hasPrefix("dts") else { return false }
+        let tokens = (stream.profile ?? "").lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+        return tokens.contains("ma") || tokens.contains("x")
+    }
+
     /// HDR video AVPlayer can show from an HEVC remux: a PQ or HLG transfer,
     /// or a Dolby Vision profile whose base layer is HDR (7, 8.1, 8.4, 8.6).
     /// Profile 5 has its own path; 8.2 (SDR base) is not HDR.

@@ -690,19 +690,22 @@ extension PlexPlayback {
 private extension PlexPlayback {
     static func transcodeClientProfileExtra(for intent: StreamIntent, av1Capabilities: AV1PlaybackCapabilities) -> String {
         var clauses: [String] = []
-        let convertsAudio: Bool
-        if case .convertedAudioRemux = intent {
-            convertsAudio = true
+        let conversionTarget: AudioTarget?
+        if case let .convertedAudioRemux(target) = intent {
+            conversionTarget = target
         } else {
-            convertsAudio = false
+            conversionTarget = nil
         }
+        let convertsAudio = conversionTarget != nil
         if intent.isRemux {
             // Listed first so Plex prefers it: fragmented MP4 is the only HLS
             // container AVPlayer plays HEVC from (HEVC in MPEG-TS comes out
             // audio-only). Copy-remuxes accept E-AC-3/AC-3/AAC; converted
-            // audio must be E-AC-3. The WebVTT subtitle target turns text
+            // audio must be the target's codec (E-AC-3, or FLAC for a
+            // lossless source). The WebVTT subtitle target turns text
             // subtitles into HLS subtitle segments.
-            let audioCodecs = convertsAudio ? "eac3" : (av1Capabilities.hardwareDecode ? "eac3,ac3,aac,flac,alac,mp3" : "eac3,ac3,aac")
+            let audioCodecs = conversionTarget?.codec
+                ?? (av1Capabilities.hardwareDecode ? "eac3,ac3,aac,flac,alac,mp3" : "eac3,ac3,aac")
             let videoCodecs = av1Capabilities.hardwareDecode ? "hevc,h264,av1" : "hevc,h264"
             clauses.append(
                 "add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mp4&videoCodec=\(videoCodecs)&audioCodec=\(audioCodecs))"
@@ -750,7 +753,18 @@ private extension PlexPlayback {
         case .airPlay:
             allowsSurroundAudioTargets = false
         }
-        if allowsSurroundAudioTargets {
+        if let conversionTarget, conversionTarget.isLossless {
+            // FLAC keeps every source channel (PMS 1.43.5: TrueHD 7.1 → FLAC
+            // 8 ch, 96 kHz/24-bit kept). Only FLAC is offered: with E-AC-3
+            // listed too a server could pick the lossy codec, and the
+            // coordinator asks for E-AC-3 separately when FLAC is declined.
+            clauses.append(
+                "add-transcode-target-audio-codec(type=videoProfile&context=streaming&protocol=hls&audioCodec=\(conversionTarget.codec))"
+            )
+            clauses.append(
+                "add-limitation(scope=videoAudioCodec&scopeName=\(conversionTarget.codec)&type=upperBound&name=audio.channels&value=\(conversionTarget.channels ?? 8)&replace=true)"
+            )
+        } else if allowsSurroundAudioTargets {
             clauses.append(
                 "add-transcode-target-audio-codec(type=videoProfile&context=streaming&protocol=hls&audioCodec=eac3)"
             )

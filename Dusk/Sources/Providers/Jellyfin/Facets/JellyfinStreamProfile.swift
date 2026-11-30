@@ -22,7 +22,10 @@ import Foundation
 ///   sent: without them the server swaps the audio track or burns in a PGS
 ///   subtitle (02 §10);
 /// - `AllowVideoStreamCopy`/`AllowAudioStreamCopy` false reach the stream URL
-///   and force the re-encode a manual quality asks for.
+///   and force the re-encode a manual quality asks for;
+/// - a converted-audio profile with `AudioCodec=flac` copies the video and
+///   writes FLAC with every source channel (TrueHD 7.1 → 8 ch, 96 kHz kept),
+///   `CODECS` `…,fLaC`, sample-identical to the decoded TrueHD.
 enum JellyfinStreamProfile {
     /// Bits per second high enough that bitrate is never a transcode reason
     /// on the uncapped rungs.

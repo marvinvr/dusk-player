@@ -406,7 +406,7 @@ extension PlaybackCoordinator {
             var resolverReason = resolverDecision.reason
             var transcodeSessionID: String?
             var hdrRemuxFallback: HDRRemuxFallback?
-            var spatialAudioStreamIDs: (audio: String?, subtitle: String?, convertsAudio: Bool, restoresDolbyAtmos: Bool)?
+            var spatialAudioStreamIDs: (audio: String?, subtitle: String?, convertsAudio: Bool, restoresDolbyAtmos: Bool, convertedAudioCodec: String?)?
 
             if let localURL {
                 if StreamResolver.containsAV1(media), resolverDecision.requiresServerTranscode {
@@ -507,7 +507,8 @@ extension PlaybackCoordinator {
                         resolverReason = dolbyVisionRemux.reason
                         spatialAudioStreamIDs = (
                             audioStreamID, subtitleStreamID,
-                            dolbyVisionRemux.convertsAudio, dolbyVisionRemux.restoresDolbyAtmos
+                            dolbyVisionRemux.convertsAudio, dolbyVisionRemux.restoresDolbyAtmos,
+                            dolbyVisionRemux.convertedAudioCodec
                         )
                     } else if StreamResolver.containsHEV1Video(media) {
                         // A server stream would copy the hev1 video again and
@@ -595,7 +596,10 @@ extension PlaybackCoordinator {
                         hdrRemuxFallback = remux.fallback
                         engineType = .avPlayer
                         resolverReason = remux.reason
-                        spatialAudioStreamIDs = (audioStreamID, subtitleStreamID, remux.convertsAudio, remux.restoresDolbyAtmos)
+                        spatialAudioStreamIDs = (
+                            audioStreamID, subtitleStreamID, remux.convertsAudio, remux.restoresDolbyAtmos,
+                            remux.convertedAudioCodec
+                        )
                     }
                 }
             }
@@ -725,7 +729,8 @@ extension PlaybackCoordinator {
                 remuxAudioConversion = spatialAudioStreamIDs.convertsAudio
                     ? RemuxAudioConversion(
                         audioStreamID: spatialAudioStreamIDs.audio,
-                        restoresDolbyAtmos: spatialAudioStreamIDs.restoresDolbyAtmos
+                        restoresDolbyAtmos: spatialAudioStreamIDs.restoresDolbyAtmos,
+                        codec: spatialAudioStreamIDs.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
                     )
                     : nil
             } else if case .serverStream = playbackDecision, StreamResolver.containsAV1(media) {

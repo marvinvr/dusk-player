@@ -353,7 +353,8 @@ Same ladder, same acceptance rules; only the request differs
   `AudioStreamIndex` and `SubtitleStreamIndex` (`-1` off). Without the
   indexes the server swaps the audio track or burns in a PGS subtitle.
 - Per intent: lossless remux = exactly the source's video codec and the
-  chosen track's audio codec (fMP4); converted audio = `eac3`; the
+  chosen track's audio codec (fMP4); converted audio = the target's codec
+  (`flac` for a lossless source, else `eac3`; FLAC has no 5.1 encoder cap); the
   server-stream rung = `hevc,h264` + `eac3,ac3,aac` (H.264 in MPEG-TS when
   it burns a subtitle in); AV1 fallback = no AV1
   in the list; manual quality = H.264 in MPEG-TS with
@@ -691,6 +692,49 @@ Same ladder, same acceptance rules; only the request differs
   `hvc1` file keeps AVPlayer direct play. Not verified: real PMS remux output
   for a `hev1` source, devices.
 
+## Lossless audio on the HDR remux (FLAC)
+
+- Why: the picture-first conversion made TrueHD/DTS-HD MA lossy (E-AC-3
+  5.1/7.1 at 640k–1 Mbps). FLAC in the same fMP4 HLS remux carries the
+  decoded PCM bit for bit; AVPlayer decodes it to multichannel LPCM, HDR/DV
+  untouched. Atmos objects are lost either way (TrueHD's lossless bed only).
+- Which sources: `StreamResolver.isLosslessAudio` — TrueHD/MLP, DTS-HD MA,
+  DTS:X (Plex `dca` + profile `ma`/`x` or `dca-ma`; Jellyfin `dts` +
+  `DTS-HD MA…`). Lossy DTS (core, HRA, Express) stays on E-AC-3. AV1
+  remuxes stay on E-AC-3 (FLAC beside AV1 is unmeasured).
+- Ladder (`requestSpatialAudioRemux`): `AudioTarget.losslessFLAC` first,
+  then the unchanged E-AC-3 request when the server declines, throws, or
+  answers anything but FLAC with the source's channel count
+  (`isConvertedAudioRemux(sourceChannels:target:)`). The HDR recovery
+  rungs (`requestHDRServerRemux`) always ask for E-AC-3, so a FLAC stream
+  AVPlayer cannot start lands on today's behaviour. No setting.
+- Requests: Plex `audioCodec=flac` target + `add-transcode-target-audio-codec`
+  flac + flac `audio.channels ≤ 8`, no E-AC-3 offered in that request;
+  Jellyfin `AudioCodec=flac`, `MaxAudioChannels=8`.
+- Plex's master has no `CODECS`: `RemuxAudioConversion.codec` feeds
+  `RemuxVariantCodecs` (`flac` → `fLaC`) so DV8 `SUPPLEMENTAL-CODECS` and the
+  DV7 proxy preflight still work. The DV7 init rewrite only touches the
+  video `trak`; Plex's real DV7 + `fLaC` init is a test fixture
+  (`LosslessAudioRemuxTests`).
+- Measured 2026-11-30 (jellyfin-demo 12.4, PMS 1.43.5; report in
+  `~/dusk-qa/lossless-audio/report.md`): both servers copy HEVC (Plex keeps
+  `dvcC`, Jellyfin `dvh1`+`dvcC` with the DV7 claim) and write `fLaC`+`dfLa`;
+  Dune Part Two TrueHD 7.1 → FLAC 8 ch 48 kHz/24-bit, the DV P7 TrueHD 5.1
+  clip → 6 ch 96 kHz; decoded FLAC = decoded TrueHD sample for sample on
+  both servers; AVFoundation's decode = ffmpeg's (tvOS + iOS sim); layouts
+  `WAVE_7_1` / `MPEG_5_1_A` (FLAC order). ~1.8–3.1 Mbps against
+  0.64–1 Mbps E-AC-3 (+3–5 % of a 4K copy remux).
+- Trap: Plex converts the part's *selected* audio stream, not
+  `audioStreamID`; Dusk's `selectStreams` PUT comes first, and the
+  exact-channel check refuses a sibling swap (7.1 TrueHD answered as 6 ch).
+- Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
+  start — the simulator refuses every PQ master, E-AC-3 too — AirPods
+  spatial audio, seeking), DTS-HD MA (no HDR demo file), older servers.
+- Owner decision pending: `preferredRemuxAudioStream` still prefers a
+  copyable AC-3/E-AC-3 sibling over TrueHD, so a UHD remux with TrueHD +
+  a lossy sibling starts on the sibling and FLAC applies to TrueHD/DTS-only
+  files or an explicit pick.
+
 ## HDR Video and Dolby Vision 8 (HDR Remux)
 
 - Why: VLCKit 3 renders into an untagged 8-bit RGBA surface on iOS/tvOS (see
@@ -705,9 +749,10 @@ Same ladder, same acceptance rules; only the request differs
   an SDR base and is not HDR), `AVPlayer.eligibleForHDRPlayback`, a text
   subtitle if any, and audio Plex can **copy** (E-AC-3/AC-3/AAC).
   **Picture first** (product decision, 1.9.1): HDR/DV with TrueHD/MLP or any
-  DTS variant (`dca`: DTS, DTS-HD MA, DTS:X core) requests converted E-AC-3
-  audio up front (`hdrAudioConversionRemuxBlocker`) and keeps the picture on
-  AVPlayer (DV7 also → 8.1 on device). VLCKit 3 shows no HDR, so local
+  DTS variant (`dca`: DTS, DTS-HD MA, DTS:X core) requests converted audio
+  up front (`hdrAudioConversionRemuxBlocker`) and keeps the picture on
+  AVPlayer (DV7 also → 8.1 on device). A lossless track asks for FLAC
+  first, E-AC-3 otherwise (see "Lossless audio on the HDR remux"). VLCKit 3 shows no HDR, so local
   lossless audio would cost the picture. SDR files keep local TrueHD/DTS
   decoding. FLAC, PCM, Opus & co. with HDR still keep VLCKit. TrueHD with a
   copyable sibling remuxes the sibling (see "Dolby TrueHD decoding").

@@ -107,8 +107,17 @@ struct AudioTarget: Sendable, Hashable {
     let channels: Int?
 
     /// E-AC-3 surround, up to 7.1: the conversion target of every remux that
-    /// cannot copy its audio.
+    /// cannot copy its audio, and the fallback when FLAC is declined.
     static let surroundEAC3 = AudioTarget(codec: "eac3", channels: 8)
+
+    /// FLAC with every source channel, for a lossless source (TrueHD/MLP,
+    /// DTS-HD MA) on the HDR remux: the decoded PCM, bit for bit, in fMP4
+    /// HLS (`CODECS` `fLaC`). Measured on Jellyfin 12.4 and PMS 1.43.5
+    /// (docs/playback.md → "Lossless audio on the HDR remux").
+    static let losslessFLAC = AudioTarget(codec: "flac", channels: 8)
+
+    /// The target re-encodes nothing: the output decodes to the source's PCM.
+    var isLossless: Bool { codec == "flac" }
 }
 
 /// The channel a live stream plays.
@@ -213,13 +222,23 @@ struct StreamDecisions: Sendable, Hashable {
 
     /// Refuse incompatible audio/container decisions before AVPlayer is
     /// loaded. A multichannel source must remain surround, not stereo AAC.
-    func isConvertedAudioRemux(sourceChannels: Int?) -> Bool {
-        isVideoCopyRemux
-            && container?.lowercased() == "mp4"
-            && ["hevc", "h264", "av1"].contains(videoCodec?.lowercased() ?? "")
-            && audio == .convert
-            && audioCodec?.lowercased() == "eac3"
-            && ((sourceChannels ?? 0) < 6 || audioChannels == 6 || audioChannels == 8)
+    /// The converted codec must be the requested target's. FLAC is lossless
+    /// only when it keeps every source channel: a 7.1 → 5.1 answer means a
+    /// downmix or a swapped track (Plex converts the part's *selected*
+    /// stream), so it is refused and the caller falls back to E-AC-3.
+    func isConvertedAudioRemux(sourceChannels: Int?, target: AudioTarget = .surroundEAC3) -> Bool {
+        guard isVideoCopyRemux,
+              container?.lowercased() == "mp4",
+              ["hevc", "h264", "av1"].contains(videoCodec?.lowercased() ?? ""),
+              audio == .convert,
+              audioCodec?.lowercased() == target.codec else {
+            return false
+        }
+        if target.isLossless {
+            guard let sourceChannels else { return audioChannels != nil }
+            return audioChannels == sourceChannels
+        }
+        return (sourceChannels ?? 0) < 6 || audioChannels == 6 || audioChannels == 8
     }
 
     /// Only output metadata can authorize restoring JOC after conversion.

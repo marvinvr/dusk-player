@@ -21,6 +21,8 @@ extension PlaybackCoordinator {
         let reason: String
         /// Plex converts the audio (instead of copying it) in this remux.
         let convertsAudio: Bool
+        /// The codec the converted audio arrives in (`eac3`, `flac`); nil when copied.
+        var convertedAudioCodec: String? = nil
         let restoresDolbyAtmos: Bool
         var fallback: HDRRemuxFallback? = nil
     }
@@ -42,7 +44,8 @@ extension PlaybackCoordinator {
         }
     }
 
-    /// Requests a copy-remux, or video copied with E-AC-3 audio conversion.
+    /// Requests a copy-remux, or video copied with audio conversion (FLAC
+    /// first for a lossless source, else or when declined E-AC-3).
     /// Validates Plex's container/codecs before loading an engine. A declined
     /// decision releases the server session and keeps plain direct play.
     ///
@@ -51,8 +54,10 @@ extension PlaybackCoordinator {
     /// spatial-audio setting, and have Plex convert any audio the fMP4 cannot
     /// carry instead of refusing. Other HDR files (HDR10, HDR10+, HLG, Dolby
     /// Vision 7/8) take it when `hdrVideoRemuxEnabled` is on and the audio can
-    /// be copied. HDR/DV with TrueHD or DTS audio instead requests E-AC-3
-    /// conversion up front: picture wins over local lossless audio.
+    /// be copied. HDR/DV with TrueHD or DTS audio instead requests conversion
+    /// up front: picture wins over local decoding, and a lossless track stays
+    /// lossless as FLAC where the server can (docs/playback.md → "Lossless
+    /// audio on the HDR remux").
     func requestSpatialAudioRemux(
         itemID: String,
         mediaIndex: Int,
@@ -201,93 +206,110 @@ extension PlaybackCoordinator {
             )
         }
 
-        let transcodeSessionID = UUID().uuidString
-        do {
-            let result = try await self.media.spatialAudioRemuxURL(
-                itemID: itemID,
-                mediaIndex: mediaIndex,
-                sessionIdentifier: sessionIdentifier,
-                transcodeSessionID: transcodeSessionID,
-                audioStreamID: audioStreamID,
-                subtitleStreamID: subtitleStreamID,
-                convertsAudio: convertsAudio,
-                dolbyVision: remuxDolbyVisionRequest(for: media),
-                serverID: serverID
-            )
-            let acceptsStreams: Bool
-            if isAV1Remux {
-                acceptsStreams = result.decisions.container?.lowercased() == "mp4" &&
-                    StreamResolver.isAV1Codec(result.decisions.videoCodec) &&
-                    result.decisions.video == .copy &&
-                    (audioStream == nil || (convertsAudio
-                        ? result.decisions.isConvertedAudioRemux(sourceChannels: audioStream?.channels)
-                        : result.decisions.audio == .copy))
-            } else {
-                acceptsStreams = convertsAudio
-                    ? result.decisions.isConvertedAudioRemux(sourceChannels: audioStream?.channels)
-                    : result.decisions.isLosslessRemux
-            }
-            guard case .transcodeAvailable = result.outcome,
-                  acceptsStreams,
-                  subtitleStreamID == nil || result.decisions.subtitle == .textSegments else {
-                stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
-                spatialAudioLogger.notice(
-                    "Plex declined a compatible spatial-audio remux for ratingKey \(itemID, privacy: .public) (outcome \(String(describing: result.outcome), privacy: .public), \(result.decisions.logDescription, privacy: .public)); trying HDR server recovery where eligible"
-                )
-                return await hdrFallback()
-            }
+        // A lossless source converts to FLAC first (the decoded PCM, bit for
+        // bit); a declined or mismatching FLAC answer asks again for today's
+        // E-AC-3. AV1 remuxes keep E-AC-3 (FLAC beside AV1 is unmeasured).
+        let audioTargets: [AudioTarget] = convertsAudio && !isAV1Remux
+            && audioStream.map(StreamResolver.isLosslessAudio) == true
+            ? [.losslessFLAC, .surroundEAC3]
+            : [.surroundEAC3]
 
-            spatialAudioLogger.notice(
-                "Spatial-audio remux accepted for ratingKey \(itemID, privacy: .public): \(result.decisions.logDescription, privacy: .public)"
-            )
-            let reason: String
-            if isAV1Remux {
-                let audioNote = convertsAudio ? ", audio converted to E-AC-3" : ""
-                reason = "AV1 hardware decode via Plex fMP4 remux (video copied\(audioNote))"
-            } else if isHEV1Remux {
-                let audioNote = convertsAudio
-                    ? ", \(audioStream?.codec?.uppercased() ?? "audio") converted to \(result.decisions.audioCodec?.uppercased() ?? "a supported codec")"
-                    : ""
-                reason = "HEVC hev1 retagged hvc1 via lossless Plex remux\(audioNote)"
-            } else if isDolbyVisionRemux {
-                let audioNote = convertsAudio
-                    ? ", \(audioStream?.codec?.uppercased() ?? "audio") converted to \(result.decisions.audioCodec?.uppercased() ?? "a supported codec")"
-                    : ""
-                reason = "Dolby Vision profile 5 via lossless Plex remux\(audioNote)"
-            } else if convertsAudio {
-                let source = audioStream?.codec?.uppercased() ?? "audio"
-                let target = result.decisions.audioCodec?.uppercased() ?? "a supported codec"
-                let videoNote = remuxDolbyVision7Conversion(for: media, decision: .spatialAudio) != nil
-                    ? ", Dolby Vision 7 → 8.1 on device"
-                    : StreamResolver.containsHDRVideo(inPart: part) ? ", \(StreamResolver.hdrVideoLabel(for: media)) kept" : ""
-                reason = "\(source) converted to \(target) by Plex, video copied\(videoNote) (\(resolverDecision.reason))"
-            } else {
-                var labels: [String] = []
-                if qualifiesForSpatialAudio {
-                    labels.append(audioStream.map { StreamResolver.isDolbyAtmos($0) ? "Dolby Atmos" : "multichannel Dolby" } ?? "Dolby")
+        for audioTarget in audioTargets {
+            guard !Task.isCancelled else { return nil }
+            let transcodeSessionID = UUID().uuidString
+            let isLastTarget = audioTarget == audioTargets.last
+            do {
+                let result = try await self.media.spatialAudioRemuxURL(
+                    itemID: itemID,
+                    mediaIndex: mediaIndex,
+                    sessionIdentifier: sessionIdentifier,
+                    transcodeSessionID: transcodeSessionID,
+                    audioStreamID: audioStreamID,
+                    subtitleStreamID: subtitleStreamID,
+                    convertsAudio: convertsAudio,
+                    audioTarget: audioTarget,
+                    dolbyVision: remuxDolbyVisionRequest(for: media),
+                    serverID: serverID
+                )
+                let acceptsStreams: Bool
+                if isAV1Remux {
+                    acceptsStreams = result.decisions.container?.lowercased() == "mp4" &&
+                        StreamResolver.isAV1Codec(result.decisions.videoCodec) &&
+                        result.decisions.video == .copy &&
+                        (audioStream == nil || (convertsAudio
+                            ? result.decisions.isConvertedAudioRemux(sourceChannels: audioStream?.channels, target: audioTarget)
+                            : result.decisions.audio == .copy))
+                } else {
+                    acceptsStreams = convertsAudio
+                        ? result.decisions.isConvertedAudioRemux(sourceChannels: audioStream?.channels, target: audioTarget)
+                        : result.decisions.isLosslessRemux
                 }
-                if remuxDolbyVision7Conversion(for: media, decision: .spatialAudio) != nil {
-                    labels.append("Dolby Vision 7 → 8.1")
-                } else if qualifiesForHDRVideo {
-                    labels.append(StreamResolver.hdrVideoLabel(for: media))
+                guard case .transcodeAvailable = result.outcome,
+                      acceptsStreams,
+                      subtitleStreamID == nil || result.decisions.subtitle == .textSegments else {
+                    stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
+                    spatialAudioLogger.notice(
+                        "Plex declined a compatible spatial-audio remux for ratingKey \(itemID, privacy: .public) (outcome \(String(describing: result.outcome), privacy: .public), \(result.decisions.logDescription, privacy: .public)); \(isLastTarget ? "trying HDR server recovery where eligible" : "asking for \(audioTargets.last?.codec ?? "E-AC-3") instead of \(audioTarget.codec)", privacy: .public)"
+                    )
+                    if isLastTarget { return await hdrFallback() }
+                    continue
                 }
-                reason = "\(labels.joined(separator: " + ")) via lossless Plex remux (\(resolverDecision.reason))"
+
+                spatialAudioLogger.notice(
+                    "Spatial-audio remux accepted for ratingKey \(itemID, privacy: .public): \(result.decisions.logDescription, privacy: .public)"
+                )
+                let convertedCodec = result.decisions.audioCodec?.uppercased() ?? "a supported codec"
+                let reason: String
+                if isAV1Remux {
+                    let audioNote = convertsAudio ? ", audio converted to \(convertedCodec)" : ""
+                    reason = "AV1 hardware decode via Plex fMP4 remux (video copied\(audioNote))"
+                } else if isHEV1Remux {
+                    let audioNote = convertsAudio
+                        ? ", \(audioStream?.codec?.uppercased() ?? "audio") converted to \(convertedCodec)"
+                        : ""
+                    reason = "HEVC hev1 retagged hvc1 via lossless Plex remux\(audioNote)"
+                } else if isDolbyVisionRemux {
+                    let audioNote = convertsAudio
+                        ? ", \(audioStream?.codec?.uppercased() ?? "audio") converted to \(convertedCodec)"
+                        : ""
+                    reason = "Dolby Vision profile 5 via lossless Plex remux\(audioNote)"
+                } else if convertsAudio {
+                    let source = audioStream?.codec?.uppercased() ?? "audio"
+                    let target = audioTarget.isLossless ? "\(convertedCodec) (lossless)" : convertedCodec
+                    let videoNote = remuxDolbyVision7Conversion(for: media, decision: .spatialAudio) != nil
+                        ? ", Dolby Vision 7 → 8.1 on device"
+                        : StreamResolver.containsHDRVideo(inPart: part) ? ", \(StreamResolver.hdrVideoLabel(for: media)) kept" : ""
+                    reason = "\(source) converted to \(target) by Plex, video copied\(videoNote) (\(resolverDecision.reason))"
+                } else {
+                    var labels: [String] = []
+                    if qualifiesForSpatialAudio {
+                        labels.append(audioStream.map { StreamResolver.isDolbyAtmos($0) ? "Dolby Atmos" : "multichannel Dolby" } ?? "Dolby")
+                    }
+                    if remuxDolbyVision7Conversion(for: media, decision: .spatialAudio) != nil {
+                        labels.append("Dolby Vision 7 → 8.1")
+                    } else if qualifiesForHDRVideo {
+                        labels.append(StreamResolver.hdrVideoLabel(for: media))
+                    }
+                    reason = "\(labels.joined(separator: " + ")) via lossless Plex remux (\(resolverDecision.reason))"
+                }
+                confirmServerStreamOnFirstFrame(result, serverID: serverID)
+                return SpatialAudioRemux(
+                    url: result.url,
+                    transcodeSessionID: transcodeSessionID,
+                    reason: reason,
+                    convertsAudio: convertsAudio,
+                    convertedAudioCodec: convertsAudio ? audioTarget.codec : nil,
+                    restoresDolbyAtmos: result.decisions.hasDolbyAtmosAudio
+                )
+            } catch {
+                stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
+                spatialAudioLogger.error(
+                    "Spatial-audio remux request failed for ratingKey \(itemID, privacy: .public): \(error.localizedDescription, privacy: .public); \(isLastTarget ? "trying HDR server recovery where eligible" : "asking for \(audioTargets.last?.codec ?? "E-AC-3") instead of \(audioTarget.codec)", privacy: .public)"
+                )
+                if isLastTarget { return await hdrFallback() }
             }
-            confirmServerStreamOnFirstFrame(result, serverID: serverID)
-            return SpatialAudioRemux(
-                url: result.url,
-                transcodeSessionID: transcodeSessionID,
-                reason: reason,
-                convertsAudio: convertsAudio,
-                restoresDolbyAtmos: result.decisions.hasDolbyAtmosAudio
-            )
-        } catch {
-            stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
-            spatialAudioLogger.error(
-                "Spatial-audio remux request failed for ratingKey \(itemID, privacy: .public): \(error.localizedDescription, privacy: .public); trying HDR server recovery where eligible"
-            )
-            return await hdrFallback()
         }
+        return nil
     }
 
     /// The viewer picked different tracks in a remux session: rebuild the
@@ -360,7 +382,10 @@ extension PlaybackCoordinator {
         }
         activeTranscodeSessionID = remux.transcodeSessionID
         remuxAudioConversion = remux.convertsAudio
-            ? RemuxAudioConversion(audioStreamID: activeAudioStreamID, restoresDolbyAtmos: false)
+            ? RemuxAudioConversion(
+                audioStreamID: activeAudioStreamID, restoresDolbyAtmos: false,
+                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
+            )
             : nil
         activateReplacementAttempt(
             transitionLabel: "retrying HDR through a Plex server remux",
@@ -408,7 +433,8 @@ extension PlaybackCoordinator {
                 return SpatialAudioRemux(
                     url: result.url, transcodeSessionID: sessionID,
                     reason: "Plex server remux (video copied, audio \(convertsAudio ? "converted to E-AC-3" : "copied"))",
-                    convertsAudio: convertsAudio, restoresDolbyAtmos: false, fallback: stage
+                    convertsAudio: convertsAudio, convertedAudioCodec: convertsAudio ? AudioTarget.surroundEAC3.codec : nil,
+                    restoresDolbyAtmos: false, fallback: stage
                 )
             } catch {
                 stopTranscodeSessionInBackground(sessionID, serverID: serverID)
@@ -532,7 +558,10 @@ extension PlaybackCoordinator {
         }
         activeTranscodeSessionID = remux.transcodeSessionID
         remuxAudioConversion = remux.convertsAudio
-            ? RemuxAudioConversion(audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos)
+            ? RemuxAudioConversion(
+                audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos,
+                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
+            )
             : nil
         activateReplacementAttempt(
             transitionLabel: transitionLabel,
@@ -613,7 +642,8 @@ extension PlaybackCoordinator {
         activeAudioStreamID = audioStreamID
         activeSubtitleStreamID = subtitleStreamID
         remuxAudioConversion = RemuxAudioConversion(
-            audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos
+            audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos,
+            codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
         )
         activateReplacementAttempt(
             transitionLabel: "converting undecodable audio on the server (video copied)",
@@ -786,14 +816,15 @@ extension PlaybackCoordinator {
     }
 
     /// `CODECS` for the remux variant, for when Plex's master omits it: the
-    /// part's video plus the audio the remux carries (E-AC-3 when Plex
-    /// converts the active stream, otherwise that stream's copied codec).
+    /// part's video plus the audio the remux carries (the conversion's codec,
+    /// E-AC-3 or FLAC, when Plex converts the active stream, otherwise that
+    /// stream's copied codec).
     func remuxVariantCodecs(in part: MediaPart) -> String? {
         guard let video = part.streams.first(where: { $0.kind == .video }) else { return nil }
         let audioStreams = part.streams.filter { $0.kind == .audio }
         let audioCodec: String?
         if let conversion = remuxAudioConversion, conversion.audioStreamID == activeAudioStreamID {
-            audioCodec = "eac3"
+            audioCodec = conversion.codec
         } else {
             audioCodec = (audioStreams.first { $0.id == activeAudioStreamID }
                 ?? audioStreams.first { $0.isServerSelected == true }
@@ -837,6 +868,8 @@ extension PlaybackCoordinator {
 struct RemuxAudioConversion: Sendable, Equatable {
     let audioStreamID: String?
     var restoresDolbyAtmos = false
+    /// What Plex converts it to: `eac3`, or `flac` for a lossless source.
+    var codec = AudioTarget.surroundEAC3.codec
 }
 
 /// Plex stream ids the viewer explicitly chose, carried across an engine swap
