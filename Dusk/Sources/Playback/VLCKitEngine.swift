@@ -58,6 +58,15 @@ private final class VLCLibraryLogBridge: NSObject, VLCLogging, @unchecked Sendab
 
     private var hardwareVideoFailures = 0
     private var videoDecoderModule: String?
+    private var interlacedDetections = 0
+
+    /// How many times libvlc's video output found interlaced pictures
+    /// ("Detected interlaced video", `src/video_output/interlacing.c`) or its
+    /// VideoToolbox decoder refused them ("VT decoder doesn't handle
+    /// deinterlacing on iOS"). Never reset; read against a per-item baseline.
+    var interlacedVideoDetections: Int {
+        failureLock.withLock { interlacedDetections }
+    }
 
     /// How many times libvlc's VideoToolbox decoder gave up and reloaded the
     /// ES onto a software decoder ("decoder failure, Abort.", only logged by
@@ -87,6 +96,9 @@ private final class VLCLibraryLogBridge: NSObject, VLCLogging, @unchecked Sendab
         }
         if let module = VLCHardwareDecoderRecovery.videoDecoderModule(in: message) {
             failureLock.withLock { videoDecoderModule = module }
+        }
+        if VLCHardwareDecoderRecovery.isInterlacedVideoSign(message) {
+            failureLock.withLock { interlacedDetections += 1 }
         }
 
         let module = context?.module ?? ""
@@ -254,8 +266,15 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             smoothedVideoBitrate = nil
             didReportDroppedFrames = false
             videoWatchdog.reset()
+            lostFrameWindow.reset()
         }
     }
+    /// Lost pictures over the last minute, for error reports.
+    @ObservationIgnored private var lostFrameWindow = LostFrameWindow()
+    /// When the current item was opened; reopens of the same item keep it.
+    @ObservationIgnored private var itemOpenedAt: Date?
+    /// The log bridge's interlace count when the current item was opened.
+    @ObservationIgnored private var interlacedDetectionBaseline = 0
     /// One `dropped_frames` report per session.
     @ObservationIgnored private var didReportDroppedFrames = false
     /// Re-seeks in place when the picture degrades while the clock runs.
@@ -614,6 +633,9 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         verifiedTrueHDTrackID = nil
         trueHDDecoderFailureBaseline = VLCLibraryLogBridge.shared.trueHDDecoderFailures
         hardwareDecoderRecovery.reset(failureBaseline: VLCLibraryLogBridge.shared.hardwareVideoDecoderFailures)
+        interlacedDetectionBaseline = VLCLibraryLogBridge.shared.interlacedVideoDetections
+        itemOpenedAt = Date()
+        lostFrameWindow.reset()
         failedAudioDecoderTrackID = nil
         lastObservedTrackCounts = (-1, -1)
         syncRendererPlaybackState()
@@ -1772,6 +1794,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     /// seek for the viewer. See `VLCVideoDegradationWatchdog`.
     private func checkVideoPipeline(now: Date) {
         guard let stats = mediaPlayer.media?.statistics else { return }
+        lostFrameWindow.record(lost: max(0, Int(stats.lostPictures)), at: now)
         let eligible = state == .playing
             && vlcReportedPlaying
             && pendingSeekTarget == nil
@@ -1888,6 +1911,29 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             || updated.count != playbackDiagnostics.count {
             playbackDiagnostics = updated
         }
+    }
+
+    /// The engine's state for error reports: see `AnalyticsPlaybackDiagnostics`.
+    var errorReportingDiagnostics: AnalyticsPlaybackDiagnostics {
+        let bridge = VLCLibraryLogBridge.shared
+        let displayed = mediaPlayer.media?.statistics.displayedPictures ?? 0
+        let scan: String? = if bridge.interlacedVideoDetections > interlacedDetectionBaseline {
+            "interlaced"
+        } else if displayed > 0 {
+            "progressive"
+        } else {
+            nil
+        }
+        return AnalyticsPlaybackDiagnostics(
+            decoder: bridge.currentVideoDecoderModule,
+            hardwareDecoderFailures: hardwareDecoderRecovery.failures,
+            thermalState: ProcessInfo.processInfo.thermalState,
+            surface: openedRawVideoOutput.map { $0 ? "metal" : "native" },
+            scan: scan,
+            frameRate: currentVideoQuality?.frameRate,
+            secondsSinceOpen: itemOpenedAt.map { Date().timeIntervalSince($0) },
+            lostFramesLastMinute: lostFrameWindow.lostInWindow
+        )
     }
 
     private static func thermalStateDescription(_ state: ProcessInfo.ThermalState) -> String {

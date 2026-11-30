@@ -97,6 +97,13 @@ struct VLCHardwareDecoderRecovery {
         message.hasPrefix("decoder failure, Abort")
     }
 
+    /// libvlc found interlaced pictures: the video output's debug line, or
+    /// the VideoToolbox decoder refusing them on iOS/tvOS.
+    static func isInterlacedVideoSign(_ message: String) -> Bool {
+        message.hasPrefix("Detected interlaced video")
+            || message.hasPrefix("VT decoder doesn't handle deinterlacing")
+    }
+
     private static let videoDecoderPrefix = "using video decoder module \""
 
     /// The module in `src/input/decoder.c`'s "using video decoder module "x"".

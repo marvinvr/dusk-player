@@ -178,6 +178,7 @@ Properties — the complete list:
 | `container`, `video_codec`, `audio_codec` | Allowlisted tokens (`mkv`, `hevc`, `eac3`, …), otherwise `other` |
 | `hdr` | `sdr`, `hdr10`, `hlg`, `hdr`, `dv<profile>[.<compat>]` |
 | `resolution` | `sd`, `720p`, `1080p`, `1440p`, `4k`, `8k` from the height |
+| `decoder`, `vt_failures`, `thermal`, `surface`, `scan`, `fps`, `open_min`, `lost_1m` | The playing engine's own state on every playback report (`AnalyticsPlaybackDiagnostics`, from `PlaybackEngine.errorReportingDiagnostics`), so a degrading picture names its cause. `decoder`: libvlc's video decoder module (`videotoolbox`, `avcodec`, …, else `other`). `vt_failures`: mid-play VideoToolbox give-ups on the item, bucketed, only when > 0. `thermal`: `nominal`, `fair`, `serious`, `critical`. `surface`: `metal` (Dusk's renderer) or `native` (libvlc's view). `scan`: `interlaced` once libvlc saw interlaced pictures on the item, else `progressive`. `fps`: a standard rate (`23.976`, `25`, `59.94`) or a whole number. `open_min`: whole minutes since the item was opened (wall clock, capped at 600; not the position, so sent by every build). `lost_1m`: pictures libvlc lost in the last minute (`LostFrameWindow`), bucketed. `thermal` and `fps` come from both engines, the rest from VLCKit only. Not part of the signature |
 | `app_version`, `platform`, `os_version`, `device_model` | e.g. `1.8.0`, `tvos`, `27.0`, `AppleTV14,1` (hardware model identifier, not a device identifier) |
 
 Media fields and the server version are attached to playback categories only
