@@ -534,8 +534,9 @@ enum DuskPosterMetrics {
         #elseif os(macOS)
         MacUILayout.contentInset
         #else
-        // iPad: level with the large title's 20 pt margin.
-        UIDevice.current.userInterfaceIdiom == .pad ? 20 : 12
+        // iPad: level with the large title's 20 pt margin; iPhone: level
+        // with the back button and large title at 16 pt.
+        UIDevice.current.userInterfaceIdiom == .pad ? 20 : 16
         #endif
     }
 
@@ -544,6 +545,9 @@ enum DuskPosterMetrics {
         48
         #elseif os(macOS)
         MacUILayout.contentInset
+        #elseif os(iOS)
+        // iPhone: the same 16 pt edge as the back button, Home and Settings.
+        UIDevice.current.userInterfaceIdiom == .phone ? 16 : 20
         #else
         20
         #endif
@@ -565,7 +569,9 @@ enum DuskPosterMetrics {
         #elseif os(macOS)
         24
         #else
-        18
+        // iPhone: the caption sits closer to the next row than to its own
+        // poster's neighbours, so it reads as that poster's caption.
+        UIDevice.current.userInterfaceIdiom == .phone ? 12 : 18
         #endif
     }
 

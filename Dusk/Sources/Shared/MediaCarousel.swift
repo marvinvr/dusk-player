@@ -28,9 +28,13 @@ struct MediaCarousel<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DuskPosterMetrics.carouselSectionSpacing) {
-            header
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, horizontalPadding)
+            // An empty title drops the header (and its gap): the row then
+            // starts right under whatever sits above it.
+            if !title.isEmpty {
+                header
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, horizontalPadding)
+            }
 
             #if os(macOS)
             MacShelfPagingScrollView(

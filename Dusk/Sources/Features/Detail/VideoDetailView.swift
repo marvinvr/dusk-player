@@ -181,7 +181,7 @@ struct VideoDetailView: View {
         VStack(alignment: usesFullWidthActionButtons ? .center : .leading, spacing: detailHeroActionSpacing) {
             playButton(details)
 
-            HStack(spacing: detailHeroActionSpacing) {
+            HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthActionButtons)) {
                 downloadButton(details)
                 watchedButton()
                 AddToPlaylistHeroButton(target: AddToPlaylistTarget(details: details))

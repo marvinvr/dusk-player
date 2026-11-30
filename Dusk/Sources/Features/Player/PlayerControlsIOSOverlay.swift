@@ -10,6 +10,20 @@ struct PlayerControlsIOSOverlay: View {
     let controlsTopSafeAreaInset: CGFloat
     let onDismiss: () -> Void
 
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
+
+    /// Extra space under the top safe area: tighter on an upright iPhone,
+    /// where the status bar already sits above the controls.
+    private var topBarExtraPadding: CGFloat {
+        #if os(iOS)
+        verticalSizeClass == .regular && UIDevice.current.userInterfaceIdiom == .phone ? 8 : 16
+        #else
+        16
+        #endif
+    }
+
     var body: some View {
         GeometryReader { _ in
             ZStack {
@@ -23,7 +37,7 @@ struct PlayerControlsIOSOverlay: View {
                     bottomBar
                 }
                 .padding(.horizontal, PlayerOverlayLayout.controlsHorizontalPadding)
-                .padding(.top, controlsTopSafeAreaInset + 16)
+                .padding(.top, controlsTopSafeAreaInset + topBarExtraPadding)
                 .padding(.bottom, 8)
             }
             // Moving a mouse/trackpad pointer anywhere over the visible controls
@@ -54,23 +68,27 @@ struct PlayerControlsIOSOverlay: View {
 
             Spacer()
 
-            #if os(iOS)
-            airPlayButton
-            #endif
-            if !playback.isAirPlayPlaybackActive {
-                pictureInPictureButton
-                aspectFillButton
+            // AirPlay, PiP and aspect share one capsule (44 pt targets, no
+            // gaps), so the cluster leaves more room for the title.
+            HStack(spacing: 0) {
+                #if os(iOS)
+                airPlayButton
+                #endif
+                if !playback.isAirPlayPlaybackActive {
+                    pictureInPictureButton
+                    aspectFillButton
+                }
             }
+            .background(.ultraThinMaterial, in: Capsule())
         }
     }
 
     #if os(iOS)
-    /// Same 44pt glass circle as the buttons beside it — the route picker
-    /// underneath carries the accessibility label and opens the system sheet.
+    /// A 44pt slot in the shared capsule — the route picker underneath
+    /// carries the accessibility label and opens the system sheet.
     private var airPlayButton: some View {
         PlayerAirPlayControl(isActive: playback.isAirPlayPlaybackActive)
             .frame(width: 44, height: 44)
-            .background(.ultraThinMaterial, in: Circle())
     }
     #endif
 
@@ -85,7 +103,6 @@ struct PlayerControlsIOSOverlay: View {
                     .contentTransition(.symbolEffect(.replace, options: .speed(2)))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
             }
             .accessibilityLabel("Picture in Picture")
         }
@@ -102,7 +119,6 @@ struct PlayerControlsIOSOverlay: View {
                 .contentTransition(.symbolEffect(.replace, options: .speed(2)))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
         }
         .accessibilityLabel(viewModel.aspectFillEnabled ? "Fit video to screen" : "Zoom video to fill screen")
     }

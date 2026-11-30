@@ -174,7 +174,7 @@ struct CollectionDetailView: View {
         VStack(alignment: usesFullWidthDetailActionButtons(for: sizeClass) ? .center : .leading, spacing: detailHeroActionSpacing) {
             playButton
 
-            HStack(spacing: detailHeroActionSpacing) {
+            HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthDetailActionButtons(for: sizeClass))) {
                 shuffleButton
             }
         }

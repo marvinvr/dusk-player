@@ -314,7 +314,9 @@ struct LibraryItemsView: View {
         #if os(macOS)
         20
         #else
-        32
+        // iPhone: the chip row already pads 4 below; start the grid close
+        // under it so more of it is above the fold.
+        UIDevice.current.userInterfaceIdiom == .phone ? 12 : 32
         #endif
     }
 

@@ -100,7 +100,14 @@ struct MovieDetailView: View {
                     // On iPad the synopsis lives in the hero's right column; the
                     // centered iPhone hero (and tvOS) keep it as a section below.
                     if detailShowsSynopsisBelowHero(for: sizeClass), let summary = details.summary, !summary.isEmpty {
-                        summarySection(summary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            summarySection(summary)
+                            creditsLine(details)
+                        }
+                            .padding(.horizontal, horizontalPadding)
+                            .padding(.top, detailSectionSpacing)
+                    } else if usesFullWidthActionButtons {
+                        creditsLine(details)
                             .padding(.horizontal, horizontalPadding)
                             .padding(.top, detailSectionSpacing)
                     }
@@ -207,14 +214,29 @@ struct MovieDetailView: View {
 
         DetailRatingsLine(ratings: PlexRating.sources(for: details), userRating: userRating.value)
 
-        if let director = viewModel.directorText {
-            Text("Directed by \(director)")
-                .font(DuskFont.caption(ios: .caption))
-                .foregroundStyle(Color.primary.opacity(0.72))
-        }
+        // iPhone moves the credits under the synopsis (`creditsLine`), so the
+        // hero stays three lines and the synopsis reaches the first screen.
+        if !usesFullWidthActionButtons {
+            if let director = viewModel.directorText {
+                Text("Directed by \(director)")
+                    .font(DuskFont.caption(ios: .caption))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+            }
 
-        if let studio = details.studio {
-            Text(studio)
+            if let studio = details.studio {
+                Text(studio)
+                    .font(DuskFont.caption(ios: .caption))
+                    .foregroundStyle(Color.primary.opacity(0.72))
+            }
+        }
+    }
+
+    /// iPhone: director and studio as one caption line below the synopsis.
+    @ViewBuilder
+    private func creditsLine(_ details: PlexMediaDetails) -> some View {
+        let parts = [viewModel.directorText.map { "Directed by \($0)" }, details.studio].compactMap { $0 }
+        if usesFullWidthActionButtons, !parts.isEmpty {
+            Text(parts.joined(separator: " · "))
                 .font(DuskFont.caption(ios: .caption))
                 .foregroundStyle(Color.primary.opacity(0.72))
         }
@@ -241,7 +263,7 @@ struct MovieDetailView: View {
         VStack(alignment: usesFullWidthActionButtons ? detailHeroActionStackAlignment : .leading, spacing: detailHeroActionSpacing) {
             playButton(details)
 
-            HStack(spacing: detailHeroActionSpacing) {
+            HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthActionButtons)) {
                 trailerButton(details)
                 downloadButton(details)
                 watchedButton()
