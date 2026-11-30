@@ -169,6 +169,10 @@ Behaviour notes:
   (vertical scroll views) don't.
 - The shell forces `horizontalSizeClass = .regular`, so detail pages use the
   iPad layout. Home uses a `.mac` hero layout.
+- Layout tokens live in `MacUILayout` (page inset 28, Home hero ≤ 65% of the
+  window, detail heroes 80%) and the macOS branches of `DuskPosterMetrics`
+  (shelf posters 120 pt, 20 apart, 12/11 pt card text). Detail heroes always
+  use the extra-large control size: a 292 pt primary over Ø42 circles, 8 apart.
 - Captures: `-DuskScreenshotSignedOut YES` opens the sign-in screen; it and
   screenshot mode use an in-memory store instead of the Keychain on the Mac
   (`KeychainHelper`), so a rebuilt ad-hoc build never blocks on a Keychain

@@ -14,6 +14,8 @@ func usesFullWidthDetailActionButtons(for sizeClass: UserInterfaceSizeClass?) ->
 var detailHeroActionSpacing: CGFloat {
     #if os(tvOS)
     22
+    #elseif os(macOS)
+    8
     #else
     12
     #endif
@@ -56,13 +58,13 @@ var detailSectionSpacing: CGFloat {
     #endif
 }
 
-/// Height of a detail hero without the top inset. The Mac keeps the hero to
-/// `MacUILayout.heroMaxHeightFraction` of the window (with a floor for the
-/// title block), so the first section always shows.
+/// Height of a detail hero without the top inset. The Mac sizes the hero to
+/// `MacUILayout.detailHeroHeightFraction` of the window (with a floor for the
+/// title block), so the first section title always shows.
 func detailHeroBaseHeight(containerHeight: CGFloat, topInset: CGFloat) -> CGFloat {
     #if os(macOS)
     let windowHeight = containerHeight + topInset
-    return max(windowHeight * MacUILayout.heroMaxHeightFraction, 400) - topInset
+    return max(windowHeight * MacUILayout.detailHeroHeightFraction, 400) - topInset
     #else
     min(max(containerHeight * 0.72, 520), 760)
     #endif
@@ -742,7 +744,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
                 VStack(alignment: .leading, spacing: 16) {
                     subtitle
                     actions
-                        .environment(\.detailHeroMacControlSize, macIsWide ? .extraLarge : .large)
+                        .environment(\.detailHeroMacControlSize, .extraLarge)
                 }
                 .frame(width: macLeadingColumnWidth, alignment: .leading)
 
@@ -1438,7 +1440,7 @@ struct DetailHeroPrimaryActionButtonLabel: View {
 
     var body: some View {
         #if os(macOS)
-        // Hugs its label at the Mac's large control size. On the white
+        // Extra-large on detail heroes, one width for every title. On the white
         // prominent platter the label is black; in an inactive window the
         // platter loses its fill, so the label goes back to `primary` (white
         // in the hero's dark context) and stays legible.
@@ -1446,6 +1448,9 @@ struct DetailHeroPrimaryActionButtonLabel: View {
             .font((macControlSize == .extraLarge ? Font.title3 : .body).weight(.semibold))
             .lineLimit(1)
             .padding(.horizontal, 6)
+            // One width on every title (Play, Resume from 1h 12m): the
+            // width of six secondary circles (6 x 42 + 5 x 8).
+            .frame(minWidth: macControlSize == .extraLarge ? 256 : nil)
             .foregroundStyle(controlActiveState == .inactive ? Color.primary : Color.black)
         #else
         HStack(spacing: 8) {

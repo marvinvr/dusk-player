@@ -312,7 +312,7 @@ struct LibraryItemsView: View {
 
     private var gridTopPadding: CGFloat {
         #if os(macOS)
-        12
+        20
         #else
         32
         #endif

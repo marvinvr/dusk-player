@@ -444,6 +444,8 @@ enum DuskPosterMetrics {
     static var carouselItemSpacing: CGFloat {
         #if os(tvOS)
         34
+        #elseif os(macOS)
+        20
         #else
         12
         #endif
@@ -498,6 +500,8 @@ enum DuskPosterMetrics {
     static var cardSpacing: CGFloat {
         #if os(tvOS)
         16
+        #elseif os(macOS)
+        8
         #else
         6
         #endif
@@ -538,6 +542,8 @@ enum DuskPosterMetrics {
     static var detailHorizontalPadding: CGFloat {
         #if os(tvOS)
         48
+        #elseif os(macOS)
+        MacUILayout.contentInset
         #else
         20
         #endif
@@ -547,7 +553,7 @@ enum DuskPosterMetrics {
         #if os(tvOS)
         40
         #elseif os(macOS)
-        18
+        20
         #else
         12
         #endif
@@ -606,7 +612,7 @@ enum DuskPosterMetrics {
         232
         #elseif os(macOS)
         // One poster size on every Mac shelf, close to the library grid's.
-        150
+        120
         #else
         130
         #endif
@@ -656,9 +662,15 @@ enum DuskPosterMetrics {
         #endif
     }
 
+    #if os(macOS)
+    static var titleFont: Font { .callout.weight(.medium) }
+
+    static var subtitleFont: Font { .subheadline }
+    #else
     static var titleFont: Font { DuskFont.cardTitle(ios: .caption) }
 
     static var subtitleFont: Font { DuskFont.cardSubtitle(ios: .caption2) }
+    #endif
 
     static var posterProgressBarHeight: CGFloat {
         #if os(tvOS)
