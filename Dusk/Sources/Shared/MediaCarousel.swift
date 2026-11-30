@@ -66,9 +66,15 @@ struct MediaCarousel<Content: View>: View {
 
     @ViewBuilder
     private var header: some View {
+        #if os(macOS)
+        let text = Text(title)
+            .font(.title2.bold())
+            .foregroundStyle(Color.primary)
+        #else
         let text = Text(title)
             .font(DuskFont.sectionHeader(ios: .title3.bold()))
             .foregroundStyle(Color.primary)
+        #endif
         #if os(macOS)
         if let titleRoute {
             NavigationLink(value: titleRoute) {

@@ -5,11 +5,11 @@ import SwiftUI
 /// Every tunable of the Mac play bar in one place, like `PlayerTVHUDLayout`.
 enum MacPlayerHUDLayout {
     static let horizontalInset: CGFloat = 24
-    static let barBottomInset: CGFloat = 24
+    static let barBottomInset: CGFloat = 32
     static let fullScreenBarBottomInset: CGFloat = 40
     /// The bar hugs its controls instead of spanning the window, like
     /// QuickTime's and the TV app's.
-    static let barMaxWidth: CGFloat = 680
+    static let barMaxWidth: CGFloat = 640
     static let fullScreenBarMaxWidth: CGFloat = 760
     static let barCornerRadius: CGFloat = 22
     static let barHorizontalPadding: CGFloat = 14
