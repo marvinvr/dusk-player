@@ -1162,26 +1162,36 @@ struct HomeCinematicHero: View {
     }
 
     #if os(macOS)
-    /// Plain page dots, every page shown and clickable, the current one
-    /// white (macOS page controls, not iOS's shrinking pill window).
+    /// Plain page dots, the current one white (macOS page controls, not iOS's
+    /// progress pills). Past `pagerMaxVisibleItems` they slide in the same
+    /// window as iPad, edge dots shrunk, so a long list stays a short row.
     private func macPagerDots(currentIndex: Int) -> some View {
-        HStack(spacing: 2) {
-            ForEach(items.indices, id: \.self) { index in
+        let window = HomeHeroPagerWindow(
+            count: items.count,
+            currentIndex: currentIndex,
+            maxVisible: layout.pagerMaxVisibleItems
+        )
+
+        return HStack(spacing: 2) {
+            ForEach(Array(window.range), id: \.self) { index in
                 Button {
                     selectHero(at: index)
                 } label: {
                     Circle()
                         .fill(Color.white.opacity(index == currentIndex ? 0.95 : 0.4))
                         .frame(width: 7, height: 7)
+                        .scaleEffect(window.scale(for: index))
                         .padding(4)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .modifier(MacHeroPagerPillHover(title: viewModel.displayTitle(for: items[index])))
+                .transition(.scale.combined(with: .opacity))
             }
         }
         .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
         .animation(.easeOut(duration: 0.2), value: currentIndex)
+        .animation(.snappy(duration: 0.3), value: window.range)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Continue Watching"))
         .accessibilityValue(
