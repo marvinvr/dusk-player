@@ -758,6 +758,7 @@ private struct PlayerSessionView: View {
         // is the single owner of those presses, and a SwiftUI command modifier
         // here would double-fire against it.
         .onAppear {
+            viewModel.startSync()
             // If we are re-presenting after the user tapped restore on the PiP
             // window, let the system finish animating the video back into place.
             playback.notePlayerUIDidAppear()

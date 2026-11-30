@@ -33,7 +33,10 @@ extension PlayerViewModel {
     private static let settingsControlsAutoHideDelay: TimeInterval = controlsAutoHideDelay * 2
     private static let controlsAutoHideRetryDelay: TimeInterval = 0.25
 
+    /// Starts the 250 ms engine sync. Called by the player view on appear,
+    /// never from `init` (see there); calling it again replaces the timer.
     func startSync() {
+        syncTimer?.invalidate()
         syncTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.sync()

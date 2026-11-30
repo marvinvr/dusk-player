@@ -624,6 +624,7 @@ private struct MacPlayerSessionView: View {
     // MARK: - Session wiring (mirrors `PlayerSessionView`)
 
     private func configureSession() {
+        viewModel.startSync()
         commandTarget.viewModel = viewModel
         commandTarget.prerollEngine = nil
         volume.apply(to: viewModel.engine)

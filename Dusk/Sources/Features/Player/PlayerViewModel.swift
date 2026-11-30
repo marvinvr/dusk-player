@@ -220,7 +220,13 @@ final class PlayerViewModel {
         self.lastPlayerViewGeneration = engine.playerViewGeneration
         self.markers = markers.sorted { $0.startTimeOffset < $1.startTimeOffset }
         self.liveTVContext = liveTVContext
-        startSync()
+        // No `startSync()` here: the player views build this model inside
+        // `State(initialValue:)`, which SwiftUI evaluates on every re-init of
+        // the view and then throws away. Each throwaway copy lived on with the
+        // current view value, and a copy that syncs runs its own stall
+        // recovery on the shared engine, so on a slow link two recoveries
+        // fired back to back and the second reopened the item at 0:00. The
+        // view that keeps the model starts it on appear.
     }
 
     deinit {
