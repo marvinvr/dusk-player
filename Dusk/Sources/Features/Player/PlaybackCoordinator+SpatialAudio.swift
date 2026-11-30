@@ -67,6 +67,7 @@ extension PlaybackCoordinator {
         subtitleStreamID: String?,
         convertsAudio: Bool = false,
         restoresServerSelection: Bool = false,
+        allowsLosslessAudio: Bool = true,
         sessionIdentifier: String,
         serverID: String?
     ) async -> SpatialAudioRemux? {
@@ -209,7 +210,7 @@ extension PlaybackCoordinator {
         // A lossless source converts to FLAC first (the decoded PCM, bit for
         // bit); a declined or mismatching FLAC answer asks again for today's
         // E-AC-3. AV1 remuxes keep E-AC-3 (FLAC beside AV1 is unmeasured).
-        let audioTargets: [AudioTarget] = convertsAudio && !isAV1Remux
+        let audioTargets: [AudioTarget] = convertsAudio && !isAV1Remux && allowsLosslessAudio
             && audioStream.map(StreamResolver.isLosslessAudio) == true
             ? [.losslessFLAC, .surroundEAC3]
             : [.surroundEAC3]
@@ -523,6 +524,12 @@ extension PlaybackCoordinator {
         // the conversion and with it the remux (and HDR). A newly picked
         // decodable stream (TrueHD, DTS) still leaves for direct play.
         let keepsAudioConversion = remuxAudioConversion.map { $0.audioStreamID == audioStreamID } ?? false
+        // Once this stream is on E-AC-3 (FLAC declined, or it failed and the
+        // HDR rungs took over), rebuilds stay there; a live remux that keeps
+        // failing stops asking for FLAC after the first fresh session.
+        let staysOnEAC3 = keepsAudioConversion
+            && remuxAudioConversion?.codec != AudioTarget.losslessFLAC.codec
+        let allowsLosslessAudio = !staysOnEAC3 && liveRemuxRecoveryAttempts < 2
 
         let remux = await requestSpatialAudioRemux(
             itemID: itemID,
@@ -532,6 +539,7 @@ extension PlaybackCoordinator {
             audioStreamID: audioStreamID,
             subtitleStreamID: subtitleStreamID,
             convertsAudio: keepsAudioConversion || PlayerViewModel.isLocallyUndecodableAudioCodec(audioCodec),
+            allowsLosslessAudio: allowsLosslessAudio,
             sessionIdentifier: playbackSessionID,
             serverID: activePlaybackServerID
         )

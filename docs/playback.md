@@ -699,15 +699,21 @@ Same ladder, same acceptance rules; only the request differs
   decoded PCM bit for bit; AVPlayer decodes it to multichannel LPCM, HDR/DV
   untouched. Atmos objects are lost either way (TrueHD's lossless bed only).
 - Which sources: `StreamResolver.isLosslessAudio` — TrueHD/MLP, DTS-HD MA,
-  DTS:X (Plex `dca` + profile `ma`/`x` or `dca-ma`; Jellyfin `dts` +
-  `DTS-HD MA…`). Lossy DTS (core, HRA, Express) stays on E-AC-3. AV1
-  remuxes stay on E-AC-3 (FLAC beside AV1 is unmeasured).
+  DTS:X (Plex `dca` + profile `ma`, DTS:X included, or `dca-ma`; Jellyfin
+  `dts` + `dts-hd ma…`). Lossy DTS (core, HRA, Express) stays on E-AC-3.
+- Where: every non-AV1 remux that converts such a track, i.e. HDR
+  picture first, DV5, the hev1 retag and the undecodable-audio fallback
+  (`playConvertedAudioRemux`). AV1 remuxes stay on E-AC-3 (FLAC beside AV1
+  is unmeasured).
 - Ladder (`requestSpatialAudioRemux`): `AudioTarget.losslessFLAC` first,
   then the unchanged E-AC-3 request when the server declines, throws, or
   answers anything but FLAC with the source's channel count
   (`isConvertedAudioRemux(sourceChannels:target:)`). The HDR recovery
   rungs (`requestHDRServerRemux`) always ask for E-AC-3, so a FLAC stream
-  AVPlayer cannot start lands on today's behaviour. No setting.
+  AVPlayer cannot start lands on today's behaviour. Rebuilds
+  (`rebuildSpatialAudioSession`: track/subtitle change, DV7 retry, live
+  recovery) keep E-AC-3 once the stream's conversion is E-AC-3, and the
+  second live recovery stops asking for FLAC. No setting.
 - Requests: Plex `audioCodec=flac` target + `add-transcode-target-audio-codec`
   flac + flac `audio.channels ≤ 8`, no E-AC-3 offered in that request;
   Jellyfin `AudioCodec=flac`, `MaxAudioChannels=8`.
@@ -727,9 +733,14 @@ Same ladder, same acceptance rules; only the request differs
 - Trap: Plex converts the part's *selected* audio stream, not
   `audioStreamID`; Dusk's `selectStreams` PUT comes first, and the
   exact-channel check refuses a sibling swap (7.1 TrueHD answered as 6 ch).
+- Trap: PMS 1.43.5 decodes DTS-HD MA losslessly but downmixes the 7.1
+  DTS:X demo to 5.1 for FLAC (6 ch, `audio.channels ≤ 8` ignored); the
+  channel check refuses it and the session gets E-AC-3. Jellyfin delivers
+  it as FLAC 7.1, sample-identical to the lossless decode.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
-  spatial audio, seeking), DTS-HD MA (no HDR demo file), older servers.
+  spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the
+  in-app flow (only a CLI AVFoundation probe ran).
 - Owner decision pending: `preferredRemuxAudioStream` still prefers a
   copyable AC-3/E-AC-3 sibling over TrueHD, so a UHD remux with TrueHD +
   a lossy sibling starts on the sibling and FLAC applies to TrueHD/DTS-only
