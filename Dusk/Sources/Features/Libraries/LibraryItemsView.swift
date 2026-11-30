@@ -479,6 +479,7 @@ struct LibraryItemsView: View {
             HStack(spacing: 10) {
                 Image(systemName: systemImage)
                     .font(DuskFont.glyphMedium(ios: .headline))
+                    .browseChipGlyphBox()
                     .browseChipForeground(Color.duskTextSecondary, tv: .secondary)
 
                 Text(title)
@@ -547,6 +548,7 @@ struct LibraryItemsView: View {
             HStack(spacing: 10) {
                 Image(systemName: "slider.horizontal.3")
                     .font(DuskFont.glyphMedium(ios: .headline))
+                    .browseChipGlyphBox()
                     .browseChipForeground(isOn ? Color.duskBackground : Color.duskTextSecondary, tv: isOn ? .primary : .secondary)
 
                 Text(isOn ? "Filters · \(count)" : "Filters")
@@ -608,6 +610,7 @@ struct LibraryItemsView: View {
             HStack(spacing: 10) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(DuskFont.glyphMedium(ios: .headline))
+                    .browseChipGlyphBox()
                     .browseChipForeground(isOn ? Color.duskBackground : Color.duskTextSecondary, tv: isOn ? .primary : .secondary)
 
                 Text("Unwatched")

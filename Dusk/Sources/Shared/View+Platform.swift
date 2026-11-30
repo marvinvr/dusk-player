@@ -465,7 +465,7 @@ enum DuskPosterMetrics {
     /// and the library pages.
     static var carouselHorizontalPadding: CGFloat {
         #if os(tvOS)
-        52
+        20
         #elseif os(macOS)
         MacUILayout.contentInset
         #else
@@ -495,7 +495,7 @@ enum DuskPosterMetrics {
 
     static var pageSectionSpacing: CGFloat {
         #if os(tvOS)
-        36
+        16
         #else
         18
         #endif
@@ -526,7 +526,7 @@ enum DuskPosterMetrics {
     /// like the Supporter icon picker. Fixed, so focus never moves a row.
     static var systemCardTextSpacing: CGFloat {
         #if os(tvOS)
-        34
+        24
         #else
         cardSpacing
         #endif
@@ -542,7 +542,7 @@ enum DuskPosterMetrics {
 
     static var gridHorizontalPadding: CGFloat {
         #if os(tvOS)
-        48
+        20
         #elseif os(macOS)
         MacUILayout.contentInset
         #else
@@ -554,7 +554,7 @@ enum DuskPosterMetrics {
 
     static var detailHorizontalPadding: CGFloat {
         #if os(tvOS)
-        48
+        20
         #elseif os(macOS)
         MacUILayout.contentInset
         #elseif os(iOS)
@@ -578,7 +578,7 @@ enum DuskPosterMetrics {
 
     static var gridRowSpacing: CGFloat {
         #if os(tvOS)
-        44
+        32
         #elseif os(macOS)
         24
         #else

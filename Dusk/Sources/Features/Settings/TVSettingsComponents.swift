@@ -493,7 +493,7 @@ private extension View {
         #if os(tvOS)
         background {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.duskTextPrimary.opacity(isFocused ? 0.20 : 0))
+                .fill(Color.duskTextPrimary.opacity(isFocused ? 0.28 : 0))
                 .padding(.vertical, 4)
                 .padding(.horizontal, -TVSettingsMetrics.rowBandOutset)
         }
