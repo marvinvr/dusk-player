@@ -76,7 +76,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;; --no-wait) WAIT=0 ;;
     --platform) WANT="${2:-}"; shift ;; --platform=*) WANT="${1#*=}" ;;
-    -h|--help) sed -n '2,37p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
     -*) echo "TESTFLIGHT FAIL platform=- code=2 reason=unknown option $1 log=-"; exit 2 ;;
     *) REF="$1" ;;
   esac
