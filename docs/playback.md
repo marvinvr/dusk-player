@@ -394,15 +394,20 @@ Same ladder, same acceptance rules; only the request differs
   (the loader's init request carries it; segments AVPlayer fetches itself do
   too), and `HLSStartOffset` starts a resumed stream there:
   `#EXT-X-START:TIME-OFFSET=t,PRECISE=NO` in the video media playlist
-  (`PRECISE=YES` made AVPlayer start three segments early) and a one-byte
+  (`PRECISE=YES` made AVPlayer start three segments early; MPEG-TS
+  playlists of a manual quality get it too) and, for fMP4, a one-byte
   request for that segment before the init (`RemuxHLSLoader`; the Dolby
   Vision 7 proxy in its preflight), so the init is on disk when asked for.
   The engine still seeks to the exact position when ready. Measured on
   jellyfin-demo 12.4, tvOS sim: Knives Out (DV 8.1) at 600 s went from 3 jobs
   (init, segment 0 under the relay's User-Agent, the resume seek) to 1, Dune
   Part Two (DV7) from 4 (one of them the simulator-only failed-proxy retry)
-  to 1; a far seek is one restart. Before, the relay's own User-Agent and the killed jobs left Jellyfin
-  with several ffmpeg processes (`-probesize 1G`) at once.
+  to 1; a far seek is one restart (it already was). Master-accepted path
+  checked with the server-stream rung (Pilot, SDR, at 600 s): the primed
+  segment is AVPlayer's first, 1 job; the HDR runs went through the
+  simulator's media-playlist fallback. The MPEG-TS start offset is
+  unit-tested only. Before, the relay's own User-Agent and the killed jobs
+  left Jellyfin with several ffmpeg processes (`-probesize 1G`) at once.
 - `PlaySessionId` is the server's; `JellyfinServerStreams` maps the
   coordinator's stream id to it for `/Sessions/Playing/Ping` and
   `DELETE /Videos/ActiveEncodings` (a stream closed while its request is in
@@ -2418,11 +2423,18 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   buffering rather than playback. `AVPlayerEngine` then waits
   (`waitUntilModeSwitchSettles`, at most 5 s) before handing AVPlayer the
   master while a switch `apply` asked for in the last 5 s is in progress (or
-  may still start: 0.4 s grace), since a master loaded mid-switch is judged
-  against the old mode and refused (-11868, see the display refusal rung) and
-  the media-playlist fallback has no `SUPPLEMENTAL-CODECS`: whether Dolby
-  Vision engaged depended on how fast the stream opened. Device-unverified
-  (the simulator has no display manager). `reset` runs in `clearPlayerState`. A
+  may still start: 0.4 s grace, so a start right after a new mode request
+  can take up to 0.4 s longer, Plex included). A master loaded mid-switch is
+  judged against the old mode and refused (-11868, see the display refusal
+  rung); that timing race is a candidate (not reproduced) for Dolby Vision
+  engaging only some of the time (T-0596): the simulator's media-playlist
+  fallback still reported the track as Dolby Vision 8.1. The other candidate
+  is any engine error in a Dolby Vision 7 session, which suppresses the
+  conversion for the item. The engine logs `plays <range>` when the playing
+  dynamic range changes; on an HDR10 open, that line, "display refused the
+  HLS master", "retrying the remux without Dolby Vision 7 conversion" and
+  "Waited … for the display mode switch" tell the cases apart.
+  Device-unverified (the simulator has no display manager). `reset` runs in `clearPlayerState`. A
   replacement attempt re-evaluates rather than inheriting, because a quality
   switch can change the delivered dynamic range.
 - Refresh rate comes from the Plex video stream's `frameRate`, passed through
