@@ -126,6 +126,7 @@ private struct MacShelfPagingScrollView<Content: View>: View {
         ScrollView(.horizontal, showsIndicators: false) {
             content()
         }
+        .macUIHoverRowClip()
         .scrollPosition($position)
         .onScrollGeometryChange(for: ShelfScrollMetrics.self) { [measureGeneration] geometry in
             let minOffset = -geometry.contentInsets.leading

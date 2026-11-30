@@ -22,6 +22,24 @@ extension View {
     func macUIHoverLift(cornerRadius: CGFloat) -> some View {
         modifier(MacUIHoverLiftModifier(cornerRadius: cornerRadius))
     }
+
+    /// For a horizontal row's scroll view: clips its cards at the row's
+    /// leading and trailing edges only, so a hovered card's lift and shadow
+    /// can grow past the row's top and bottom (the scroll view's own clip cut
+    /// them off flat under the row title). The layout doesn't change.
+    func macUIHoverRowClip() -> some View {
+        scrollClipDisabled()
+            .clipShape(MacUIHoverRowClipShape())
+    }
+}
+
+/// The row's bounds, opened up and down by room for the lift: a 225pt
+/// poster grows ~6.5pt and its shadow fades out ~30pt above it. Grids sit in
+/// vertical scroll views and need nothing.
+private struct MacUIHoverRowClipShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -48))
+    }
 }
 
 private struct MacUIHoverSourceModifier: ViewModifier {

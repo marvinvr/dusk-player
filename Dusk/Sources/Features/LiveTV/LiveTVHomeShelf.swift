@@ -54,6 +54,8 @@ struct LiveTVHomeShelf: View {
                     .scrollIndicators(.hidden)
                     #if os(tvOS)
                     .focusSection()
+                    #elseif os(macOS)
+                    .macUIHoverRowClip()
                     #endif
                     .carouselLeadingFocusLock(leadingInset: DuskPosterMetrics.carouselHorizontalPadding)
                 }
