@@ -81,7 +81,12 @@ extension PlayerViewModel {
         playbackError = engine.error
         videoEnhancementStatus = engine.videoEnhancementStatus
 
-        let didStartPlayback = !hasStartedPlayback && (state == .playing || currentTime > 0)
+        // A position while still loading is only where playback will start
+        // (the resume point, or a skip pressed during a slow load). Counting
+        // it as started let stall recovery reload a slow first load over and
+        // over on a remote link.
+        let didStartPlayback = !hasStartedPlayback
+            && (state == .playing || (currentTime > 0 && state != .loading))
         if didStartPlayback {
             hasStartedPlayback = true
         }

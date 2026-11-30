@@ -154,6 +154,16 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     private var requestedAudioOption: AVMediaSelectionOption?
 
     private var pendingStartPosition: TimeInterval?
+    /// True from `load` (and stall recovery) until the start position has been
+    /// applied to the ready item. A seek in this window only moves
+    /// `pendingStartPosition`: sent to AVPlayer it would be dropped by an item
+    /// that is not ready, or interrupt the resume seek (which fails the
+    /// session). On a slow remote link this window lasts tens of seconds.
+    private var isAwaitingStartPosition = false
+    /// Publishes the item's duration as soon as AVFoundation knows it (an HLS
+    /// item knows it once the media playlist is parsed), not only at
+    /// `readyToPlay`, which needs the first segments buffered.
+    private var durationObservation: NSKeyValueObservation?
     private var hasReportedPlaybackEnded = false
     private var currentAttemptContext: PlaybackAttemptContext?
     private var currentSource: PlaybackSource?
@@ -275,8 +285,13 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         state = .loading
         error = nil
         isBuffering = true
-        currentTime = 0
+        // While the start is pending the position is where playback will
+        // start (as on VLCKit), so a skip pressed during a slow load counts
+        // from there. Live streams keep their own clock.
+        isAwaitingStartPosition = !source.isLiveStream
+        currentTime = isAwaitingStartPosition ? max(0, source.startPosition ?? 0) : 0
         duration = 0
+        durationObservation = nil
         seekableTimeRange = nil
         availableAudioTracks = []
         availableSubtitleTracks = []
@@ -426,6 +441,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
 
         state = .stopped
         isBuffering = false
+        isAwaitingStartPosition = false
+        durationObservation = nil
         currentTime = 0
         duration = 0
         seekableTimeRange = nil
@@ -455,6 +472,17 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// much faster on long-GOP content and fine for transient double-tap/remote
     /// skip jumps.
     func seek(to position: TimeInterval, precise: Bool) {
+        if isAwaitingStartPosition {
+            let target = clampedPosition(position)
+            pendingStartPosition = target
+            currentTime = target
+            if let currentAttemptContext {
+                avPlayerEngineLogger.notice(
+                    "Playback attempt \(currentAttemptContext.attemptLabel, privacy: .public) AVPlayer start moved to \(target, privacy: .public)s (seek before the item was ready)"
+                )
+            }
+            return
+        }
         // Publish the target straight away, as VLCKit does. The periodic
         // observer only reports once the seek resolves, so without this the
         // play bar (and the marker state derived from it) keeps describing the
@@ -506,6 +534,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         state = .loading
         isBuffering = true
         pendingStartPosition = recoveryPosition
+        isAwaitingStartPosition = !source.isLiveStream
+        if isAwaitingStartPosition { currentTime = recoveryPosition }
         hasReportedPlaybackEnded = false
         availableAudioTracks = []
         availableSubtitleTracks = []
@@ -927,6 +957,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         }
 
         player.replaceCurrentItem(with: item)
+        observeDuration(of: item)
         observeSubtitleSelection(for: item)
         observePlaybackEnd(for: item)
         observePlaybackStall(for: item)
@@ -1209,7 +1240,11 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         guard currentAttemptContext?.attemptID == attemptID,
               player.currentItem === item else { return }
 
-        if let start = pendingStartPosition, start > 0 {
+        // A VOD item opens at 0. Seeks that arrive while this runs only move
+        // `pendingStartPosition` (see `isAwaitingStartPosition`), so seek
+        // until the newest target is the one that landed.
+        var appliedStart: TimeInterval = 0
+        while let start = pendingStartPosition, start != appliedStart {
             let target = CMTime(seconds: start, preferredTimescale: 1000)
             let finished = await player.seek(
                 to: target,
@@ -1218,6 +1253,10 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             )
             guard currentAttemptContext?.attemptID == attemptID,
                   player.currentItem === item else { return }
+            if pendingStartPosition != start {
+                appliedStart = start
+                continue
+            }
             guard finished else {
                 avPlayerEngineLogger.error(
                     "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) AVPlayer resume seek was interrupted at \(start, privacy: .public)s"
@@ -1230,15 +1269,19 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 )
                 report.media.engine = AnalyticsErrorSanitizer.engine(.avPlayer)
                 ErrorReporter.report(report)
+                isAwaitingStartPosition = false
                 state = .error
                 isBuffering = false
                 return
             }
-            pendingStartPosition = nil
+            appliedStart = start
             avPlayerEngineLogger.notice(
                 "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) AVPlayer resumed at \(start, privacy: .public)s"
             )
         }
+        pendingStartPosition = nil
+        isAwaitingStartPosition = false
+        currentTime = appliedStart
 
         applyRequestedSubtitleSelection()
         if currentSource?.shouldAutoPlay == false {
@@ -1261,7 +1304,9 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             guard seconds.isFinite else { return }
             let seekableRange = self?.player.currentItem?.seekableTimeRanges.last?.timeRangeValue
             Task { @MainActor [weak self] in
-                self?.currentTime = seconds
+                if self?.isAwaitingStartPosition == false {
+                    self?.currentTime = seconds
+                }
                 self?.noteIPTVPlaybackProgress()
                 if let seekableRange {
                     let start = CMTimeGetSeconds(seekableRange.start)
@@ -1270,6 +1315,20 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                         self?.seekableTimeRange = start...end
                     }
                 }
+            }
+        }
+    }
+
+    private func observeDuration(of item: AVPlayerItem) {
+        let itemID = ObjectIdentifier(item)
+        durationObservation = item.observe(\.duration, options: [.initial, .new]) { [weak self] item, _ in
+            let seconds = CMTimeGetSeconds(item.duration)
+            // Indefinite for live streams: they keep duration 0.
+            guard seconds.isFinite, seconds > 0 else { return }
+            Task { @MainActor [weak self] in
+                guard let self, let current = self.player.currentItem,
+                      ObjectIdentifier(current) == itemID else { return }
+                self.duration = seconds
             }
         }
     }
@@ -1537,6 +1596,10 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     }
 
     private func recoveryStartPosition(for source: PlaybackSource) -> TimeInterval {
+        // Not started yet: the item is still at 0, the start is still pending.
+        if isAwaitingStartPosition, let pendingStartPosition {
+            return max(0, pendingStartPosition)
+        }
         let observedTime = CMTimeGetSeconds(player.currentTime())
         let engineTime = observedTime.isFinite ? observedTime : currentTime
         let fallback = source.startPosition ?? 0
