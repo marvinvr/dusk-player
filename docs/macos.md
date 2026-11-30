@@ -245,7 +245,8 @@ TestFlight build are still ahead.
   testflight.sh archive, which has not been launched yet.
 - Ad-hoc signing changes the code identity on every build, so the login
   keychain may ask again for the Plex token item after a rebuild.
-- Trackpad swipe on the Home hero doesn't page (chevrons + pager do).
+- Home hero two-finger swipe (`MacHeroScrollSwipeMonitor`, one swipe = one
+  page) is not yet felt on a real trackpad; only synthetic events were tested.
 - Offline: with no reachable server the shell opens Downloads (as iOS since
   #77) but the sidebar keeps its library destinations.
 
