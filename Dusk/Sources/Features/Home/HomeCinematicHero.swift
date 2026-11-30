@@ -456,6 +456,12 @@ struct HomeCinematicHero: View {
                     #endif
                     #if os(macOS)
                     .overlay { macPageChevrons }
+                    .background {
+                        MacHeroScrollSwipeMonitor(
+                            isEnabled: isPointerOverHero && heroItemIDs.count > 1 && !playback.showPlayer,
+                            onStep: { $0 > 0 ? showNextHero() : showPreviousHero() }
+                        )
+                    }
                     .onHover { isPointerOverHero = $0 }
                     #endif
             )
