@@ -37,6 +37,7 @@ by launch arguments:
 | `-DuskScreenshotCaptureFile <png>` / `-DuskScreenshotCaptureAfter <s>` | Mac: after `s` seconds the app writes its main window (plus its own menus over it) to `<png>` via ScreenCaptureKit and quits (`Mac/MacScreenshotRouting.swift`) |
 | `-DuskScreenshotPlayerMenu media\|more` | Mac player: that play-bar menu opens on its own once its rows settle and stays open |
 | `-DuskScreenshotMute 1` | AVPlayer and VLCKit stay muted whatever the player's volume says (Mac captures run on the host) |
+| `-DuskDebugNetwork offline\|hang\|refuse\|plextv` | Not screenshot mode only: fakes a network outage inside the app (no route, no answer, refused, or only plex.tv refused) for offline startup checks (`App/DebugNetworkCondition.swift`, docs/downloads-and-offline.md) |
 
 Hooks: `PlexService` (plex.tv base + token), `MainTabView` (routing + sheet),
 `AppNavigationRoute.screenshotServerPriority`, `SearchView` (query),

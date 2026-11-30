@@ -66,6 +66,7 @@ struct ContentView: View {
             await bootstrapHomeIfNeeded()
         }
         .task(id: serverConnectionTaskID) {
+            connections.isPlayerShowing = { [weak playback] in playback?.showPlayer == true }
             connections.start(plexService: plexService)
             await connections.connectIfNeeded(session: plexService.activeProfileID)
         }

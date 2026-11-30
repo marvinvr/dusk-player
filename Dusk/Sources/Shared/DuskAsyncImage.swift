@@ -67,6 +67,9 @@ actor DuskImageLoader {
         configuration.waitsForConnectivity = true
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 30
+        #if DEBUG
+        DebugNetworkCondition.apply(to: configuration)
+        #endif
 
         session = URLSession(configuration: configuration, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)
         memoryCache.countLimit = 512

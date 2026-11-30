@@ -90,6 +90,7 @@ extension PlexService {
     /// go through `ServerConnectionCoordinator` instead.
     @discardableResult
     func connectAllServers(trigger: String = "Connect") async throws -> [PlexServerConnection] {
+        try ensureMaySignInToServers()
         guard !needsHomeUserSelection, activeAccountToken != nil else {
             throw PlexServiceError.notAuthenticated
         }
@@ -201,6 +202,7 @@ extension PlexService {
     /// clear it, because those are the user asking for another attempt.
     @discardableResult
     func recoverServer(serverID: String, reason: String = "Request failed") async throws -> PlexServerConnection {
+        try ensureMaySignInToServers()
         if let existing = serverRecoveryTasks[serverID] {
             return try await existing.value
         }
@@ -224,6 +226,15 @@ extension PlexService {
             serverRecoveryTasks[serverID] = nil
             serverRecoveryCooldowns[serverID] = .now.addingTimeInterval(Self.serverRecoveryCooldown)
             throw error
+        }
+    }
+
+    /// A local-only offline profile (`offlineSessionIsLocalOnly`) was never
+    /// signed in: it may play its downloads, but no server is reached with
+    /// it, not even one a stored snapshot still knows, until plex.tv answers.
+    private func ensureMaySignInToServers() throws {
+        guard !offlineSessionIsLocalOnly else {
+            throw PlexServiceError.networkError(URLError(.notConnectedToInternet).localizedDescription)
         }
     }
 

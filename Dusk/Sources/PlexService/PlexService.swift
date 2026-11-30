@@ -23,7 +23,16 @@ final class PlexService {
     var activeHomeUser: PlexHomeUser?
     var homeBootstrapCompleted = false
     /// Cached identity is usable offline; Plex Home still needs online validation.
-    var isUsingOfflineHomeSession = false
+    var isUsingOfflineHomeSession = false {
+        didSet {
+            if !isUsingOfflineHomeSession { offlineSessionIsLocalOnly = false }
+        }
+    }
+    /// The offline identity was not allowed to sign in by itself (automatic
+    /// sign-in off, or a Home member that was not remembered): it opens its
+    /// own downloads and nothing else until an online bootstrap succeeds
+    /// (see `restoreOfflineHomeSession`).
+    var offlineSessionIsLocalOnly = false
     var homeSelectionRequested = false
     var primaryProfileID: String?
     var hasRememberedHomeUserToken = false
@@ -177,6 +186,11 @@ final class PlexService {
             probeConfig.protocolClasses = urlProtocolClasses
             bootstrapConfig.protocolClasses = urlProtocolClasses
         }
+        #if DEBUG
+        if urlProtocolClasses == nil {
+            [config, slowQueryConfig, probeConfig, bootstrapConfig].forEach(DebugNetworkCondition.apply(to:))
+        }
+        #endif
         self.session = URLSession(configuration: config, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)
         self.slowQuerySession = URLSession(configuration: slowQueryConfig, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)
         self.probeSession = URLSession(configuration: probeConfig, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)

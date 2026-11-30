@@ -42,6 +42,13 @@ final class ServerConnectionCoordinator {
     /// answer — another pass runs behind it.
     @ObservationIgnored private var needsAnotherPass = false
 
+    /// Set by the shell: whether the player is on screen. A local-only
+    /// offline profile (`PlexService.offlineSessionIsLocalOnly`) waits for
+    /// it to close before checking plex.tv again, because that check can end
+    /// in the profile picker, which would take the shell and the player
+    /// down mid-film.
+    @ObservationIgnored var isPlayerShowing: @MainActor () -> Bool = { false }
+
     @ObservationIgnored private var networkMonitor: NWPathMonitor?
     @ObservationIgnored private var hasObservedNetworkPath = false
     private(set) var isNetworkAvailable = true
@@ -145,6 +152,12 @@ final class ServerConnectionCoordinator {
             return
         }
 
+        if plexService.offlineSessionIsLocalOnly, isPlayerShowing() {
+            hasCompletedFirstPass = true
+            lastPassHadNoConnection = true
+            return
+        }
+
         needsAnotherPass = false
         let session = sessionID
         isConnecting = true
@@ -154,6 +167,11 @@ final class ServerConnectionCoordinator {
                     try await plexService.bootstrapHomeSession()
                 }
                 guard !Task.isCancelled, plexService.isSessionReady else { return nil }
+                // Still local-only: plex.tv did not answer, so this profile has
+                // not signed in and no server may be reached with it.
+                if plexService.offlineSessionIsLocalOnly {
+                    return URLError(.notConnectedToInternet).localizedDescription
+                }
                 try await plexService.connectAllServers(trigger: trigger)
                 return nil
             } catch {
@@ -205,7 +223,11 @@ final class ServerConnectionCoordinator {
     /// it forces a full re-selection rather than merely allowing one. The
     /// monitor's first callback only records the baseline.
     private func handleNetworkPathUpdate(_ path: NWPath) {
+        #if DEBUG
+        let isAvailable = DebugNetworkCondition.isSatisfied(path)
+        #else
         let isAvailable = path.status == .satisfied
+        #endif
         let signature = NetworkSignature(path)
         let wasAvailable = isNetworkAvailable
         let previous = networkSignature

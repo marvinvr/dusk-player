@@ -92,16 +92,40 @@ extension PlexService {
 
     /// Used immediately when NWPathMonitor reports no route, and after a
     /// transport failure during bootstrap. No profile or token is synthesized.
+    ///
+    /// A profile that may sign in by itself resumes as before. One that may
+    /// not (automatic sign-in off, a Home member that was not remembered) and
+    /// has no PIN opens local-only: its downloads play, and the connection
+    /// coordinator keeps every server away until plex.tv answers again.
     @discardableResult
     func restoreOfflineHomeSession() -> Bool {
-        guard DownloadsFeature.isVisible, isAuthenticated, !homeSelectionRequested,
-              OfflineFallback.canRestoreProfile(
-                automaticSignIn: automaticHomeSignIn,
-                primaryProfileID: primaryProfileID,
-                homeProfileID: activeHomeUser?.stableProfileID,
-                hasRememberedToken: hasRememberedHomeUserToken && activeAccountToken != nil
-              ) else { return false }
+        guard DownloadsFeature.isVisible, isAuthenticated, !homeSelectionRequested else { return false }
+        let homeProfileID = activeHomeUser?.stableProfileID
+        let canSignIn = OfflineFallback.canRestoreProfile(
+            automaticSignIn: automaticHomeSignIn,
+            primaryProfileID: primaryProfileID,
+            homeProfileID: homeProfileID,
+            hasRememberedToken: hasRememberedHomeUserToken && activeAccountToken != nil
+        )
+        guard canSignIn || OfflineFallback.canOpenLocalDownloads(
+            primaryProfileID: primaryProfileID,
+            homeProfileID: homeProfileID,
+            homeProfileIsProtected: activeHomeUser?.isProtected == true
+        ) else { return false }
+
+        if !canSignIn {
+            // Launch already seeded the pool with last launch's sessions; a
+            // profile that has not signed in must not use them. Their stored
+            // tokens stay for the next online launch.
+            pool.clear(forgetCredentials: false)
+            if let homeProfileID, homeProfileID != primaryProfileID {
+                // A member without its remembered token: the owner's token,
+                // which a cold launch loads in its place, must not act for it.
+                activeAccountToken = nil
+            }
+        }
         isUsingOfflineHomeSession = true
+        offlineSessionIsLocalOnly = !canSignIn
         homeBootstrapCompleted = true
         homeSelectionRequested = false
         return true

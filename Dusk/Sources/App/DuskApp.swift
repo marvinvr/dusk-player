@@ -147,6 +147,9 @@ struct DuskApp: App {
     #endif
 
     init() {
+        #if DEBUG
+        DebugNetworkCondition.install()
+        #endif
         AppImageCache.configureSharedCache()
         let service = PlexService()
         let seerr = SeerrService(plexService: service)
