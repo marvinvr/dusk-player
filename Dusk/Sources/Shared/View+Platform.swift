@@ -232,7 +232,7 @@ extension View {
 
 /// Selects the bottom-fade curve used by `duskHeroBackdropBottomFade()` on tvOS.
 enum DuskHeroBottomFadeStyle {
-    /// Full fade. Used by detail heroes.
+    /// Full fade (the default).
     case standard
     /// Shorter, lighter fade that keeps more of the backdrop visible.
     case compact
@@ -807,19 +807,15 @@ struct DetailHeroBackdrop: View {
 
 /// Selects how heavily `DuskHeroBackdropOverlay` scrims the backdrop.
 ///
-/// `.standard` and `.soft` differ on iOS only; on tvOS both render the same
-/// full-strength vertical scrim they always have, and rely on
-/// `duskHeroBackdropBottomFade()` for the bottom transition. `.cinematic` is the
-/// one style that changes the tvOS scrim; only the home hero uses it (tvOS, and
-/// the iPad layout on iOS).
+/// Home hero only; the movie/show/season/episode detail heroes use
+/// `DetailHeroScrim`. On tvOS `.standard` renders the full-strength vertical
+/// scrim and relies on `duskHeroBackdropBottomFade()` for the bottom
+/// transition; `.cinematic` changes the tvOS scrim (tvOS, and the iPad layout
+/// on iOS).
 enum DuskHeroOverlayStyle {
     /// Full-strength scrim. Used by the iPhone home cinematic hero, whose rotating
     /// backdrops need a dependable dark base for the overlaid text.
     case standard
-    /// Lighter scrim that lets more of the backdrop read through. Used by the
-    /// movie/show/season/episode detail heroes, where the artwork should lead
-    /// and the title block sits in the lower third over a still-solid base.
-    case soft
     /// Full-screen home hero (tvOS, and the near-full-screen iPad layout). The
     /// backdrop *is* the screen, so the top two thirds stay nearly clear and
     /// the darkening is deferred to the lower third, where the title block,
@@ -828,11 +824,10 @@ enum DuskHeroOverlayStyle {
     case cinematic
 
     #if os(tvOS)
-    /// Top-to-bottom darkening on tvOS. `.standard` / `.soft` must keep the
-    /// long-standing values — the detail heroes share this overlay.
+    /// Top-to-bottom darkening on tvOS.
     var tvVerticalDarkeningStops: [Gradient.Stop] {
         switch self {
-        case .standard, .soft:
+        case .standard:
             return [
                 .init(color: Color.black.opacity(0.18), location: 0),
                 .init(color: Color.black.opacity(0.56), location: 0.62),
@@ -850,8 +845,7 @@ enum DuskHeroOverlayStyle {
     #endif
 
     #if !os(tvOS)
-    /// Top-to-bottom darkening applied across the whole hero. `.soft` keeps the
-    /// upper two thirds close to clear and only ramps up behind the title block.
+    /// Top-to-bottom darkening applied across the whole hero.
     var verticalDarkeningStops: [Gradient.Stop] {
         switch self {
         case .standard:
@@ -870,21 +864,12 @@ enum DuskHeroOverlayStyle {
                 .init(color: Color.black.opacity(0.42), location: 0.78),
                 .init(color: Color.black.opacity(0.72), location: 1),
             ]
-        case .soft:
-            return [
-                .init(color: Color.black.opacity(0.14), location: 0),
-                .init(color: Color.black.opacity(0.14), location: 0.34),
-                .init(color: Color.black.opacity(0.24), location: 0.62),
-                .init(color: Color.black.opacity(0.48), location: 0.82),
-                .init(color: Color.black.opacity(0.70), location: 1),
-            ]
         }
     }
 
     /// Bottom fade into `Color.duskBackground` that blends the hero into the
-    /// page and backs the title block. Both styles still reach full opacity
-    /// before the hero edge so the join to the page stays seamless; `.soft`
-    /// simply holds the fade off until the lower third.
+    /// page and backs the title block. Every style reaches full opacity
+    /// before the hero edge so the join to the page stays seamless.
     var bottomBackgroundFadeStops: [Gradient.Stop] {
         switch self {
         case .cinematic:
@@ -908,17 +893,6 @@ enum DuskHeroOverlayStyle {
                 .init(color: Color.duskBackground, location: 0.88),
                 .init(color: Color.duskBackground, location: 1),
             ]
-        case .soft:
-            return [
-                .init(color: Color.duskBackground.opacity(0), location: 0),
-                .init(color: Color.duskBackground.opacity(0), location: 0.40),
-                .init(color: Color.duskBackground.opacity(0.06), location: 0.52),
-                .init(color: Color.duskBackground.opacity(0.22), location: 0.64),
-                .init(color: Color.duskBackground.opacity(0.48), location: 0.74),
-                .init(color: Color.duskBackground.opacity(0.80), location: 0.84),
-                .init(color: Color.duskBackground, location: 0.92),
-                .init(color: Color.duskBackground, location: 1),
-            ]
         }
     }
     #endif
@@ -928,15 +902,13 @@ enum DuskHeroOverlayStyle {
 /// `duskHeroBackdropBottomFade()`: on iOS the overlay paints the bottom fade
 /// itself, on tvOS the modifier masks the hero out instead. Never paint
 /// `Color.duskBackground` inside the hero on tvOS — see
-/// `duskHeroBackdropBottomFade()` for why. (In Light mode the detail hero
-/// renders this stack dark on a dark base and masks base and all out at its
-/// bottom, so it still ends at zero alpha.)
+/// `duskHeroBackdropBottomFade()` for why.
 ///
-/// Both heroes render it in the dark scheme in either appearance: the hero
+/// The home hero renders it in the dark scheme in either appearance: the hero
 /// is a dark context with white text.
 ///
-/// On tvOS only `.cinematic` changes anything; `.standard` and `.soft` render
-/// the same full-strength scrim they always have.
+/// On tvOS only `.cinematic` changes anything; `.standard` renders the same
+/// full-strength scrim it always has.
 struct DuskHeroBackdropOverlay: View {
     var style: DuskHeroOverlayStyle = .standard
 
