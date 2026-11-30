@@ -1597,10 +1597,18 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
   Libraries, Live TV, Integrations (`SettingsIOSPage` / `TVSettingsPage`, which
   draws the page title on tvOS). On iPhone the sub-page rows lead with a 28 pt
   grey SF Symbol tile (`settingsPageLabel`); iPad and Mac keep plain titles.
-  On a regular-width iPad the Settings tab is a `NavigationSplitView`: the root
-  list is a 320 pt sidebar whose category rows select (neutral fill), and the
-  selected category's page sits in the detail column, whose stack owns the tab's
-  path. Category pages and their sub-pages (Seerr, Trakt, IPTV Sources, …) are
+  On a regular-width iPad the root list is an always-visible 320 pt sidebar
+  whose category rows select (neutral fill; the selected row pops to the
+  category's root), and the selected category's page sits beside it in the one
+  `NavigationStack`, which owns the tab's path and has a large title. Not a
+  `NavigationSplitView` (it brings a Hide Sidebar button) and no second stack
+  for the sidebar: with two stacks, or a split, the floating tab bar insets the
+  tab by its height and both columns start ~54-64 pt below every other tab's
+  title. So the sidebar draws its own "Settings" title row level with the
+  detail's large title, and `SettingsColumnInsets` gives the detail's
+  navigation controller the sidebar as leading safe area (SwiftUI safe-area
+  padding doesn't reach it) plus 54 pt on top on pushed pages, whose back
+  button would otherwise sit under the tab bar. Category pages and their sub-pages (Seerr, Trakt, IPTV Sources, …) are
   `NavigationLink(value: SettingsRoute…)` pushes, so emptying the path on a new
   category returns to its root; keep new sub-page links value-based. iPhone,
   compact width, the More tab and the Mac keep the pushed list.
