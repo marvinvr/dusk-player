@@ -33,9 +33,18 @@ struct MacSidebar: View {
         .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
     }
 
+    /// Monochrome icons in the title's color (white in Dark, the label color in
+    /// Light), whether the window is key or not; the selection highlight stays
+    /// the system's. The default sidebar icon is a vibrant fill that all but
+    /// vanished over the glass sidebar in an inactive window.
     private func row(_ destination: MainTabItem) -> some View {
-        Label(destination.title, systemImage: destination.systemImage)
-            .tag(destination)
+        Label {
+            Text(destination.title)
+        } icon: {
+            Image(systemName: destination.systemImage)
+                .foregroundStyle(.primary)
+        }
+        .tag(destination)
     }
 
     /// `List` selection is optional; the shell always has a destination, so a
