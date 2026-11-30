@@ -148,6 +148,15 @@ enum HLSStartOffset {
         return nil
     }
 
+    /// A rendition playlist of WebVTT segments (`.vtt`/`.webvtt`).
+    static func isSubtitlePlaylist(_ playlist: String) -> Bool {
+        guard let segment = playlist.components(separatedBy: "\n")
+            .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .first(where: { !$0.isEmpty && !$0.hasPrefix("#") }),
+            let url = URL(string: segment) else { return false }
+        return ["vtt", "webvtt"].contains(url.pathExtension.lowercased())
+    }
+
     /// `request` (the init segment's, so it carries the same headers and
     /// User-Agent) aimed at `segment` for its first byte.
     static func primingRequest(for segment: URL, like request: URLRequest) -> URLRequest {

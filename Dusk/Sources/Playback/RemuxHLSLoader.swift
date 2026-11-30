@@ -903,11 +903,14 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
         return relay
     }
 
-    /// A video media playlist (fMP4, `EXT-X-MAP`) starting at
-    /// `startPosition` (`HLSStartOffset`); remembers its init segment and the
-    /// segment to prime before it. Anything else comes back unchanged.
+    /// A video media playlist starting at `startPosition` (`HLSStartOffset`).
+    /// For fMP4 (`EXT-X-MAP`) it also remembers the init segment and the
+    /// segment to prime before it; MPEG-TS has no init, so its first segment
+    /// request already starts the transcode there. WebVTT renditions and
+    /// masters come back unchanged.
     private func startingAtStartPosition(_ playlist: String, serverURL: URL) -> String {
-        guard let startPosition, playlist.contains("#EXT-X-MAP"), playlist.contains("#EXTINF") else { return playlist }
+        guard let startPosition, playlist.contains("#EXTINF"), !HLSStartOffset.isSubtitlePlaylist(playlist) else { return playlist }
+        guard playlist.contains("#EXT-X-MAP") else { return HLSStartOffset.playlist(playlist, startingAt: startPosition) }
         let initURL = playlist.components(separatedBy: "\n")
             .first { $0.hasPrefix("#EXT-X-MAP") }
             .flatMap { HLSAttributeList(line: $0.trimmingCharacters(in: .whitespacesAndNewlines))?.quotedValue(of: "URI") }

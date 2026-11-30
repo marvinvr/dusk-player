@@ -396,6 +396,15 @@ struct JellyfinServerStreamTests {
         #expect(!master.contains("EXT-X-START"))
     }
 
+    @Test("MPEG-TS video playlists start at the offset too; WebVTT renditions are told apart")
+    func startOffsetForTransportStreamsAndSubtitles() {
+        let ts = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0, nodesc\nhls1/main/0.ts?x=1\n#EXTINF:6.0, nodesc\nhls1/main/1.ts?x=1\n"
+        #expect(HLSStartOffset.playlist(ts, startingAt: 9).contains("#EXT-X-START:TIME-OFFSET=9.000,PRECISE=NO"))
+        #expect(!HLSStartOffset.isSubtitlePlaylist(ts))
+        let vtt = "#EXTM3U\n#EXT-X-TARGETDURATION:30\n#EXTINF:30,\nstream.vtt?CopyTimestamps=true&StartPositionTicks=0\n"
+        #expect(HLSStartOffset.isSubtitlePlaylist(vtt))
+    }
+
     @Test("the priming request keeps the init's headers and asks for one byte")
     func primingRequest() throws {
         var initRequest = URLRequest(url: try #require(URL(string: "http://jf/hls1/main/-1.mp4")))
