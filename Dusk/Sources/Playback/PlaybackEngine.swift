@@ -189,6 +189,9 @@ protocol PlaybackEngine: AnyObject {
     /// switches. Nil until the first reading. Views merge it with Plex metadata
     /// through `PlaybackDebugInfo.currentVideoQuality(live:)`.
     var currentVideoQuality: PlaybackVideoQuality? { get }
+    /// The engine's own state for error reports (decoder, thermal state,
+    /// lost pictures…). See `AnalyticsPlaybackDiagnostics`.
+    var errorReportingDiagnostics: AnalyticsPlaybackDiagnostics { get }
 
     // MARK: - Track Selection
 
@@ -293,6 +296,15 @@ extension PlaybackEngine {
 
     var playbackDiagnostics: [PlaybackEngineDiagnostic] { [] }
     var currentVideoQuality: PlaybackVideoQuality? { nil }
+
+    /// What error reports say about the engine's own state. Engines that
+    /// know more (VLCKit: decoder, surface, lost pictures) override it.
+    var errorReportingDiagnostics: AnalyticsPlaybackDiagnostics {
+        AnalyticsPlaybackDiagnostics(
+            thermalState: ProcessInfo.processInfo.thermalState,
+            frameRate: currentVideoQuality?.frameRate
+        )
+    }
     func setVideoFillEnabled(_ enabled: Bool) {}
 
     // Default: subtitle sizing is engine-specific; engines that render text

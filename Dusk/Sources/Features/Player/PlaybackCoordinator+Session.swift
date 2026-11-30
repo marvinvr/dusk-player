@@ -2469,6 +2469,12 @@ extension PlaybackCoordinator {
         )
     }
 
+    /// The playing engine's own state for error reports (decoder, thermal
+    /// state, lost pictures…). Nil when nothing is loaded.
+    var errorReportingDiagnostics: AnalyticsPlaybackDiagnostics? {
+        engine?.errorReportingDiagnostics
+    }
+
     /// The raw Plex version of the server playing now (plex.tv resources'
     /// `productVersion`); `ErrorReporter` keeps only `major.minor.patch`.
     var errorReportingServerVersion: String? {

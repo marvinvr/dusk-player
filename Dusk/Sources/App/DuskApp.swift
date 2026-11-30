@@ -183,6 +183,7 @@ struct DuskApp: App {
         }
         ErrorReporter.provider = { [weak service] in service?.analyticsProvider }
         analyticsClient.provider = { [weak service] in service?.analyticsProvider }
+        ErrorReporter.playbackDiagnostics = { [weak coordinator] in coordinator?.errorReportingDiagnostics }
         let trakt = TraktService(media: service)
         coordinator.traktService = trakt
         _traktService = State(initialValue: trakt)

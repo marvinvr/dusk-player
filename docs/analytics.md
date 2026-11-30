@@ -182,13 +182,14 @@ Properties — the complete list:
 | `tried`, `failed` | `connection_failed` only: sorted distinct candidate classes, `<lan\|tailscale\|remote\|relay>[_plex_direct]_<http\|https>`, e.g. `lan_plex_direct_https,relay_https`. Domain/code or `http_status` (or `kind`) on this category describe the best-ranked failed candidate |
 | `count` | Bucketed (exact to 10, then tens, hundreds, thousands) |
 | `position_min` | `dropped_frames`, `playback_stall_recovery`, `picture_cadence` and `decoder_failed` · `videotoolbox`: playback position in whole minutes (capped at 600), to see whether they cluster in time. Not part of the signature. Sent only when `BuildChannel.isTestFlight` (debug and TestFlight); App Store builds omit it |
-| `surface`, `refresh_hz`, `cadence` | `picture_cadence` only: `metal` / `native` (libvlc's own view, while a subtitle is drawn); the panel refresh in whole Hz from the display link (24, 25, 30, 48, 50, 60, 100, 120, else omitted); `straddle` / `unpresented` / `irregular` |
+| `surface`, `refresh_hz`, `cadence` | `picture_cadence` (`surface` is also on every VLCKit playback report, see the diagnostics row below): `metal` / `native` (libvlc's own view, while a subtitle is drawn); the panel refresh in whole Hz from the display link (24, 25, 30, 48, 50, 60, 100, 120, else omitted); `straddle` / `unpresented` / `irregular` |
 | `engine` | `avplayer`, `vlckit` |
 | `delivery` | `direct_play`, `download`, `transcode`, `server_stream`, `remux`, `airplay`, `live_tv` |
 | `network` | `file`, `lan`, `remote` |
 | `container`, `video_codec`, `audio_codec` | Allowlisted tokens (`mkv`, `hevc`, `eac3`, …), otherwise `other` |
 | `hdr` | `sdr`, `hdr10`, `hlg`, `hdr`, `dv<profile>[.<compat>]` |
 | `resolution` | `sd`, `720p`, `1080p`, `1440p`, `4k`, `8k` from the height |
+| `decoder`, `vt_failures`, `thermal`, `surface`, `scan`, `fps`, `open_min`, `lost_1m` | The playing engine's own state on every playback report (`AnalyticsPlaybackDiagnostics`, from `PlaybackEngine.errorReportingDiagnostics`), so a degrading picture names its cause. `decoder`: libvlc's video decoder module (`videotoolbox`, `avcodec`, …, else `other`). `vt_failures`: mid-play VideoToolbox give-ups on the item, bucketed, only when > 0. `thermal`: `nominal`, `fair`, `serious`, `critical`. `surface`: `metal` (Dusk's renderer) or `native` (libvlc's view). `scan`: `interlaced` once libvlc saw interlaced pictures on the item, else `progressive`. `fps`: a standard rate (`23.976`, `25`, `59.94`) or a whole number. `open_min`: whole minutes since the item was opened (wall clock, capped at 600; not the position, so sent by every build). `lost_1m`: pictures libvlc lost in the last minute (`LostFrameWindow`), bucketed. `thermal` and `fps` come from both engines, the rest from VLCKit only. Not part of the signature |
 | `app_version`, `platform`, `os_version`, `device_model` | e.g. `1.8.0`, `tvos`, `27.0`, `AppleTV14,1` (hardware model identifier, not a device identifier) |
 
 Media fields and the server version are attached to playback categories only

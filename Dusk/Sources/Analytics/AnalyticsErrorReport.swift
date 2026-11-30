@@ -250,6 +250,63 @@ struct AnalyticsMediaProfile: Sendable, Equatable {
     var resolution: String?
 }
 
+/// What the playing engine knows about itself when a playback error is
+/// reported: which decoder runs, how hot the device is, how the picture
+/// reaches the screen. Added to every playback report so a field report of a
+/// degrading picture names its own cause. Technical state only; every value
+/// goes through `AnalyticsErrorSanitizer` on the way out.
+struct AnalyticsPlaybackDiagnostics: Sendable, Equatable {
+    /// libvlc's video decoder module (`videotoolbox`, `avcodec`, …). VLCKit only.
+    var decoder: String?
+    /// Times VideoToolbox gave up mid-play on this item. VLCKit only.
+    var hardwareDecoderFailures: Int?
+    var thermalState: ProcessInfo.ThermalState?
+    /// `metal` (raw frames into Dusk's renderer) or `native` (libvlc's own
+    /// view). VLCKit only.
+    var surface: String?
+    /// `interlaced` once libvlc saw interlaced pictures on this item, else
+    /// `progressive` once it showed any. VLCKit only.
+    var scan: String?
+    var frameRate: Double?
+    /// Wall-clock time since the item was opened (not the position in it).
+    var secondsSinceOpen: TimeInterval?
+    /// Pictures libvlc lost in the last minute of playback, to tell a freeze
+    /// from a steady trickle. VLCKit only.
+    var lostFramesLastMinute: Int?
+}
+
+/// Lost pictures over the last minute, from libvlc's running total. Fed with
+/// every statistics sample; a total that goes down (the input was reopened)
+/// starts over.
+struct LostFrameWindow: Sendable, Equatable {
+    static let span: TimeInterval = 60
+
+    private var samples: [(date: Date, lost: Int)] = []
+
+    static func == (lhs: LostFrameWindow, rhs: LostFrameWindow) -> Bool {
+        lhs.samples.count == rhs.samples.count
+            && zip(lhs.samples, rhs.samples).allSatisfy { $0.date == $1.date && $0.lost == $1.lost }
+    }
+
+    mutating func reset() {
+        samples.removeAll(keepingCapacity: true)
+    }
+
+    mutating func record(lost: Int, at date: Date) {
+        if let last = samples.last, lost < last.lost || date < last.date { samples.removeAll(keepingCapacity: true) }
+        samples.append((date, lost))
+        // Keep one sample at or before the start of the window as its baseline.
+        let start = date.addingTimeInterval(-Self.span)
+        while samples.count > 1, samples[1].date <= start { samples.removeFirst() }
+    }
+
+    /// Nil until there is something to compare against.
+    var lostInWindow: Int? {
+        guard let first = samples.first, let last = samples.last, samples.count > 1 else { return nil }
+        return max(0, last.lost - first.lost)
+    }
+}
+
 /// One error report. Built only through typed fields; `properties` is the
 /// complete list of what leaves the device besides the shared envelope
 /// (`app_version`, `platform`, `os_version`, `device_model`, `language`).
@@ -290,6 +347,8 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     var triedConnections: String?
     var failedConnections: String?
     var media = AnalyticsMediaProfile()
+    /// The engine's own state when it happened (`ErrorReporter` fills it in).
+    var diagnostics = AnalyticsPlaybackDiagnostics()
     /// Set once `ErrorReporter` filled in the playback profile and server
     /// version, so a report sent later (stream outcome) keeps the context of
     /// when it happened.
@@ -402,6 +461,21 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         put("audio_codec", media.audioCodec)
         put("hdr", media.hdr)
         put("resolution", media.resolution)
+        put("decoder", AnalyticsErrorSanitizer.decoder(diagnostics.decoder))
+        if let failures = diagnostics.hardwareDecoderFailures, failures > 0 {
+            result["vt_failures"] = .int(AnalyticsErrorSanitizer.bucket(failures))
+        }
+        put("thermal", diagnostics.thermalState.map(AnalyticsErrorSanitizer.thermal))
+        put("surface", AnalyticsErrorSanitizer.surface(diagnostics.surface))
+        put("scan", AnalyticsErrorSanitizer.scan(diagnostics.scan))
+        put("fps", AnalyticsErrorSanitizer.frameRate(diagnostics.frameRate))
+        // Time since the item opened, not where in it: all builds.
+        if let minutes = AnalyticsErrorSanitizer.positionMinutes(diagnostics.secondsSinceOpen) {
+            result["open_min"] = .int(minutes)
+        }
+        if let lost = diagnostics.lostFramesLastMinute {
+            result["lost_1m"] = .int(AnalyticsErrorSanitizer.bucket(lost))
+        }
         return result
     }
 }
@@ -516,6 +590,34 @@ enum AnalyticsErrorSanitizer {
         case .liveTV: "live_tv"
         case .spatialAudio: "remux"
         }
+    }
+
+    private static let decoders: Set<String> = ["videotoolbox", "avcodec", "dav1d", "libmpeg2", "vpx", "aom"]
+    private static let surfaces: Set<String> = ["metal", "native"]
+    private static let scans: Set<String> = ["interlaced", "progressive"]
+
+    static func decoder(_ raw: String?) -> String? { token(raw, allowed: decoders) }
+    static func surface(_ raw: String?) -> String? { token(raw, allowed: surfaces) }
+    static func scan(_ raw: String?) -> String? { token(raw, allowed: scans) }
+
+    static func thermal(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: "nominal"
+        case .fair: "fair"
+        case .serious: "serious"
+        case .critical: "critical"
+        @unknown default: other
+        }
+    }
+
+    /// A standard rate as text (`23.976`, `25`, `59.94`), anything else as a
+    /// whole number capped at 240.
+    static func frameRate(_ raw: Double?) -> String? {
+        guard let raw, raw.isFinite, raw > 1 else { return nil }
+        let value = PlaybackVideoQuality.snappedFrameRate(raw) ?? raw.rounded()
+        let capped = min(value, 240)
+        return capped == capped.rounded() ? String(Int(capped)) : String(format: "%.3f", capped)
+            .replacingOccurrences(of: #"0+$"#, with: "", options: .regularExpression)
     }
 
     static func engine(_ type: PlaybackEngineType) -> String {
@@ -733,6 +835,8 @@ enum ErrorReporter {
     static var playbackProvider: (@MainActor () -> AnalyticsProvider?)?
     /// The signed-in accounts' providers, for reports with no playback.
     static var provider: (@MainActor () -> AnalyticsProvider?)?
+    /// The playing engine's own state (decoder, thermal state, lost pictures…).
+    static var playbackDiagnostics: (@MainActor () -> AnalyticsPlaybackDiagnostics?)?
 
     static func report(_ report: AnalyticsErrorReport) {
         guard let client else { return }
@@ -761,6 +865,7 @@ enum ErrorReporter {
         if report.provider == nil {
             report.provider = playbackProvider?()
         }
+        if let diagnostics = playbackDiagnostics?() { report.diagnostics = diagnostics }
         return report
     }
 

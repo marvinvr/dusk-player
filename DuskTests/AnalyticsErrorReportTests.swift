@@ -456,3 +456,97 @@ struct AnalyticsErrorCauseTests {
         #expect(report.failedConnections == "remote_https")
     }
 }
+
+@Suite("Playback diagnostics on error reports")
+struct AnalyticsPlaybackDiagnosticsTests {
+    private func text(_ value: AnalyticsValue?) -> String? {
+        switch value {
+        case let .string(string)?: string
+        case let .int(number)?: String(number)
+        case nil: nil
+        }
+    }
+
+    @Test func diagnosticsAreSanitizedOnTheWire() {
+        var report = AnalyticsErrorReport(.droppedFrames, count: 3_400)
+        report.includesPositionMinutes = false
+        report.positionMinutes = 41
+        report.diagnostics = AnalyticsPlaybackDiagnostics(
+            decoder: "avcodec",
+            hardwareDecoderFailures: 2,
+            thermalState: .serious,
+            surface: "metal",
+            scan: "interlaced",
+            frameRate: 29.97,
+            secondsSinceOpen: 41 * 60 + 30,
+            lostFramesLastMinute: 1_234
+        )
+        let properties = report.properties
+        #expect(text(properties["decoder"]) == "avcodec")
+        #expect(text(properties["vt_failures"]) == "2")
+        #expect(text(properties["thermal"]) == "serious")
+        #expect(text(properties["surface"]) == "metal")
+        #expect(text(properties["scan"]) == "interlaced")
+        #expect(text(properties["fps"]) == "29.97")
+        #expect(text(properties["open_min"]) == "41")
+        #expect(text(properties["lost_1m"]) == "1000")
+        // The position stays a TestFlight/debug field; time since open does not.
+        #expect(text(properties["position_min"]) == nil)
+    }
+
+    @Test func unknownTokensBecomeOtherAndEmptyStateIsOmitted() {
+        var report = AnalyticsErrorReport(.droppedFrames)
+        report.diagnostics = AnalyticsPlaybackDiagnostics(decoder: "/Users/someone/plugin", hardwareDecoderFailures: 0)
+        let properties = report.properties
+        #expect(text(properties["decoder"]) == "other")
+        for key in ["vt_failures", "thermal", "surface", "scan", "fps", "open_min", "lost_1m"] {
+            #expect(text(properties[key]) == nil)
+        }
+    }
+
+    @Test func frameRatesAreStandardOrWhole() {
+        #expect(AnalyticsErrorSanitizer.frameRate(23.976) == "23.976")
+        #expect(AnalyticsErrorSanitizer.frameRate(25) == "25")
+        #expect(AnalyticsErrorSanitizer.frameRate(59.94) == "59.94")
+        #expect(AnalyticsErrorSanitizer.frameRate(17.3) == "17")
+        #expect(AnalyticsErrorSanitizer.frameRate(1_000) == "240")
+        #expect(AnalyticsErrorSanitizer.frameRate(0) == nil)
+        #expect(AnalyticsErrorSanitizer.frameRate(nil) == nil)
+    }
+
+    @Test func lostFrameWindowCountsTheLastMinute() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var window = LostFrameWindow()
+        #expect(window.lostInWindow == nil)
+        window.record(lost: 0, at: start)
+        #expect(window.lostInWindow == nil)
+        // A clean hour, then a freeze: only the last minute counts.
+        for second in stride(from: 2, through: 3_600, by: 2) {
+            window.record(lost: 10, at: start.addingTimeInterval(TimeInterval(second)))
+        }
+        #expect(window.lostInWindow == 0)
+        for second in stride(from: 3_602, through: 3_640, by: 2) {
+            window.record(lost: 10 + (second - 3_600) * 24, at: start.addingTimeInterval(TimeInterval(second)))
+        }
+        #expect(window.lostInWindow == 40 * 24)
+    }
+
+    @Test func lostFrameWindowStartsOverWhenTheInputIsReopened() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var window = LostFrameWindow()
+        window.record(lost: 500, at: start)
+        window.record(lost: 900, at: start.addingTimeInterval(2))
+        #expect(window.lostInWindow == 400)
+        // libvlc's counters restart with the reopened input.
+        window.record(lost: 3, at: start.addingTimeInterval(4))
+        #expect(window.lostInWindow == nil)
+        window.record(lost: 8, at: start.addingTimeInterval(6))
+        #expect(window.lostInWindow == 5)
+    }
+
+    @Test func interlaceSignsAreRecognised() {
+        #expect(VLCHardwareDecoderRecovery.isInterlacedVideoSign("Detected interlaced video"))
+        #expect(VLCHardwareDecoderRecovery.isInterlacedVideoSign("VT decoder doesn't handle deinterlacing on iOS, aborting..."))
+        #expect(!VLCHardwareDecoderRecovery.isInterlacedVideoSign("Detected progressive video"))
+    }
+}
