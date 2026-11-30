@@ -40,6 +40,7 @@ by launch arguments:
 | `-DuskScreenshotPlayerMenu media\|more` | Mac player: that play-bar menu opens on its own once its rows settle and stays open |
 | `-DuskScreenshotMute 1` | AVPlayer and VLCKit stay muted whatever the player's volume says (Mac captures run on the host); also works outside screenshot mode, where VLCKit on iOS/tvOS opens media with `:no-audio` (no audio tracks) |
 | `-DuskDebugPlayItem <itemID>` | Not screenshot mode: once the signed-in server is connected, plays that item from its resume point (`-DuskDebugPlayOffset <seconds>` starts there), for checking a server whose browse screens are not built yet (`App/DebugPlaybackLink.swift`) |
+| `-DuskDebugNetwork offline\|hang\|refuse\|plextv` | Not screenshot mode only: fakes a network outage inside the app (no route, no answer, refused, or only plex.tv refused) for offline startup checks (`App/DebugNetworkCondition.swift`, docs/downloads-and-offline.md) |
 
 Hooks: `MediaService` (plex.tv base + token), `MainTabView` (routing + sheet),
 `AppNavigationRoute.screenshotServerPriority`, `SearchView` (query),

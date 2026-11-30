@@ -30,6 +30,11 @@ final class JellyfinSessions: Sendable {
             config.protocolClasses = urlProtocolClasses
             probeConfig.protocolClasses = urlProtocolClasses
         }
+        #if DEBUG
+        if urlProtocolClasses == nil {
+            [config, probeConfig].forEach(DebugNetworkCondition.apply(to:))
+        }
+        #endif
         shared = URLSession(configuration: config, delegate: JellyfinSessionDelegate(), delegateQueue: nil)
         probe = URLSession(configuration: probeConfig, delegate: JellyfinSessionDelegate(), delegateQueue: nil)
     }

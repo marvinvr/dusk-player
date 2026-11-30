@@ -405,13 +405,31 @@ Plex Home bootstrap and discovery fail within a 3 s request/resource budget
 without waiting for connectivity. No-route startup exposes the existing error
 screen on tvOS; iOS retains its guarded Downloads fallback.
 
-Plex Home bootstrap also has to work without plex.tv. Transport failures and
-5xx responses may restore the saved automatically signed-in profile, marked
-`isUsingOfflineHomeSession`; a remembered Home member requires its remembered
-token. This does not complete the Home migration or persist a successful online
-validation. Authentication failures, missing identity, mandatory profile/PIN
-selection and disabled automatic sign-in cannot use this escape hatch. tvOS
-keeps its online bootstrap and has no Downloads fallback.
+Plex Home bootstrap also has to work without plex.tv. Any failure except
+plex.tv rejecting the account (401, `notAuthenticated`, a fresh sign-in still
+propagating) restores the saved profile, marked `isUsingOfflineHomeSession`:
+no route, timeouts, 5xx, and the 403s and HTML pages of captive portals and
+proxies alike. This does not complete the Home migration or persist a
+successful online validation. There are two tiers:
+
+- **Signed in** (`OfflineFallback.canRestoreProfile`): automatic sign-in on,
+  and a Home member has its remembered token. It may reach servers through
+  the stored snapshots (a LAN without internet).
+- **Local-only** (`canOpenLocalDownloads`, `offlineSessionIsLocalOnly`):
+  automatic sign-in off, or a member that was not remembered, and the last
+  profile has no PIN. It opens that profile's Downloads and nothing else:
+  restoring it clears the pool launch seeded from last launch's sessions
+  (stored tokens are kept), `connectAllServers`/`recoverServer` refuse, the
+  coordinator's pass stops after the re-bootstrap, and a member's in-memory
+  token is dropped so the owner's never acts for it. Without this tier the
+  bootstrap screen (Retry / Sign Out) was a dead end on a plane.
+
+A PIN-protected last profile without automatic sign-in still stops at the
+bootstrap screen: a PIN cannot be checked offline. When plex.tv answers again a
+local-only profile goes through the normal bootstrap, usually ending in the
+picker, so the coordinator waits while the player is on screen
+(`isPlayerShowing`). tvOS keeps its online bootstrap and has no Downloads
+fallback.
 
 Network-path recovery and foreground entry re-run connection selection. While
 foregrounded with a network route, offline recovery also retries every 30 seconds
@@ -421,6 +439,13 @@ selection path if plex.tv is unavailable. Successful connections restore the
 normal tabs without interrupting Downloads navigation or local playback.
 `DuskTests/OfflineFallbackTests.swift` covers the decision, profile guards and
 bootstrap with a simulated `notConnectedToInternet` failure.
+
+Jellyfin's pre-pass `/Users/Me` refresh uses the probe session, so a dead
+network costs seconds before its probe fails, not the shared session's 30 s.
+
+To check these on a simulator, DEBUG `-DuskDebugNetwork offline|hang|refuse|plextv`
+(`App/DebugNetworkCondition.swift`) fakes airplane mode, unpaid plane Wi-Fi (no
+answer), refused connections, or only plex.tv down, inside the app.
 
 ## Offline Playback Route
 

@@ -57,6 +57,11 @@ final class PlexClient {
             probeConfig.protocolClasses = urlProtocolClasses
             bootstrapConfig.protocolClasses = urlProtocolClasses
         }
+        #if DEBUG
+        if urlProtocolClasses == nil {
+            [config, slowQueryConfig, probeConfig, bootstrapConfig].forEach(DebugNetworkCondition.apply(to:))
+        }
+        #endif
         self.session = URLSession(configuration: config, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)
         self.slowQuerySession = URLSession(configuration: slowQueryConfig, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)
         self.probeSession = URLSession(configuration: probeConfig, delegate: PlexTransportSessionDelegate(), delegateQueue: nil)

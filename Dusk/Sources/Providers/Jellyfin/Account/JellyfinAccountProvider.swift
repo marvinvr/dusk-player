@@ -351,19 +351,27 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     /// A client for the active user on `baseURL` (the pool's live endpoint
     /// when there is one).
     @MainActor
-    func client(for record: JellyfinAccountRecord, baseURL: URL? = nil) -> JellyfinClient? {
+    func client(
+        for record: JellyfinAccountRecord,
+        baseURL: URL? = nil,
+        transport: (any JellyfinTransport)? = nil
+    ) -> JellyfinClient? {
         guard let token = token(for: record) else { return nil }
         return JellyfinClient(
             baseURL: baseURL ?? recovering?.session(for: record.serverID)?.baseURL ?? record.baseURL,
             identity: .dusk(deviceID: record.deviceID),
             credentials: JellyfinCredentials(accessToken: token, userID: record.userID),
-            transport: sessions.sharedTransport
+            transport: transport ?? sessions.sharedTransport
         )
     }
 
+    /// Runs before every connect pass, so it uses the probe session: on a
+    /// plane's Wi-Fi the shared one waited out its 30 s budget before the
+    /// server was even tried, and the offline Downloads waited with it.
     @MainActor
     func refresh() async throws {
-        guard let record = state.activeRecord, let client = client(for: record) else { return }
+        guard let record = state.activeRecord,
+              let client = client(for: record, transport: sessions.probeTransport) else { return }
         do {
             let user = try await client.send(JellyfinAPI.currentUser())
             guard var current = state.records.first(where: { $0.id == record.id }) else { return }

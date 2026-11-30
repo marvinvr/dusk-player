@@ -482,7 +482,15 @@ final class PlexAccountState {
     var activeHomeUser: PlexHomeUser?
     var homeBootstrapCompleted = false
     /// Cached identity is usable offline; Plex Home still needs online validation.
-    var isUsingOfflineHomeSession = false
+    var isUsingOfflineHomeSession = false {
+        didSet {
+            if !isUsingOfflineHomeSession { offlineSessionIsLocalOnly = false }
+        }
+    }
+    /// The offline identity was not allowed to sign in by itself (automatic
+    /// sign-in off, or a Home member that was not remembered): it opens its
+    /// own downloads and nothing else until an online bootstrap succeeds.
+    var offlineSessionIsLocalOnly = false
     var homeSelectionRequested = false
     var primaryProfileID: String?
     var hasRememberedHomeUserToken = false

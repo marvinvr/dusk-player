@@ -65,6 +65,7 @@ struct ContentView: View {
             await bootstrapHomeIfNeeded()
         }
         .task(id: serverConnectionTaskID) {
+            connections.isPlayerShowing = { [weak playback] in playback?.showPlayer == true }
             connections.start(media: media)
             await connections.connectIfNeeded(session: media.activeProfileID)
         }

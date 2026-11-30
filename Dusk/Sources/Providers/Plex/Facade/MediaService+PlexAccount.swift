@@ -63,6 +63,11 @@ extension MediaService {
         get { plexAccount.state.isUsingOfflineHomeSession }
         set { plexAccount.state.isUsingOfflineHomeSession = newValue }
     }
+    /// The offline profile may play its downloads but never reach a server
+    /// (see `restoreOfflineHomeSession`).
+    var offlineSessionIsLocalOnly: Bool {
+        plexAccount.state.offlineSessionIsLocalOnly
+    }
     var homeSelectionRequested: Bool {
         get { plexAccount.state.homeSelectionRequested }
         set { plexAccount.state.homeSelectionRequested = newValue }

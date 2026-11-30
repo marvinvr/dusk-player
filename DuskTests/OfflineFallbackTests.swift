@@ -64,13 +64,24 @@ struct OfflineFallbackTests {
         #expect(!error.localizedDescription.contains("DecodingError"))
     }
 
-    @Test func authenticationAndInvalidResponsesCannotRestoreACachedSession() {
+    @Test func onlyARejectedAccountEndsTheCachedSession() {
         #expect(OfflineFallback.permitsCachedSession(after: MediaServiceError.networkError("Offline")))
+        #expect(OfflineFallback.permitsCachedSession(after: MediaServiceError.requestTimedOut))
         #expect(OfflineFallback.permitsCachedSession(after: MediaServiceError.httpError(statusCode: 503)))
+        // A captive portal or proxy: plex.tv itself never answered.
+        #expect(OfflineFallback.permitsCachedSession(after: MediaServiceError.httpError(statusCode: 403)))
+        #expect(OfflineFallback.permitsCachedSession(after: MediaServiceError.decodingError("Invalid")))
         #expect(!OfflineFallback.permitsCachedSession(after: MediaServiceError.unauthorized))
-        #expect(!OfflineFallback.permitsCachedSession(after: MediaServiceError.httpError(statusCode: 403)))
-        #expect(!OfflineFallback.permitsCachedSession(after: MediaServiceError.decodingError("Invalid")))
+        #expect(!OfflineFallback.permitsCachedSession(after: MediaServiceError.notAuthenticated))
         #expect(!OfflineFallback.permitsCachedSession(after: CancellationError()))
+    }
+
+    @Test func unprotectedLastProfileOpensItsDownloadsWithoutSigningIn() {
+        #expect(OfflineFallback.canOpenLocalDownloads(primaryProfileID: "owner", homeProfileID: nil, homeProfileIsProtected: false))
+        #expect(OfflineFallback.canOpenLocalDownloads(primaryProfileID: "owner", homeProfileID: "member", homeProfileIsProtected: false))
+        #expect(!OfflineFallback.canOpenLocalDownloads(primaryProfileID: "owner", homeProfileID: "member", homeProfileIsProtected: true))
+        #expect(!OfflineFallback.canOpenLocalDownloads(primaryProfileID: "owner", homeProfileID: "owner", homeProfileIsProtected: true))
+        #expect(!OfflineFallback.canOpenLocalDownloads(primaryProfileID: nil, homeProfileID: nil, homeProfileIsProtected: false))
     }
 
     @Test @MainActor func bootstrapFailsFastWithoutARoute() async {
@@ -123,6 +134,36 @@ struct OfflineFallbackTests {
         #expect(service.isUsingOfflineHomeSession)
         #expect(service.activeProfileID == "offline-owner")
         #expect(UserDefaults.standard.object(forKey: MediaService.defaultsHomeMigrationCompletedKey) as? Bool == migration)
+    }
+
+    /// The reported dead end: automatic sign-in off, cold launch on a plane.
+    @Test @MainActor func offlineBootstrapWithoutAutomaticSignInOpensLocalDownloadsOnly() async throws {
+        let service = MediaService(urlProtocolClasses: [OfflineBootstrapStub.self])
+        defer {
+            service.session.invalidateAndCancel()
+            service.slowQuerySession.invalidateAndCancel()
+            service.probeSession.invalidateAndCancel()
+            service.bootstrapSession.invalidateAndCancel()
+        }
+        service.primaryAccountToken = "offline-test"
+        service.activeAccountToken = "offline-test"
+        service.primaryProfileID = "offline-owner"
+        service.activeHomeUser = nil
+        let defaults = UserDefaults.standard
+        let automaticSignIn = defaults.object(forKey: MediaService.defaultsAutomaticHomeSignInKey)
+        service.automaticHomeSignIn = false
+        defer {
+            if let automaticSignIn {
+                defaults.set(automaticSignIn, forKey: MediaService.defaultsAutomaticHomeSignInKey)
+            } else {
+                defaults.removeObject(forKey: MediaService.defaultsAutomaticHomeSignInKey)
+            }
+        }
+        try await service.bootstrapHomeSession()
+        #expect(service.isSessionReady)
+        #expect(service.isUsingOfflineHomeSession)
+        #expect(service.offlineSessionIsLocalOnly)
+        #expect(service.activeProfileID == "offline-owner")
     }
     #endif
 

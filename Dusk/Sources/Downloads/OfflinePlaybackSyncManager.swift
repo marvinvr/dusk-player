@@ -385,7 +385,11 @@ final class OfflinePlaybackSyncManager {
 
     private func handleNetworkPathUpdate(_ path: NWPath) {
         let wasAvailable = isNetworkAvailable
+        #if DEBUG
+        isNetworkAvailable = DebugNetworkCondition.isSatisfied(path)
+        #else
         isNetworkAvailable = path.status == .satisfied
+        #endif
 
         if !wasAvailable && isNetworkAvailable {
             Task { @MainActor [weak self] in

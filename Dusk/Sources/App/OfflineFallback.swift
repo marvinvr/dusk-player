@@ -36,12 +36,27 @@ enum OfflineFallback {
         return primaryProfileID != nil
     }
 
+    /// When `canRestoreProfile` says no, the last profile can still open its
+    /// own downloads (local files only, no server) unless a PIN guards it:
+    /// with no plex.tv there is no "who's watching" to ask, and a dead end
+    /// with Retry and Sign Out helps nobody on a plane.
+    static func canOpenLocalDownloads(
+        primaryProfileID: String?,
+        homeProfileID: String?,
+        homeProfileIsProtected: Bool
+    ) -> Bool {
+        guard !homeProfileIsProtected else { return false }
+        return homeProfileID != nil || primaryProfileID != nil
+    }
+
+    /// Only plex.tv rejecting the account ends the offline session. Anything
+    /// else (no route, a timeout, a captive portal or proxy answering 403 or
+    /// an HTML page, an outage) says plex.tv could not be used.
     static func permitsCachedSession(after error: Error) -> Bool {
         guard let error = error as? MediaServiceError else { return false }
         switch error {
-        case .networkError: return true
-        case .httpError(let status): return (500...599).contains(status)
-        default: return false
+        case .unauthorized, .notAuthenticated, .authenticationPending: return false
+        default: return true
         }
     }
 }
