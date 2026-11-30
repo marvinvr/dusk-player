@@ -239,13 +239,23 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
   labels, poster progress, and image URL selection.
 - Use `DuskAsyncImage` for Plex artwork. It integrates app image caching and can route
   Plex image requests through `PlexService` when needed.
-- Use `DetailHeroBackdrop` with `DuskHeroBackdropOverlay` for full-bleed hero artwork,
-  and always apply `duskHeroBackdropBottomFade()` to the backdrop + overlay stack.
+- Detail heroes (movie/show/season/episode, every platform) put `DetailHeroScrim`
+  over `DetailHeroBackdrop` and melt into the page with `detailHeroMeltMask`, like
+  Infuse: the art holds full strength to the hero's last stretch (170 pt tvOS,
+  100 pt iOS/Mac) and darkens only behind the text — a top band under the bars, a
+  leading wash + bottom-leading pool behind the title column (tvOS, iPad, Mac) and a
+  bottom band behind the full-width text (iPad/Mac synopsis, iPhone's centered
+  column, which gets no leading wash). Black only, and the mask reaches zero alpha
+  above the bottom edge, so the tvOS seam rule below holds. Per-platform values live
+  in `DetailHeroScrim.Metrics`.
+- The Home hero uses `DetailHeroBackdrop` with `DuskHeroBackdropOverlay` for its
+  full-bleed artwork, and always applies `duskHeroBackdropBottomFade()` to the
+  backdrop + overlay stack.
   The overlay owns the shared top and leading scrims; the bottom fade into the page
   is platform-split: on iOS the overlay paints a `Color.duskBackground` gradient and
   cap, on tvOS the modifier instead masks the hero to fully transparent so the page
   background underneath is the only fill at the hero boundary. The modifier's style
-  picks the tvOS mask curve: `.standard` (the default) for detail heroes, `.compact`
+  picks the tvOS mask curve: `.standard` (the default), `.compact`
   for a shorter, lighter fade that reveals more of the backdrop, and `.fullBleed` for
   a hero that owns the whole display — it holds full strength to ~86% and only
   vignettes across the last stretch. Every case must still reach, and hold, zero
@@ -253,14 +263,10 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, and `docs/data-and-p
   On iOS the overlay's own scrim strength is selectable via its `style`: the iPhone home
   hero keeps the default `.standard`, the regular-width iPad home hero uses `.cinematic`
   (short top band for the status bar/toolbar, nearly clear middle, darkening and the
-  `duskBackground` fade held to the lower third), while the movie/show/season/episode detail heroes pass
-  `.soft` to hold the darkening and bottom fade off until the lower third so more of the
-  backdrop reads through behind the title block. `.standard` and `.soft` differ on iOS
-  only — on tvOS both render the long-standing full-strength vertical scrim. The one
-  overlay style that changes tvOS is `.cinematic` (0.10 → 0.20@55% → 0.62@82% →
-  0.88), used **only** by the home hero (full-screen on tvOS, near-full-screen on iPad) so the artwork stays nearly
-  unscrimmed above the title block; the shared leading ramp is unchanged. Do not
-  repoint the detail heroes at it.
+  `duskBackground` fade held to the lower third). The one overlay style that
+  changes tvOS is `.cinematic` (0.10 → 0.20@55% → 0.62@82% → 0.88), used by the
+  full-screen tvOS home hero so the artwork stays nearly unscrimmed above the title
+  block; the shared leading ramp is unchanged.
   Never paint `Color.duskBackground` (gradient or solid) inside a hero subtree on
   tvOS: real Apple TV HDR output resolves hero-subtree fills and the plain page
   background through different color pipelines, so two stacked fills of the same

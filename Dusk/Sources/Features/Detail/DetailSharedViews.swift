@@ -415,10 +415,12 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
                 blursImage: blursBackdrop
             )
 
-            DuskHeroBackdropOverlay(style: .soft)
+            DetailHeroScrim(isCentered: usesFullWidthDetailActionButtons(for: sizeClass))
         }
         .frame(width: containerWidth, height: heroHeight, alignment: .leading)
-        .duskHeroBackdropBottomFade()
+        // The art holds full strength to the last stretch and melts into the
+        // page there (a mask, so the page fill is the only colour at the seam).
+        .mask { detailHeroMeltMask(fadeStart: max(0, 1 - Self.meltHeight / max(heroHeight, 1))) }
 
         let content = heroContent(titleArtworkHeight: titleArtworkHeight)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -470,6 +472,16 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
                     : heroHeight * DetailHeroToolbarScheme.artworkFraction,
                 topInset: topInset
             ))
+        #endif
+    }
+
+    /// The hero's last stretch, where the art melts into the page. Everything
+    /// above it is art at full strength under `DetailHeroScrim`.
+    private static var meltHeight: CGFloat {
+        #if os(tvOS)
+        170
+        #else
+        100
         #endif
     }
 
@@ -765,7 +777,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
                 keepsPreviousImageWhileLoading: keepsPreviousBackdropWhileLoading,
                 blursImage: blursBackdrop
             )
-            MacDetailHeroScrim(fadeStart: fadeStart, holdsDarkThroughFade: macIsLightPage)
+            DetailHeroScrim(holdsDarkFrom: macIsLightPage ? fadeStart : nil)
         }
         .environment(\.colorScheme, .dark)
         .frame(width: containerWidth, height: height, alignment: .leading)
@@ -774,26 +786,22 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
         // Light mode: short and steep, so dark meets the page without a long
         // mid-grey band. Dark mode: the longer eased ramp.
         .mask {
-            LinearGradient(
-                stops: macIsLightPage ? [
-                    .init(color: .black, location: 0),
-                    .init(color: .black, location: fadeStart),
-                    .init(color: .black.opacity(0.72), location: fadeStart + fadeSpan * 0.25),
-                    .init(color: .black.opacity(0.32), location: fadeStart + fadeSpan * 0.55),
-                    .init(color: .black.opacity(0.08), location: fadeStart + fadeSpan * 0.82),
-                    .init(color: .clear, location: 1),
-                ] : [
-                    .init(color: .black, location: 0),
-                    .init(color: .black, location: fadeStart),
-                    .init(color: .black.opacity(0.9), location: fadeStart + fadeSpan * 0.2),
-                    .init(color: .black.opacity(0.62), location: fadeStart + fadeSpan * 0.45),
-                    .init(color: .black.opacity(0.28), location: fadeStart + fadeSpan * 0.7),
-                    .init(color: .black.opacity(0.07), location: fadeStart + fadeSpan * 0.88),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            if macIsLightPage {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: fadeStart),
+                        .init(color: .black.opacity(0.72), location: fadeStart + fadeSpan * 0.25),
+                        .init(color: .black.opacity(0.32), location: fadeStart + fadeSpan * 0.55),
+                        .init(color: .black.opacity(0.08), location: fadeStart + fadeSpan * 0.82),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            } else {
+                detailHeroMeltMask(fadeStart: fadeStart)
+            }
         }
         .offset(x: -backgroundLeadingInset)
         .allowsHitTesting(false)
@@ -1044,65 +1052,121 @@ struct DetailMacMediaSection: View {
     }
 }
 
-/// The Mac detail hero's dark scrim: a light darkening under the toolbar, a
-/// strong leading wash behind the title column, a bottom-leading pool behind
-/// the metadata and actions (busy, bright art), and a bottom darkening that
-/// peaks where the fade into the page starts. Black only, so the hero reads
-/// the same in Light and Dark mode.
-private struct MacDetailHeroScrim: View {
-    /// Where the hero starts fading into the page (fraction of its height).
-    var fadeStart: CGFloat = 1
-    /// Light pages: stay fully dark through the (short) fade, so the mask
-    /// takes dark straight to the page colour instead of lightening first.
-    var holdsDarkThroughFade = false
+#endif
+
+/// The detail hero's black scrim, laid out like Infuse's: the artwork stays
+/// bright wherever there is no text and darkens only behind the title block.
+/// A light band under the bars at the top; on left-aligned heroes (tvOS, iPad,
+/// Mac) a leading wash and a bottom-leading pool behind the title column; and
+/// a band across the bottom behind the full-width text (the iPad/Mac synopsis
+/// column, iPhone's centered column). Black only, so the hero reads the same
+/// in Light and Dark mode. The melt into the page is the hero's bottom mask
+/// (`detailHeroMeltMask`), so the art runs at full strength almost to the
+/// hero's bottom edge.
+struct DetailHeroScrim: View {
+    /// iPhone's centered column: no leading wash or pool, a taller bottom band.
+    var isCentered = false
+    /// Mac Light mode: where its short, steep fade starts. The bottom stays
+    /// dark through it, so the mask takes dark straight to the light page.
+    var holdsDarkFrom: CGFloat?
 
     var body: some View {
         ZStack {
             LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.35), location: 0),
-                    .init(color: .black.opacity(0), location: 0.22),
-                ],
+                stops: Self.blackStops([(Metrics.topAlpha, 0), (0, Metrics.topEnd)]),
                 startPoint: .top,
                 endPoint: .bottom
             )
+            if !isCentered {
+                LinearGradient(
+                    stops: Self.blackStops(Metrics.leadingWash),
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                EllipticalGradient(
+                    stops: Self.blackStops([(Metrics.poolAlpha, 0), (Metrics.poolAlpha * 0.6, 0.45), (0, 1)]),
+                    center: .bottomLeading,
+                    startRadiusFraction: 0,
+                    endRadiusFraction: Metrics.poolRadius
+                )
+            }
             LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.78), location: 0),
-                    .init(color: .black.opacity(0.48), location: 0.34),
-                    .init(color: .black.opacity(0.12), location: 0.68),
-                    .init(color: .black.opacity(0), location: 1),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            EllipticalGradient(
-                stops: [
-                    .init(color: .black.opacity(0.5), location: 0),
-                    .init(color: .black.opacity(0.32), location: 0.45),
-                    .init(color: .black.opacity(0), location: 1),
-                ],
-                center: .bottomLeading,
-                startRadiusFraction: 0,
-                endRadiusFraction: 0.75
-            )
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0), location: max(0, fadeStart - 0.6)),
-                    .init(color: .black.opacity(0.55), location: max(0, fadeStart - 0.2)),
-                    .init(color: .black.opacity(0.8), location: fadeStart),
-                    // Eases off inside the fade, so the hero's tail melts
-                    // into the page instead of ending in a near-black band.
-                    .init(color: .black.opacity(holdsDarkThroughFade ? 0.8 : 0.45), location: 1),
-                ],
+                stops: Self.blackStops(bottomBand),
                 startPoint: .top,
                 endPoint: .bottom
             )
         }
         .allowsHitTesting(false)
     }
+
+    private var bottomBand: [(Double, CGFloat)] {
+        if let fadeStart = holdsDarkFrom {
+            return [(0, max(0, fadeStart - 0.6)), (0.55, max(0, fadeStart - 0.2)), (0.8, fadeStart), (0.8, 1)]
+        }
+        return isCentered ? Metrics.centeredBottomBand : Metrics.bottomBand
+    }
+
+    private static func blackStops(_ stops: [(Double, CGFloat)]) -> [Gradient.Stop] {
+        stops.map { .init(color: .black.opacity($0.0), location: $0.1) }
+    }
+
+    /// Per-platform tuning: (opacity, location) pairs, locations as fractions
+    /// of the hero's width (leading wash) or height (everything else). Tuned on
+    /// Knives Out / Ted Lasso against Infuse's detail pages.
+    private enum Metrics {
+        #if os(tvOS)
+        // The title column ends near 48% of the width: a wide wash behind it,
+        // the right half stays clear.
+        static let topAlpha = 0.28
+        static let topEnd: CGFloat = 0.16
+        static let leadingWash: [(Double, CGFloat)] = [(0.84, 0), (0.74, 0.24), (0.52, 0.40), (0.20, 0.56), (0, 0.72)]
+        static let poolAlpha = 0.5
+        static let poolRadius: CGFloat = 0.8
+        static let bottomBand: [(Double, CGFloat)] = [(0, 0.45), (0.28, 0.78), (0.5, 1)]
+        #elseif os(macOS)
+        static let topAlpha = 0.35
+        static let topEnd: CGFloat = 0.22
+        static let leadingWash: [(Double, CGFloat)] = [(0.78, 0), (0.48, 0.34), (0.12, 0.68), (0, 1)]
+        static let poolAlpha = 0.5
+        static let poolRadius: CGFloat = 0.75
+        static let bottomBand: [(Double, CGFloat)] = [(0, 0.35), (0.35, 0.58), (0.6, 0.75), (0.66, 1)]
+        #else
+        // iPad: the synopsis column runs to the right edge, so the bottom
+        // band carries most of the text's contrast.
+        static let topAlpha = 0.30
+        static let topEnd: CGFloat = 0.14
+        static let leadingWash: [(Double, CGFloat)] = [(0.72, 0), (0.52, 0.25), (0.20, 0.46), (0, 0.66)]
+        static let poolAlpha = 0.45
+        static let poolRadius: CGFloat = 0.7
+        static let bottomBand: [(Double, CGFloat)] = [(0, 0.40), (0.30, 0.60), (0.52, 0.74), (0.60, 0.86), (0.62, 1)]
+        #endif
+        /// iPhone: bright above the logo, dark from the metadata down.
+        static let centeredBottomBand: [(Double, CGFloat)] = [(0, 0.30), (0.22, 0.48), (0.50, 0.60), (0.64, 0.70), (0.70, 0.82), (0.72, 1)]
+    }
 }
-#endif
+
+/// The detail hero's melt into the page: full strength down to `fadeStart`
+/// (a fraction of the hero's height), then an eased ramp that reaches, and
+/// holds, zero alpha just above the bottom edge, so the page fill is the only
+/// colour at the seam (see `duskHeroBackdropBottomFade()` for why tvOS needs
+/// that).
+func detailHeroMeltMask(fadeStart: CGFloat) -> LinearGradient {
+    let span = 1 - fadeStart
+    return LinearGradient(
+        stops: [
+            .init(color: .black, location: 0),
+            .init(color: .black, location: fadeStart),
+            .init(color: .black.opacity(0.9), location: fadeStart + span * 0.2),
+            .init(color: .black.opacity(0.62), location: fadeStart + span * 0.45),
+            .init(color: .black.opacity(0.28), location: fadeStart + span * 0.7),
+            .init(color: .black.opacity(0.07), location: fadeStart + span * 0.88),
+            .init(color: .clear, location: fadeStart + span * 0.96),
+            .init(color: .clear, location: 1),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+}
 
 extension DetailHeroSection where Supertitle == EmptyView {
     init(
