@@ -25,7 +25,9 @@ enum SmartDownloadBackgroundPolicy {
 /// Runs the Keep Next N refill while Dusk is not open: a `BGProcessingTask`
 /// that waits for power and network (iOS typically picks overnight on the
 /// charger), plus a cheap `BGAppRefreshTask` for the same refill when iOS
-/// grants one. Both are scheduled only while a rule exists; the transfers
+/// grants one. The same run retries failed downloads that are due
+/// (`DownloadManager.retryFailedDownloadsIfDue`). Both are scheduled only
+/// while a rule or a retryable failure exists; the transfers
 /// themselves continue in the existing background URLSession.
 @MainActor
 enum SmartDownloadBackgroundRefill {
@@ -47,6 +49,7 @@ enum SmartDownloadBackgroundRefill {
     }
 
     /// Called when the app leaves the foreground and after every run.
+    /// `hasRules`: a Keep Next N rule or a failed download to retry exists.
     static func schedule(hasRules: Bool) {
         guard hasRules else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: processingIdentifier)
@@ -76,7 +79,7 @@ enum SmartDownloadBackgroundRefill {
 
     private static func perform(downloadManager: DownloadManager) async -> Bool {
         let success = await downloadManager.runBackgroundSmartRefill()
-        schedule(hasRules: !downloadManager.storedSmartDownloadRules.isEmpty)
+        schedule(hasRules: downloadManager.hasBackgroundDownloadWork)
         return success
     }
 

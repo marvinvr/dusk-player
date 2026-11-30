@@ -249,6 +249,12 @@ struct DownloadedMediaRecord: Codable, Sendable, Identifiable, Hashable {
     var errorMessage: String?
     var addedAt: Date
     var updatedAt: Date
+    /// Why the last attempt failed (nil: not failed, or failed before Dusk
+    /// recorded it). Drives the automatic retry (`DownloadRetryPolicy`).
+    var failureKind: DownloadFailureKind? = nil
+    var failedAt: Date? = nil
+    /// Automatic retries since the last manual start or retry.
+    var autoRetryCount: Int = 0
 
     enum CodingKeys: String, CodingKey {
         case accountProfileID, serverID, serverName, provider, itemID = "ratingKey", type, isClip
@@ -262,6 +268,7 @@ struct DownloadedMediaRecord: Codable, Sendable, Identifiable, Hashable {
         case relativeVideoPath, externalSubtitlePaths, hasMissingExternalSubtitles, resumeDataPath, downloadTaskIdentifier, wasPausedForProfileSwitch
         case status, progress, downloadedBytes, totalBytes
         case errorMessage, addedAt, updatedAt
+        case failureKind, failedAt, autoRetryCount
     }
 
     /// The record's provider; a record without a tag is Plex.
@@ -372,6 +379,9 @@ extension DownloadedMediaRecord {
         errorMessage = try container.decodeIfPresent(String.self, forKey: .errorMessage)
         addedAt = try container.decode(Date.self, forKey: .addedAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        failureKind = try? container.decodeIfPresent(DownloadFailureKind.self, forKey: .failureKind)
+        failedAt = try container.decodeIfPresent(Date.self, forKey: .failedAt)
+        autoRetryCount = try container.decodeIfPresent(Int.self, forKey: .autoRetryCount) ?? 0
     }
 }
 
@@ -480,5 +490,10 @@ extension DownloadedMediaRecord {
         try container.encodeIfPresent(errorMessage, forKey: .errorMessage)
         try container.encode(addedAt, forKey: .addedAt)
         try container.encode(updatedAt, forKey: .updatedAt)
+        try container.encodeIfPresent(failureKind, forKey: .failureKind)
+        try container.encodeIfPresent(failedAt, forKey: .failedAt)
+        if autoRetryCount != 0 {
+            try container.encode(autoRetryCount, forKey: .autoRetryCount)
+        }
     }
 }

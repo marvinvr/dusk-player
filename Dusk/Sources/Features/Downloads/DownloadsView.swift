@@ -859,7 +859,9 @@ private struct MacDownloadQueueRow: View {
         case .completed:
             return "Downloaded"
         case .failed:
-            return record.errorMessage ?? "Failed"
+            return [record.errorMessage ?? "Failed", downloadManager.autoRetryNote(for: record)]
+                .compactMap { $0 }
+                .joined(separator: " ")
         case .cancelled:
             return "Cancelled"
         }
@@ -1096,6 +1098,12 @@ private struct DownloadQueueRow: View {
                             .font(.caption2)
                             .foregroundStyle(Color.duskTextSecondary)
                             .lineLimit(2)
+                    }
+
+                    if let retryNote = downloadManager.autoRetryNote(for: record) {
+                        Text(retryNote)
+                            .font(.caption2)
+                            .foregroundStyle(Color.duskTextSecondary)
                     }
                 }
 

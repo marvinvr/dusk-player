@@ -200,6 +200,7 @@ final class DownloadManager {
         guard !appeared.isEmpty else { return }
         processQueueIfNeeded()
         backfillExternalSubtitles(serverIDs: appeared)
+        retryFailedDownloadsIfDue()
         refillSmartDownloads(serverIDs: appeared)
     }
 
@@ -692,6 +693,7 @@ final class DownloadManager {
         isQueuePaused = false
         processQueueIfNeeded()
         backfillExternalSubtitles(serverIDs: Set(media.pool.connections.map(\.serverID)))
+        retryFailedDownloadsIfDue()
         refillSmartDownloads()
     }
 
@@ -710,8 +712,17 @@ final class DownloadManager {
         noteUserStartedDownloads()
     }
 
-    private func retryDownload(globalKey: String) {
+    /// `automatic`: the retry pass (`retryFailedDownloadsIfDue`) counts the
+    /// attempt; a retry from the user starts a fresh streak.
+    private func retryDownload(globalKey: String, automatic: Bool = false) {
         guard let index = storedRecords.firstIndex(where: { $0.globalKey == globalKey }) else { return }
+        if automatic {
+            storedRecords[index].autoRetryCount += 1
+        } else {
+            storedRecords[index].autoRetryCount = 0
+            storedRecords[index].failureKind = nil
+            storedRecords[index].failedAt = nil
+        }
         fileStore.deleteResumeData(relativePath: storedRecords[index].resumeDataPath)
         enqueueQueueRemoval(for: storedRecords[index])
         storedRecords[index].queueClientIdentifier = nil
@@ -864,7 +875,85 @@ final class DownloadManager {
 
     func resumePendingWork() {
         processQueueIfNeeded()
+        retryFailedDownloadsIfDue()
         refillSmartDownloads()
+    }
+
+    // MARK: - Automatic retry
+
+    /// Failed downloads that may still be retried automatically: storage and
+    /// transient failures with attempts left. Movies, episodes and videos
+    /// only; a failed show/season placeholder is the user's to retry.
+    private func isAutoRetryCandidate(_ record: DownloadedMediaRecord) -> Bool {
+        record.status == .failed
+            && (record.type == .movie || record.type == .episode || record.type == .clip)
+            && DownloadRetryPolicy.hasAttemptsLeft(kind: record.failureKind, attempts: record.autoRetryCount)
+    }
+
+    /// Any profile has a failed download the background task could retry.
+    var hasAutoRetryCandidates: Bool {
+        storedRecords.contains(where: isAutoRetryCandidate)
+    }
+
+    /// Whether the background refill task has anything to do.
+    var hasBackgroundDownloadWork: Bool {
+        !storedSmartDownloadRules.isEmpty || hasAutoRetryCandidates
+    }
+
+    /// One retry pass, run wherever Keep Next N refills (foreground, profile
+    /// activation, a server coming back, a finished episode, the background
+    /// task). Transient failures wait out `DownloadRetryPolicy`'s backoff;
+    /// storage failures retry only when the file fits now, oldest first, each
+    /// admitted file counting against the space left for the next. Retries
+    /// run silently (no Live Activity) through the normal queue, so original
+    /// downloads go to the background URLSession like any other.
+    @discardableResult
+    func retryFailedDownloadsIfDue(now: Date = .now) -> Set<String> {
+        guard media.isSessionReady, media.activeProfileID?.nilIfEmpty != nil,
+              !isReconcilingTransfers, !isProfileSwitching, !isQueuePaused,
+              !(preferences.downloadsWifiOnly && isNetworkConstrained) else { return [] }
+        let candidates = records
+            .filter {
+                isAutoRetryCandidate($0)
+                    && !deletingDownloadIDs.contains($0.globalKey)
+                    && isServerConnected($0.serverID)
+                    && DownloadRetryPolicy.isDue(
+                        kind: $0.failureKind, attempts: $0.autoRetryCount, failedAt: $0.failedAt, now: now
+                    )
+            }
+            .sorted { $0.addedAt < $1.addedAt }
+        guard !candidates.isEmpty else { return [] }
+
+        let availableBytes = fileStore.availableStorageBytes()
+        let reserveBytes = preferences.downloadFreeSpaceReserve.bytes
+        var pendingBytes = storedRecords
+            .filter { $0.status == .downloading }
+            .reduce(Int64(0)) { $0 + remainingBytes(for: $1) }
+        var retried: Set<String> = []
+        for record in candidates {
+            let expectedBytes = max(0, expectedVideoSize(for: record) ?? 0)
+            if record.failureKind == .storage, let availableBytes,
+               !DownloadQueuePolicy.hasRoom(
+                   availableBytes: availableBytes,
+                   expectedBytes: expectedBytes,
+                   reserveBytes: reserveBytes,
+                   otherPendingBytes: pendingBytes
+               ) {
+                continue
+            }
+            pendingBytes += expectedBytes
+            retryDownload(globalKey: record.globalKey, automatic: true)
+            retried.insert(record.globalKey)
+        }
+        return retried
+    }
+
+    /// The retry note under a failed download, nil when only the user can retry.
+    func autoRetryNote(for record: DownloadedMediaRecord) -> String? {
+        guard isAutoRetryCandidate(record) else { return nil }
+        return record.failureKind == .storage
+            ? "Retries once there is enough free space."
+            : "Retries automatically."
     }
 
     /// Wi-Fi Only is enforced by URLSession, not by pausing: every transfer
@@ -1703,6 +1792,8 @@ final class DownloadManager {
                 $0.status = .failed
                 $0.downloadTaskIdentifier = nil
                 $0.errorMessage = downloadErrorMessage(for: error)
+                $0.failureKind = failureKind(for: error)
+                $0.failedAt = .now
                 $0.updatedAt = .now
             }
         }
@@ -1982,6 +2073,9 @@ final class DownloadManager {
                 item.downloadTaskIdentifier = nil
                 // Keep original media/part identity for version selection.
                 item.errorMessage = nil
+                item.failureKind = nil
+                item.failedAt = nil
+                item.autoRetryCount = 0
                 item.updatedAt = .now
             }
             enqueueQueueRemoval(for: record)
@@ -2002,6 +2096,8 @@ final class DownloadManager {
                 item.wasPausedForProfileSwitch = false
                 item.downloadTaskIdentifier = nil
                 item.errorMessage = downloadErrorMessage(for: error)
+                item.failureKind = failureKind(for: error)
+                item.failedAt = .now
                 item.updatedAt = .now
             }
         }
@@ -2654,6 +2750,8 @@ final class DownloadManager {
                 item.wasPausedForProfileSwitch = false
                 item.downloadTaskIdentifier = nil
                 item.errorMessage = downloadErrorMessage(for: error)
+                item.failureKind = failureKind(for: error)
+                item.failedAt = .now
                 item.updatedAt = .now
             }
             lastProgressPersistDates.removeValue(forKey: globalKey)
@@ -2840,6 +2938,8 @@ final class DownloadManager {
                 ErrorReporter.report(.downloadFailed, reason: .validate, error: error)
                 record.status = .failed
                 record.errorMessage = downloadErrorMessage(for: error)
+                record.failureKind = failureKind(for: error)
+                record.failedAt = .now
                 record.downloadTaskIdentifier = nil
                 record.resumeDataPath = nil
                 record.updatedAt = .now
@@ -2915,6 +3015,26 @@ final class DownloadManager {
         return error.localizedDescription
     }
 
+    /// How the automatic retry treats this failure (`DownloadRetryPolicy`).
+    private func failureKind(for error: Error) -> DownloadFailureKind {
+        if let downloadError = error as? DownloadManagerError {
+            switch downloadError {
+            case .insufficientStorage:
+                return .storage
+            case let .invalidDownloadStatus(statusCode):
+                return DownloadRetryPolicy.classify(httpStatus: statusCode)
+            case .incompleteDownloadedFile:
+                return .transient
+            case .invalidDownloadContentType, .emptyDownloadedFile, .unexpectedDownloadedPayload:
+                return .permanent
+            }
+        }
+        if let serviceError = error as? MediaServiceError {
+            return DownloadRetryPolicy.classify(serviceError)
+        }
+        return DownloadRetryPolicy.classify(nsError: error as NSError)
+    }
+
     private func upsertFailedPlaceholder(id: MediaItemID, type: MediaKind, isClip: Bool = false, quality: DownloadQuality = .original, error: Error) {
         guard let accountProfileID = media.activeProfileID?.nilIfEmpty,
               let serverID = try? downloadServerID(for: id) else {
@@ -2949,7 +3069,9 @@ final class DownloadManager {
             totalBytes: nil,
             errorMessage: downloadErrorMessage(for: error),
             addedAt: .now,
-            updatedAt: .now
+            updatedAt: .now,
+            failureKind: failureKind(for: error),
+            failedAt: .now
         )
         upsert(placeholder)
     }
@@ -2973,6 +3095,7 @@ final class DownloadManager {
         // Transfers wait for Wi-Fi inside URLSession; only queue work that
         // was skipped needs a nudge.
         processQueueIfNeeded()
+        if !constrained { retryFailedDownloadsIfDue() }
     }
 
     private func removeAggregatePlaceholder(for scope: DownloadScope) {
@@ -3132,6 +3255,7 @@ extension DownloadManager {
     /// Called when an episode crossed the watched threshold in Dusk. Plex may
     /// not have the scrobble yet, so the episode counts as watched here.
     func smartDownloadsEpisodeWatched(_ episode: MediaItemID, showRatingKey: String) {
+        retryFailedDownloadsIfDue()
         guard let rule = smartDownloadRule(show: MediaItemID(serverID: episode.serverID, itemID: showRatingKey)) else {
             return
         }
@@ -3241,19 +3365,21 @@ extension DownloadManager {
     }
 
     /// The background refill (`SmartDownloadBackgroundRefill`): brings the
-    /// session up if iOS launched Dusk without a scene, refills every rule of
-    /// the active profile, then waits until the new episodes are handed to the
-    /// background URLSession. Returns false when it could not run.
+    /// session up if iOS launched Dusk without a scene, retries failed
+    /// downloads that are due, refills every rule of the active profile, then
+    /// waits until those are handed to the background URLSession. Returns
+    /// false when it could not run.
     func runBackgroundSmartRefill() async -> Bool {
-        guard !storedSmartDownloadRules.isEmpty,
+        guard hasBackgroundDownloadWork,
               await prepareSessionForBackgroundWork() else { return false }
         // Wi-Fi Only: decided on the real network, not the monitor's default.
         guard SmartDownloadBackgroundPolicy.shouldRun(
-            hasRules: !activeSmartDownloadRules.isEmpty,
+            hasRules: !activeSmartDownloadRules.isEmpty || records.contains(where: isAutoRetryCandidate),
             wifiOnly: preferences.downloadsWifiOnly,
             isNetworkConstrained: isNetworkConstrained
         ) else { return false }
 
+        retryFailedDownloadsIfDue()
         refillSmartDownloads(force: true)
         for task in Array(smartRefillTasks.values) {
             await task.value
@@ -3264,7 +3390,8 @@ extension DownloadManager {
         // converted copy waits for Plex, as long as iOS lets the task run.
         while !Task.isCancelled {
             let pending = records
-                .filter { $0.isSmartDownload && $0.type == .episode }
+                // Retries started here or by a deferred profile activation.
+                .filter { ($0.isSmartDownload && $0.type == .episode) || $0.autoRetryCount > 0 }
                 .map { (status: $0.status, serverConnected: isServerConnected($0.serverID)) }
             if SmartDownloadBackgroundPolicy.isHandedOff(pending), smartRefillTasks.isEmpty { break }
             // The queue skips a pass while relaunch reconciliation runs.

@@ -342,10 +342,46 @@ transfers are created without being demoted. No widget extension.
   platform", or iOS refusing) change nothing: the background session carries
   the transfers as before.
 - Never submitted for automatic work: Smart Downloads refills (background task,
-  after watching, on reconnect), auto-resume, relaunch reconciliation.
+  after watching, on reconnect), automatic retries, auto-resume, relaunch
+  reconciliation.
 - Not on iOS 18–25 or the iPad app on a Mac (`isSupported`). There the queue
   sheet keeps the screen awake while downloads are active; on iOS 26+ it does
   not, and its hint says downloads continue unless the app is swiped away.
+
+### Automatic Retry Of Failed Downloads
+
+`DownloadRetryPolicy` (pure, `DuskTests/DownloadRetryPolicyTests.swift`)
+classifies every failure into `DownloadFailureKind`, stored on the record with
+`failedAt` and `autoRetryCount` (all failure sites set it; records failed
+before this existed have no kind and are never auto-retried).
+
+- **storage**: `insufficientStorage`, ENOSPC/EDQUOT or
+  `NSFileWriteOutOfSpaceError` anywhere in the underlying-error chain,
+  `NSURLErrorCannotWriteToFile`/`CannotCreateFile`. Retried only when the file
+  fits now (`DownloadQueuePolicy.hasRoom`, reserve and pending transfers
+  counted), oldest first, each admitted file reducing the room for the next.
+  No delay, cap 10.
+- **transient**: timeouts, lost/no connection, host unreachable, HTTP
+  408/425/429/5xx, an incomplete file. Backoff 1 min, 5, 15, 60, 180; cap 5.
+- **permanent**: 401/403/404/410, auth, item or version gone, a conversion
+  Plex refused, anything unknown. Only the user retries.
+
+`retryFailedDownloadsIfDue` runs where Keep Next N refills (foreground,
+profile activation, server reconnect, an episode watched, the background
+refill task) and when the network stops being expensive/constrained. It skips
+the pass under Pause All, profile switches, relaunch reconciliation and Wi-Fi
+Only on cellular, and skips records whose server is not connected (no
+attempt spent). Movies/episodes/videos only. A manual Retry resets the streak;
+a completed download clears it. The background task is scheduled while a
+rule or a retryable failure exists. Automatic retries are silent (no Live
+Activity) and go through the normal queue, so Original transfers land in the
+background URLSession and finish while Dusk is suspended. The queue row shows
+"Retries once there is enough free space." / "Retries automatically." under
+the error while attempts are left.
+
+Simulator: DEBUG builds read `Library/DuskDebugAvailableBytes` (a plain
+number in the app's data container) on every free-space check; write a tiny
+value, queue, then a large one and foreground the app.
 
 ## Metadata And Artwork Cache
 
