@@ -161,6 +161,12 @@ Behaviour notes:
   cover's `onDismiss`); the shell must not call it too.
 - `MacPlayerSessionView` mirrors `PlayerSessionView`'s coordinator/view-model
   wiring line for line. Change both together.
+- Poster hover (`Mac/MacUIHover.swift`): the card's artwork scales 1.04 and
+  lifts with a shadow. Horizontal rows (`MediaCarousel`, the Home Live TV
+  shelf) use `macUIHoverRowClip()`: no scroll clip, a clip at the row's
+  leading/trailing edges only, so the lift and its ~30pt shadow aren't cut
+  off under the row title. A new Mac row of hover cards needs it too; grids
+  (vertical scroll views) don't.
 - The shell forces `horizontalSizeClass = .regular`, so detail pages use the
   iPad layout. Home uses a `.mac` hero layout.
 - Captures: `-DuskScreenshotSignedOut YES` opens the sign-in screen; it and
