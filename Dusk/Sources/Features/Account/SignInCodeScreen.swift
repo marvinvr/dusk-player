@@ -1,6 +1,7 @@
-#if os(tvOS)
 import SwiftUI
 import CoreImage.CIFilterBuiltins
+
+#if os(tvOS)
 
 /// The Apple TV code screen every sign-in flow shares
 /// (docs/jellyfin/04-architecture.md §7.2): a short code as separate glass
@@ -18,6 +19,8 @@ struct SignInCodeScreen<Actions: View>: View {
     let showsQRCode: Bool
     let qrPayload: String?
     let status: String
+    /// Shows the spinner beside `status`; false once nothing is pending.
+    var isWaiting = true
     @ViewBuilder let actions: Actions
 
     var body: some View {
@@ -42,9 +45,11 @@ struct SignInCodeScreen<Actions: View>: View {
                     .padding(.top, 44)
 
                 HStack(spacing: 14) {
-                    ProgressView()
-                        .scaleEffect(0.6)
-                        .frame(width: 28, height: 28)
+                    if isWaiting {
+                        ProgressView()
+                            .scaleEffect(0.6)
+                            .frame(width: 28, height: 28)
+                    }
                     Text(status)
                         .font(DuskFont.TV.caption)
                         .foregroundStyle(Color.duskTextSecondary)
@@ -111,6 +116,7 @@ struct SignInCodeScreenButton: View {
         .detailHeroNativePrimaryButtonStyle()
     }
 }
+#endif
 
 /// Renders a QR code at one pixel per module. The view scales it up with
 /// `.interpolation(.none)`, so the modules stay sharp at any size.
@@ -125,4 +131,3 @@ enum SignInQRCode {
         return context.createCGImage(output, from: output.extent)
     }
 }
-#endif

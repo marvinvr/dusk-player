@@ -442,6 +442,7 @@
 		3612CC6D41F76624C97A0800 /* SiriTitleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A6E9EC7705EC56E84B8035 /* SiriTitleCatalog.swift */; };
 		361343811A9CA9FF6E09E69E /* ServerAvailabilityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF3C67EBF2FAF56D8C4B8DB3 /* ServerAvailabilityViews.swift */; };
 		3634EF9AD98BF9F2CC4F8407 /* HomeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3657D800BBEF9ECE03640BB8 /* HomeRow.swift */; };
+		363FEF0D1EA95E6D81840EC8 /* JellyfinQuickConnectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7734ED7A4F7D1E25BE2D486 /* JellyfinQuickConnectTests.swift */; };
 		368505B28CB0E804FF637CBF /* IPTVParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463848151A3F93227AE00035 /* IPTVParserTests.swift */; };
 		3698EED6326141D343714E53 /* PlayerTVHUDLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D7BBD18898B781C09206CB6 /* PlayerTVHUDLayout.swift */; };
 		36A8F6DBF337B87E6B6DDDC6 /* PlexServerProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF22A40BE3D8E25E2F9AC27A /* PlexServerProvider.swift */; };
@@ -634,6 +635,7 @@
 		4B37E5563F7790D41DFAD52F /* JellyfinHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBB74C9EDB2139F72DA1D401 /* JellyfinHome.swift */; };
 		4B3ECC4D8ACFB85338354B07 /* PlaybackCoordinator+IPTVResume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A33BE2ED0C7CE1F13E33E4B /* PlaybackCoordinator+IPTVResume.swift */; };
 		4B63BE9C9A6FC1771B942B69 /* ServerPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE51BBDE42E2D2BCB5ED2251 /* ServerPool.swift */; };
+		4BA3A6D71B0D99777616C2AB /* JellyfinQuickConnect.swift in Sources */ = {isa = PBXBuildFile; fileRef = B521F3C2C98A7BBC28015D2B /* JellyfinQuickConnect.swift */; };
 		4BACE033AA1CEE44D173C188 /* JellyfinPlaybackDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDF5CB5D3FE945F4D1AEC561 /* JellyfinPlaybackDTO.swift */; };
 		4BBC333C8447965A95C8E56A /* SeerrSettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5880F6F4FD5D89C7F37C90A /* SeerrSettingsViewModel.swift */; };
 		4BD646D21AF72B96CAA4CCAD /* MacSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9E894B584FE4B897747316 /* MacSettingsView.swift */; };
@@ -1375,6 +1377,7 @@
 		A0739BC0AECBAEAA4493CA29 /* MediaCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E84406C8C1C0E18B6BD4D32 /* MediaCarousel.swift */; };
 		A0791BB69BDB426F5DC2FF79 /* jellyfin-media-segments-the-office-s01e01.json in Resources */ = {isa = PBXBuildFile; fileRef = B5EAAC2B932C0B97A7E3498E /* jellyfin-media-segments-the-office-s01e01.json */; };
 		A08337D920A6132CF15DBE53 /* FairPlayLicenseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8775863B6804E08E698EFC75 /* FairPlayLicenseClient.swift */; };
+		A09DEEA2177F802291E6F661 /* JellyfinQuickConnect.swift in Sources */ = {isa = PBXBuildFile; fileRef = B521F3C2C98A7BBC28015D2B /* JellyfinQuickConnect.swift */; };
 		A0ABD3452D349FE6E1115992 /* DolbyVision7InitRewriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D2F42A077CFA9A53B0148B8 /* DolbyVision7InitRewriter.swift */; };
 		A0B57D4B564EE9BA74F9667F /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F99D55702B675F71C7E488 /* KeychainHelper.swift */; };
 		A0F7698FFCFD6623E5566EE9 /* JellyfinConvertedDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE728C8327580C1F760CE0C /* JellyfinConvertedDownloadsTests.swift */; };
@@ -1499,6 +1502,7 @@
 		B016616CED673EC38999EB5A /* PlexServerProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF22A40BE3D8E25E2F9AC27A /* PlexServerProvider.swift */; };
 		B01CD293C4C25C849101EC70 /* ConnectionDiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F12364D51F06D92F5B9D0D82 /* ConnectionDiagnosticsView.swift */; };
 		B044861B19D09D652F5DF3DC /* SupporterPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCDC158F6BE21B4A43CB6F75 /* SupporterPrompt.swift */; };
+		B04B40F4E6E54289CDAD2B06 /* JellyfinQuickConnect.swift in Sources */ = {isa = PBXBuildFile; fileRef = B521F3C2C98A7BBC28015D2B /* JellyfinQuickConnect.swift */; };
 		B0638A06246417D69D85C2A0 /* HLSProxyHTTP.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21B1CD893CD92808A901B71 /* HLSProxyHTTP.swift */; };
 		B070D0784466E0B9720972A9 /* PinnedPlaylistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7D4F93E1AEABAEE8110BF2B /* PinnedPlaylistStore.swift */; };
 		B082C67785D0C0C7E34D9FEE /* ContinueWatchingMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F856C8B10F1ED98461F59FC /* ContinueWatchingMerge.swift */; };
@@ -2067,6 +2071,7 @@
 		F08BDACB7A4BEBF59CFE7153 /* JellyfinSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB6BEC72EC0231954B0CB051 /* JellyfinSessions.swift */; };
 		F0B21C48777759705839D88C /* jellyfin-playback-info-knives-out-avplayer.json in Resources */ = {isa = PBXBuildFile; fileRef = 004AB0767D4E0FE244A3537E /* jellyfin-playback-info-knives-out-avplayer.json */; };
 		F0D81AE3689603362CEA8A64 /* PlayerControlsIOSOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 913856BE49199036691736C6 /* PlayerControlsIOSOverlay.swift */; };
+		F0E96BDF8354DBBE4EC818B2 /* JellyfinQuickConnectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7734ED7A4F7D1E25BE2D486 /* JellyfinQuickConnectTests.swift */; };
 		F0EC117B9A8470B025FA9197 /* SearchSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B1C65D18EB8C51FAE15AE6 /* SearchSection.swift */; };
 		F134E22D3BF82813425AA899 /* JellyfinPlaylists.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2C1FD9CD1C78F5DD5A23B1E /* JellyfinPlaylists.swift */; };
 		F15041593D871036A3066062 /* LegacyContainer-real-metadata-2ae24b05a6f6.json in Resources */ = {isa = PBXBuildFile; fileRef = AA5FAEC1F9D17AC71571EC26 /* LegacyContainer-real-metadata-2ae24b05a6f6.json */; };
@@ -2856,6 +2861,7 @@
 		B4B1178B595EFB1C86F0850D /* HiddenLibrariesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiddenLibrariesSettingsView.swift; sourceTree = "<group>"; };
 		B4EC987E87318E2BFA93ADA0 /* LibrariesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrariesViewModel.swift; sourceTree = "<group>"; };
 		B519FE456F7A875185D27706 /* DuskIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuskIntents.swift; sourceTree = "<group>"; };
+		B521F3C2C98A7BBC28015D2B /* JellyfinQuickConnect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinQuickConnect.swift; sourceTree = "<group>"; };
 		B53CEF8603DFD526E60C0494 /* jellyfin-suggestions.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "jellyfin-suggestions.json"; sourceTree = "<group>"; };
 		B55733DDE10DDD70B9E80AFD /* OfflinePlaybackSyncStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlaybackSyncStore.swift; sourceTree = "<group>"; };
 		B57A8510A27F2E3622A40CAE /* jellyfin-items-movies-browse.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "jellyfin-items-movies-browse.json"; sourceTree = "<group>"; };
@@ -2921,6 +2927,7 @@
 		C67315F139346FAE3583B0D2 /* PhotoBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoBrowserView.swift; sourceTree = "<group>"; };
 		C7405282E843904156EA80F4 /* M3UParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M3UParser.swift; sourceTree = "<group>"; };
 		C76244972F8A4D30764C70EA /* PlaybackIdleTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackIdleTimerTests.swift; sourceTree = "<group>"; };
+		C7734ED7A4F7D1E25BE2D486 /* JellyfinQuickConnectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinQuickConnectTests.swift; sourceTree = "<group>"; };
 		C7D4F93E1AEABAEE8110BF2B /* PinnedPlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedPlaylistStore.swift; sourceTree = "<group>"; };
 		C8BE8D8266661A45454DBB5D /* LiveTVViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTVViewModel.swift; sourceTree = "<group>"; };
 		C8D895F6BA31F97A2D8CAA4A /* ServerProbeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProbeTests.swift; sourceTree = "<group>"; };
@@ -3555,6 +3562,7 @@
 				D1B6022331994E785270E854 /* JellyfinAddress.swift */,
 				B09E683B5C888E155D4E2275 /* JellyfinLinkedAccounts.swift */,
 				F1977A61ADDB4D7E41D56E55 /* JellyfinProfiles.swift */,
+				B521F3C2C98A7BBC28015D2B /* JellyfinQuickConnect.swift */,
 				8EB3D374CE658FFAB5ED3F8D /* JellyfinSeerrAuth.swift */,
 				EB6BEC72EC0231954B0CB051 /* JellyfinSessions.swift */,
 				15905C8802E35FA8CC83E1B5 /* JellyfinSignInFlow.swift */,
@@ -3706,6 +3714,7 @@
 				F2280373B469C4CE94E68778 /* JellyfinPhotosTests.swift */,
 				2525693AF04BC29990FCD7A0 /* JellyfinPlaybackTests.swift */,
 				75747B313D08B662405ED22D /* JellyfinPreferencesTests.swift */,
+				C7734ED7A4F7D1E25BE2D486 /* JellyfinQuickConnectTests.swift */,
 				8C40F1D6095922E22A0DC569 /* JellyfinServerStreamTests.swift */,
 				BFBB596A4C5CA0A13124AD43 /* JellyfinUserContentLiveTests.swift */,
 				2365FB26A929BEF6BB7E5101 /* JellyfinUserContentTests.swift */,
@@ -5168,6 +5177,7 @@
 				9040515152049AC6363ABE46 /* JellyfinPrerolls.swift in Sources */,
 				978C7DD352730A2BA24C8144 /* JellyfinProfiles.swift in Sources */,
 				C24EF1D030A7FF4A961A69B6 /* JellyfinProviderFactory.swift in Sources */,
+				4BA3A6D71B0D99777616C2AB /* JellyfinQuickConnect.swift in Sources */,
 				0C745264DB5C9F8817379265 /* JellyfinRequest.swift in Sources */,
 				0BE50A692BBDEAD1CA330790 /* JellyfinSeerrAuth.swift in Sources */,
 				48C437670D54E7B7A3ED30DB /* JellyfinServerProvider.swift in Sources */,
@@ -5724,6 +5734,7 @@
 				4722B04E783D26234F3B1F36 /* JellyfinPrerolls.swift in Sources */,
 				2DB00B3B5161423088404B6E /* JellyfinProfiles.swift in Sources */,
 				DA77EF45F605C7CD5B446708 /* JellyfinProviderFactory.swift in Sources */,
+				A09DEEA2177F802291E6F661 /* JellyfinQuickConnect.swift in Sources */,
 				A65F7228A3A599165DA79D63 /* JellyfinRequest.swift in Sources */,
 				F5686F1A78CACCC84DF054E8 /* JellyfinSeerrAuth.swift in Sources */,
 				F44EED2BF806603C638BD0EB /* JellyfinServerProvider.swift in Sources */,
@@ -6178,6 +6189,7 @@
 				4B29536E686986ED12DB8F81 /* JellyfinPhotosTests.swift in Sources */,
 				4687461CA87897D1417CB6EB /* JellyfinPlaybackTests.swift in Sources */,
 				E184C28638D419484F92D369 /* JellyfinPreferencesTests.swift in Sources */,
+				363FEF0D1EA95E6D81840EC8 /* JellyfinQuickConnectTests.swift in Sources */,
 				67F772872F1A9D7CD9EE2FD7 /* JellyfinServerStreamTests.swift in Sources */,
 				E0042AB13D1C6A0D54CDC1D1 /* JellyfinUserContentLiveTests.swift in Sources */,
 				426AEB25B1593EE9FBC99E9C /* JellyfinUserContentTests.swift in Sources */,
@@ -6427,6 +6439,7 @@
 				35400ABF7B06EFAF8923424A /* JellyfinPrerolls.swift in Sources */,
 				EC7311679B84BE37303A49EB /* JellyfinProfiles.swift in Sources */,
 				7104B80F13DEC79A21CD2D5D /* JellyfinProviderFactory.swift in Sources */,
+				B04B40F4E6E54289CDAD2B06 /* JellyfinQuickConnect.swift in Sources */,
 				F8F8561AC28EE00EC6276537 /* JellyfinRequest.swift in Sources */,
 				DDEE733802A7E3971DD35985 /* JellyfinSeerrAuth.swift in Sources */,
 				957EBB66DE94AC000418726E /* JellyfinServerProvider.swift in Sources */,
@@ -6872,6 +6885,7 @@
 				A75BE2EFA911C79AE12071D0 /* JellyfinPhotosTests.swift in Sources */,
 				D0AE8AC1F17C93EDBDEC554B /* JellyfinPlaybackTests.swift in Sources */,
 				386A3A32F36584DB5E2EC536 /* JellyfinPreferencesTests.swift in Sources */,
+				F0E96BDF8354DBBE4EC818B2 /* JellyfinQuickConnectTests.swift in Sources */,
 				85500B802AC26D567BF8CC0F /* JellyfinServerStreamTests.swift in Sources */,
 				E58F703C022882665B63DDC8 /* JellyfinUserContentLiveTests.swift in Sources */,
 				BE2A00F5A5F1C2BC786631E7 /* JellyfinUserContentTests.swift in Sources */,

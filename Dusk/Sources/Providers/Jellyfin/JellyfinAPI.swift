@@ -43,6 +43,11 @@ enum JellyfinAPI {
               authentication: .none)
     }
 
+    /// The bundled jellyfin-web, for the Quick Connect QR code; any body.
+    static func webClientIndex() -> JellyfinRequest<JellyfinNoContent> {
+        JellyfinRequest(path: "/web/index.html", authentication: .none, timeout: 5) { _, _ in JellyfinNoContent() }
+    }
+
     /// Before approval: `404`.
     static func authenticateWithQuickConnect(secret: String) -> JellyfinRequest<JellyfinAuthenticationResultDTO> {
         let body = JellyfinQuickConnectAuthenticateDTO(secret: secret)

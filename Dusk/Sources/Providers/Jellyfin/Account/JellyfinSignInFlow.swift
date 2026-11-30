@@ -18,10 +18,19 @@ struct JellyfinSignInFlow: SignInFlow {
         let baseURL: URL
         let info: JellyfinPublicSystemInfoDTO
         let quickConnectEnabled: Bool
+        /// The server hosts jellyfin-web with the Quick Connect page that
+        /// takes the code from its URL (`JellyfinQuickConnectLink`).
+        let hasQuickConnectPage: Bool
         /// The `DeviceId` this attempt signs in with.
         let deviceID: String
 
         var name: String { info.serverName?.nilIfEmpty ?? baseURL.host ?? "Jellyfin" }
+
+        /// What the QR code opens: the approval page with `code` filled in.
+        /// nil when the server has no such page.
+        func quickConnectApprovalURL(code: String) -> URL? {
+            hasQuickConnectPage ? JellyfinQuickConnectLink.approvalURL(baseURL: baseURL, code: code) : nil
+        }
     }
 
     /// The end of a sign-in: everything the account needs to save.
@@ -80,8 +89,22 @@ struct JellyfinSignInFlow: SignInFlow {
         }
         let baseURL = candidates[index]
         let client = JellyfinClient(baseURL: baseURL, identity: identity, transport: transport)
-        let quickConnect = (try? await client.send(JellyfinAPI.quickConnectEnabled())) ?? false
-        return Server(baseURL: baseURL, info: info, quickConnectEnabled: quickConnect, deviceID: deviceID)
+        async let quickConnect = (try? await client.send(JellyfinAPI.quickConnectEnabled())) ?? false
+        // A server can run without the bundled web client (`--nowebclient`).
+        async let webClient = Self.hasQuickConnectPage(client: client, version: info.version)
+        let quickConnectEnabled = await quickConnect
+        return Server(
+            baseURL: baseURL,
+            info: info,
+            quickConnectEnabled: quickConnectEnabled,
+            hasQuickConnectPage: quickConnectEnabled ? await webClient : false,
+            deviceID: deviceID
+        )
+    }
+
+    private static func hasQuickConnectPage(client: JellyfinClient, version: String?) async -> Bool {
+        guard JellyfinQuickConnectLink.webSupportsCodeLink(serverVersion: version) else { return false }
+        return (try? await client.send(JellyfinAPI.webClientIndex())) != nil
     }
 
     /// How long a less preferred URL that answered waits for a more preferred
@@ -185,34 +208,24 @@ struct JellyfinSignInFlow: SignInFlow {
 
     // MARK: - Quick Connect
 
-    /// Starts a Quick Connect request; its `code` is what the user enters on
-    /// another device.
+    /// A code screen's session (`JellyfinQuickConnectSession`): a code to
+    /// enter on another device, polled until approved, then signed in with.
     @MainActor
-    func startQuickConnect(on server: Server) async throws -> JellyfinQuickConnectResultDTO {
-        try await makeClient(for: server).send(JellyfinAPI.quickConnectInitiate())
-    }
-
-    /// Polls `secret` until it is approved, then signs in with it. Returns nil
-    /// when the request expired (the server forgot the secret).
-    @MainActor
-    func waitForQuickConnect(secret: String, on server: Server) async throws -> Result? {
+    func quickConnectSession(on server: Server, pollInterval: Duration = .seconds(3)) -> JellyfinQuickConnectSession {
         let client = makeClient(for: server)
-        while !Task.isCancelled {
-            try await Task.sleep(for: .seconds(2))
-            let state: JellyfinQuickConnectResultDTO
-            do {
-                state = try await client.send(JellyfinAPI.quickConnectState(secret: secret))
-            } catch JellyfinError.notFound {
-                return nil
-            } catch let error as JellyfinError {
-                if case .transport = error { continue }
-                throw error
+        return JellyfinQuickConnectSession(steps: .init(
+            initiate: {
+                let request = try await client.send(JellyfinAPI.quickConnectInitiate())
+                return (request.code ?? "", request.secret)
+            },
+            isApproved: { secret in
+                try await client.send(JellyfinAPI.quickConnectState(secret: secret)).authenticated
+            },
+            authenticate: { secret in
+                let result = try await client.send(JellyfinAPI.authenticateWithQuickConnect(secret: secret))
+                return try await finish(result, server: server, client: client)
             }
-            guard state.authenticated else { continue }
-            let result = try await client.send(JellyfinAPI.authenticateWithQuickConnect(secret: secret))
-            return try await finish(result, server: server, client: client)
-        }
-        throw CancellationError()
+        ), pollInterval: pollInterval)
     }
 
     // MARK: - Shared

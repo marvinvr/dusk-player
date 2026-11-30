@@ -467,6 +467,8 @@ matrix (§6) against `plex-demo` and `jellyfin-demo` as `duskcompare`.
     Plex's own button. Jellyfin asks for the address, then password, or a
     Quick Connect code. Apple TV opens on the code when the server has Quick
     Connect on. The tvOS code screen is shared (`SignInCodeScreen`).
+    (2026-11-30: every platform opens on the code, with a QR code to the
+    server's approval page where it exists; see 04 §7.2.)
   - Accounts: `JellyfinAccountProvider` keeps every saved user, each with its
     own random `DeviceId`. Records live in new keys only (`JellyfinAccounts`,
     `JellyfinActiveAccountID`, Keychain `JellyfinAccessToken.<id>`).

@@ -15,9 +15,12 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   over both artwork and light content backgrounds.
 - `ContentView` is the account-bootstrap root gate: unauthenticated users see
   `SignInView` (Plex's welcome screen with a "Sign in with Jellyfin" button
-  under Plex's own; Jellyfin asks for the server address, then user name +
-  password or a Quick Connect code — Apple TV opens on the code when the server
-  has Quick Connect on, on the same code screen as Plex's link code); signed-in
+  under Plex's own; Jellyfin asks for the server address, then opens on a
+  Quick Connect code when the server has Quick Connect on (every platform;
+  "Sign in with Password" is the alternative, and the only path when it is
+  off). Apple TV uses the same code screen as Plex's link code; a QR code to
+  the server's own approval page shows on Apple TV, iPad and Mac when the
+  server hosts jellyfin-web 10.9+; signed-in
   Plex Home accounts are checked and, when needed, show `HomeUserPickerView`
   (Jellyfin: the saved users of the server plus its login-screen users, a
   password instead of a PIN); an active identity enters `MainTabView`. **There is

@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// Jellyfin's sign-in steps inside the sign-in host (`SignInView`): the
-/// server address, then a user name and password, or a Quick Connect code
-/// approved in Jellyfin on another device. Apple TV opens on the code when the
-/// server has Quick Connect on, since typing a password with a remote is slow.
+/// server address, then a Quick Connect code approved in Jellyfin on another
+/// device when the server has Quick Connect on, or a user name and password.
 struct SignInJellyfinFlowView: View {
     @Environment(MediaService.self) private var media
     let flow: JellyfinSignInFlow
@@ -38,8 +37,9 @@ struct SignInJellyfinFlowView: View {
     @State private var password = ""
     @State private var isWorking = false
     @State private var error: String?
-    @State private var quickConnectCode: String?
-    @State private var quickConnectTask: Task<Void, Never>?
+    @State private var quickConnect: JellyfinQuickConnectSession?
+    /// Bumped by "New Code" to restart the code screen's session.
+    @State private var quickConnectAttempt = 0
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
@@ -48,7 +48,6 @@ struct SignInJellyfinFlowView: View {
 
     var body: some View {
         content
-            .onDisappear { quickConnectTask?.cancel() }
     }
 
     // MARK: - Actions
@@ -64,13 +63,7 @@ struct SignInJellyfinFlowView: View {
                 if refusesServer?(JellyfinID.normalized(server.info.id)) == true {
                     throw JellyfinSignInFlow.Failure.serverAlreadyAdded
                 }
-                #if os(tvOS)
-                if server.quickConnectEnabled {
-                    path = [.quickConnect(server)]
-                    return
-                }
-                #endif
-                path = [.credentials(server)]
+                path = [server.quickConnectEnabled ? .quickConnect(server) : .credentials(server)]
             } catch {
                 if !Self.isAddressMistake(error) {
                     ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
@@ -95,7 +88,6 @@ struct SignInJellyfinFlowView: View {
                     username: username.trimmingCharacters(in: .whitespacesAndNewlines),
                     password: password
                 )
-                quickConnectTask?.cancel()
                 try await complete(result)
             } catch {
                 if !Self.isUnreported(error) {
@@ -129,40 +121,56 @@ struct SignInJellyfinFlowView: View {
         }
     }
 
-    /// Asks for a code and waits for its approval; an expired code is replaced.
-    private func startQuickConnect(on server: JellyfinSignInFlow.Server) {
-        quickConnectTask?.cancel()
-        quickConnectCode = nil
+    /// Runs one code screen session; it stops on its own when the code
+    /// screen goes away (the view's `task`).
+    private func runQuickConnect(on server: JellyfinSignInFlow.Server) async {
+        let session = flow.quickConnectSession(on: server)
+        quickConnect = session
         error = nil
-        quickConnectTask = Task {
-            while !Task.isCancelled {
-                do {
-                    let request = try await flow.startQuickConnect(on: server)
-                    quickConnectCode = request.code
-                    if let result = try await flow.waitForQuickConnect(secret: request.secret, on: server) {
-                        try await complete(result)
-                        return
-                    }
-                    quickConnectCode = nil
-                } catch is CancellationError {
-                    return
-                } catch {
-                    guard !Task.isCancelled else { return }
-                    if !Self.isUnreported(error) {
-                        ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: error)
-                    }
-                    self.error = error.localizedDescription
-                    quickConnectCode = nil
-                    return
-                }
+        guard let result = await session.run() else {
+            if session.phase == .disabled {
+                path = [.credentials(server)]
+            } else if let failure = session.failure {
+                ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: failure)
             }
+            return
+        }
+        do {
+            try await complete(result)
+        } catch {
+            if !Self.isUnreported(error) {
+                ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: error)
+            }
+            self.error = error.localizedDescription
         }
     }
 
-    private func leaveQuickConnect() {
-        quickConnectTask?.cancel()
-        quickConnectTask = nil
-        quickConnectCode = nil
+    private func useQuickConnect(on server: JellyfinSignInFlow.Server) {
+        error = nil
+        quickConnect = nil
+        path = [.quickConnect(server)]
+    }
+
+    private func usePassword(on server: JellyfinSignInFlow.Server) {
+        error = nil
+        quickConnect = nil
+        path = [.credentials(server)]
+    }
+
+    /// The line under the code, and whether something is still pending.
+    private var quickConnectStatus: (text: String, isWaiting: Bool) {
+        switch quickConnect?.phase {
+        case nil, .requesting: ("Getting a code…", true)
+        case .waiting: ("Waiting for approval…", true)
+        case .expired: ("This code expired.", false)
+        case .disabled: ("Quick Connect is off on this server.", false)
+        case let .failed(message): (message, false)
+        }
+    }
+
+    /// The QR code's link to the server's approval page, while a code waits.
+    private func quickConnectQRPayload(_ server: JellyfinSignInFlow.Server) -> String? {
+        quickConnect?.code.flatMap { server.quickConnectApprovalURL(code: $0)?.absoluteString }
     }
 
     private var trimmedAddress: String {
@@ -196,7 +204,7 @@ struct SignInJellyfinFlowView: View {
             onCancel()
             return
         }
-        if case .quickConnect = path.last { leaveQuickConnect() }
+        if case .quickConnect = path.last { quickConnect = nil }
         path.removeLast()
     }
 
@@ -231,30 +239,31 @@ struct SignInJellyfinFlowView: View {
             tvButton(isWorking ? "Signing In…" : "Sign In") { signIn(to: server) }
                 .disabled(username.trimmingCharacters(in: .whitespaces).isEmpty || isWorking)
             if server.quickConnectEnabled {
-                tvButton("Use Quick Connect") {
-                    error = nil
-                    path.append(.quickConnect(server))
-                }
+                tvButton("Use Quick Connect") { useQuickConnect(on: server) }
             }
         }
     }
 
     private func tvQuickConnect(_ server: JellyfinSignInFlow.Server) -> some View {
-        VStack(spacing: 32) {
+        let status = quickConnectStatus
+        let showsQRCode = server.hasQuickConnectPage && status.isWaiting
+        return VStack(spacing: 32) {
             SignInCodeScreen(
                 title: "Sign in with Jellyfin",
-                instructions: Text("In Jellyfin on another device, open Quick Connect\nand enter this code."),
-                code: quickConnectCode,
+                instructions: showsQRCode
+                    ? Text("Scan the QR code with your phone, or open\nQuick Connect in Jellyfin and enter this code.")
+                    : Text("In Jellyfin, open Quick Connect and enter this code."),
+                code: quickConnect?.code,
                 codeLength: 6,
-                showsQRCode: false,
-                qrPayload: nil,
-                status: quickConnectCode == nil ? "Getting a code…" : "Waiting for approval…"
+                showsQRCode: showsQRCode,
+                qrPayload: quickConnectQRPayload(server),
+                status: status.text,
+                isWaiting: status.isWaiting
             ) {
-                SignInCodeScreenButton(title: "Use Password") {
-                    leaveQuickConnect()
-                    error = nil
-                    path = [.credentials(server)]
+                if !status.isWaiting {
+                    SignInCodeScreenButton(title: "New Code") { quickConnectAttempt += 1 }
                 }
+                SignInCodeScreenButton(title: "Sign in with Password") { usePassword(on: server) }
                 SignInCodeScreenButton(title: "Cancel", action: goBack)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -266,7 +275,7 @@ struct SignInJellyfinFlowView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: server) { startQuickConnect(on: server) }
+        .task(id: quickConnectAttempt) { await runQuickConnect(on: server) }
     }
 
     private func tvColumn<Fields: View, Actions: View>(
@@ -333,7 +342,7 @@ struct SignInJellyfinFlowView: View {
         .onChange(of: path) { _, newPath in
             error = nil
             if !newPath.contains(where: { if case .quickConnect = $0 { true } else { false } }) {
-                leaveQuickConnect()
+                quickConnect = nil
             }
         }
     }
@@ -396,7 +405,7 @@ struct SignInJellyfinFlowView: View {
 
             if server.quickConnectEnabled {
                 Section {
-                    NavigationLink("Use Quick Connect", value: Step.quickConnect(server))
+                    Button("Use Quick Connect") { useQuickConnect(on: server) }
                 }
                 .duskSettingsRowBackground()
             }
@@ -412,38 +421,106 @@ struct SignInJellyfinFlowView: View {
         }
     }
 
+    /// The Quick Connect code, large like the Plex link code, with the
+    /// password as the way out.
     private func quickConnectPage(_ server: JellyfinSignInFlow.Server) -> some View {
-        Form {
-            Section {
-                VStack(spacing: 14) {
-                    Text(quickConnectCode ?? "······")
-                        .font(.system(.largeTitle, design: .monospaced, weight: .bold))
-                        .tracking(6)
-                        .foregroundStyle(quickConnectCode == nil ? Color.duskTextSecondary : Color.duskTextPrimary)
-                        .textSelection(.enabled)
-                    HStack(spacing: 8) {
+        let status = quickConnectStatus
+        let code = quickConnect?.code
+        let qrImage = showsQRCode(server) ? quickConnectQRPayload(server).flatMap(SignInQRCode.image(for:)) : nil
+        return VStack(spacing: 0) {
+            Spacer()
+
+            VStack(spacing: 20) {
+                Text(qrImage == nil
+                     ? "In Jellyfin, open Quick Connect and enter this code."
+                     : "Scan the QR code, or open Quick Connect in Jellyfin and enter this code.")
+                    .font(.callout)
+                    .foregroundStyle(Color.duskTextSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(code ?? "······")
+                    .font(.system(size: 44, weight: .bold, design: .monospaced))
+                    .tracking(8)
+                    .foregroundStyle(code == nil ? Color.duskTextSecondary : Color.duskTextPrimary)
+                    .textSelection(.enabled)
+                    .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "")
+
+                if let qrImage {
+                    Image(decorative: qrImage, scale: 1)
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .padding(14)
+                        .frame(width: 180, height: 180)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+
+                HStack(spacing: 8) {
+                    if status.isWaiting {
                         ProgressView()
                             .controlSize(.small)
-                        Text(quickConnectCode == nil ? "Getting a code…" : "Waiting for approval…")
-                            .font(.callout)
-                            .foregroundStyle(Color.duskTextSecondary)
                     }
+                    Text(status.text)
+                        .font(.callout)
+                        .foregroundStyle(Color.duskTextSecondary)
+                        .multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("In Jellyfin on another device, open Quick Connect and enter this code.")
-                    if let error {
-                        Text(error).foregroundStyle(.red)
-                    }
+
+                if let error {
+                    Text(error)
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
                 }
             }
-            .duskSettingsRowBackground()
+
+            Spacer()
+
+            VStack(spacing: 12) {
+                if !status.isWaiting {
+                    Button {
+                        quickConnectAttempt += 1
+                    } label: {
+                        Text("New Code")
+                            .font(DuskFont.buttonLabel(ios: .headline))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .foregroundStyle(Color.duskPrimaryActionLabel)
+                    }
+                    .detailHeroNativePrimaryButtonStyle()
+                }
+                Button {
+                    usePassword(on: server)
+                } label: {
+                    Text("Sign in with Password")
+                        .font(DuskFont.buttonLabel(ios: .headline))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .detailHeroNativeSecondaryButtonStyle()
+            }
+            .frame(maxWidth: 420)
+            .padding(.bottom, 40)
         }
-        .jellyfinSignInFormStyle()
-        .navigationTitle("Quick Connect")
-        .task(id: server) { startQuickConnect(on: server) }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.duskBackground.ignoresSafeArea())
+        .navigationTitle(server.name)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .task(id: quickConnectAttempt) { await runQuickConnect(on: server) }
+    }
+
+    /// Not on iPhone: the phone in hand is the one that would scan it.
+    private func showsQRCode(_ server: JellyfinSignInFlow.Server) -> Bool {
+        guard server.hasQuickConnectPage else { return false }
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        return true
+        #endif
     }
 
     @ViewBuilder

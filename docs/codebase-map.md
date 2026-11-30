@@ -20,7 +20,7 @@ Dusk/Sources
                        per file, transport security, DTO/, Mappers/, Models/ (plex.tv account
                        shapes), Facade/ (facade extensions that are Plex-only so far)
     ProviderSetup, TransportSecurity  the build's providers, wired for MediaService
-    Jellyfin/          Client, DTOs, mappers; Account/ (sign-in flow, saved users, profiles,
+    Jellyfin/          Client, DTOs, mappers; Account/ (sign-in flow + Quick Connect, saved users, profiles,
                        probe), JellyfinServerProvider, JellyfinImages, Facets/ (JellyfinCatalog + browse
                        vocabulary since J-02; the rest placeholders until their J package)
   MediaService/        The facade: AccountStore + session state, sign-in/Home orchestration,

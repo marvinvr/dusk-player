@@ -395,13 +395,28 @@ steps. Every flow ends in the same value, a `StoredAccount` handed to
 
 | | Plex | Jellyfin |
 | --- | --- | --- |
-| Steps | browser hand-off (iOS/macOS), link code + QR (tvOS) | server address → Quick Connect code (default when enabled, the only option shown first on tvOS) or username + password |
-| Polling | `checkPin` | `/QuickConnect/Connect?secret=` |
+| Steps | browser hand-off (iOS/macOS), link code + QR (tvOS) | server address → Quick Connect code first when enabled (all platforms), "Sign in with Password" as the alternative; password only when disabled |
+| Polling | `checkPin` | `/QuickConnect/Connect?secret=` every 3 s (`JellyfinQuickConnectSession`) |
 | Result | account token | `{AccessToken, ServerId, User}` |
 | After sign-in | — | `POST /Sessions/Capabilities/Full` once |
 
 The tvOS code screen is shared between the two; only the instruction line
 comes from the flow.
+
+Jellyfin Quick Connect, as built (`Providers/Jellyfin/Account/JellyfinQuickConnect.swift`):
+
+- `JellyfinQuickConnectSession` owns one code screen: `Initiate` → poll →
+  `AuthenticateWithQuickConnect`, then the same `finish` as the password
+  (record, Keychain token, capabilities). The network steps are injected;
+  `JellyfinQuickConnectTests` covers the states.
+- A forgotten secret (`404`, the server's 10 minute lifetime) gets a new code,
+  three codes in all, then "This code expired." with New Code. Up to five
+  consecutive network failures keep polling. `Initiate` `401` means Quick
+  Connect was turned off: the screen switches to the password.
+- QR: `<base>/web/#/quickconnect?code=…`. jellyfin-web reads `code` there since
+  10.9.0, and signed out its login returns to the route (`?url=`). Shown only
+  when the server is 10.9+ and `/web/index.html` answers at connect (servers
+  can run without the web client), and not on iPhone.
 
 **Jellyfin `DeviceId`: a random UUID per `StoredAccount`, generated when the
 sign-in attempt starts and stored with the account.** One `DeviceId` holds one
