@@ -1,12 +1,16 @@
 import Foundation
 
 /// A user-added IPTV source: a standard M3U playlist plus an optional XMLTV
-/// guide. Generic by design — Dusk knows nothing about any particular
-/// provider. Stored per Plex profile (`IPTVSourceStore`); the header value is
-/// a secret and lives in the Keychain, never in this struct's persisted form.
+/// guide, or a server login (`IPTVServerLogin`), which is turned into the
+/// same playlist and guide when it loads. Generic by design — Dusk knows
+/// nothing about any particular provider. Stored per Plex profile
+/// (`IPTVSourceStore`); the header value and the login password are secrets
+/// and live in the Keychain, never in this struct's persisted form.
 struct IPTVSource: Codable, Hashable, Identifiable, Sendable {
     let id: UUID
     var name: String
+    /// The M3U playlist, or for a server login the server address
+    /// (`IPTVServerLogin.serverURL(from:)`).
     var playlistURL: URL
     /// Explicit guide URL. When nil the playlist header's `url-tvg` /
     /// `x-tvg-url` is used instead.
@@ -14,20 +18,29 @@ struct IPTVSource: Codable, Hashable, Identifiable, Sendable {
     /// Name of the optional request header sent with every request for this
     /// source (playlist, guide, stream, FairPlay certificate and license).
     var headerName: String?
+    /// Set for a server login: `playlistURL` is the server, the password is
+    /// in the Keychain, and the playlist and guide URLs are built from the
+    /// three at load time (`IPTVServerLogin`), so the password is never
+    /// stored in a URL. `guideURL` and `headerName` are unused then.
+    var serverUsername: String?
 
     init(
         id: UUID = UUID(),
         name: String,
         playlistURL: URL,
         guideURL: URL? = nil,
-        headerName: String? = nil
+        headerName: String? = nil,
+        serverUsername: String? = nil
     ) {
         self.id = id
         self.name = name
         self.playlistURL = playlistURL
         self.guideURL = guideURL
         self.headerName = headerName
+        self.serverUsername = serverUsername
     }
+
+    var isServerLogin: Bool { serverUsername != nil }
 
     static let defaultHeaderName = "Authorization"
 }
