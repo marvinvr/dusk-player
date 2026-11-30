@@ -287,6 +287,13 @@ so the whole live HUD is derived from one instant.
   survive pausing out of `waitingToPlayAtSpecifiedRate`), and a resume that has
   to wait reports `.playing` + buffering rather than staying `.paused`, so it
   shows the spinner like any other stall (#59).
+  Only the view model the player view keeps may sync: `PlayerViewModel.init`
+  does not start its 250 ms timer, the session view (`PlayerSessionView`,
+  `MacPlayerSessionView`) calls `startSync()` on appear. SwiftUI evaluates
+  `State(initialValue:)` on every re-init of the view, and the throwaway copy
+  lives on with the current view value; when it synced too, it ran a second
+  recovery on the same engine right after the first, and that one reopened the
+  item at 0:00 (the first had already replaced the item).
 - Transcode/server-stream sessions are now closed on the server:
   `stopTranscodeSession` fires on finalize, on quality switches (only after
   the replacement decision succeeded), and when a fallback replaces a

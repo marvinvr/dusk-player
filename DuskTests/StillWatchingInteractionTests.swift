@@ -57,6 +57,22 @@ struct StillWatchingInteractionTests {
         #expect(playback.continuousPlayEpisodeRunCount == 1)
     }
 
+    /// SwiftUI builds and discards a model on every re-init of the player
+    /// view; one that synced on its own ran a second stall recovery on the
+    /// shared engine, which reopened the item at 0:00 on slow links.
+    @Test
+    func modelSyncsOnlyOnceTheViewStartsIt() {
+        let model = PlayerViewModel(engine: InteractionPlaybackEngine())
+        defer { model.cleanup() }
+        #expect(model.syncTimer == nil)
+
+        model.startSync()
+        let first = model.syncTimer
+        model.startSync()
+        #expect(first?.isValid == false)
+        #expect(model.syncTimer?.isValid == true)
+    }
+
     @Test(arguments: [false, true])
     func trackChangesResetBeforeLocalSelectionOrServerRestart(serverTracks: Bool) throws {
         let playback = PlaybackCoordinator(plexService: PlexService())
