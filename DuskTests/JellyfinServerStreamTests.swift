@@ -324,6 +324,92 @@ struct JellyfinServerStreamTests {
     @Test("Plex's traits never filter variants")
     func plexTraitsUntouched() {
         #expect(PlaybackTraits.plex.remuxNeedsVariantFilter == false)
+        #expect(PlaybackTraits.plex.remuxTranscodeFollowsSegmentRequests == false)
+    }
+
+    /// Jellyfin's media playlist around Knives Out's 600 s (12.4: segments
+    /// cut at keyframes, so durations vary).
+    static let knivesMediaPlaylist = """
+    #EXTM3U
+    #EXT-X-PLAYLIST-TYPE:VOD
+    #EXT-X-VERSION:7
+    #EXT-X-TARGETDURATION:16
+    #EXT-X-MEDIA-SEQUENCE:0
+    #EXT-X-MAP:URI="hls1/main/-1.mp4?PlaySessionId=p&runtimeTicks=0&actualSegmentLengthTicks=0"
+    #EXTINF:582.665000, nodesc
+    hls1/main/0.mp4?PlaySessionId=p&runtimeTicks=0&actualSegmentLengthTicks=5826650000
+    #EXTINF:13.681000, nodesc
+    hls1/main/1.mp4?PlaySessionId=p&runtimeTicks=5826650000&actualSegmentLengthTicks=136810000
+    #EXTINF:10.010000, nodesc
+    hls1/main/2.mp4?PlaySessionId=p&runtimeTicks=5963460000&actualSegmentLengthTicks=100100000
+    #EXT-X-ENDLIST
+    """
+
+    @Test("a resumed start: EXT-X-START (PRECISE=NO) and the segment it falls in")
+    func startOffset() throws {
+        let base = try #require(URL(string: "http://jf:8096/videos/abc/main.m3u8?PlaySessionId=p"))
+        let started = HLSStartOffset.playlist(Self.knivesMediaPlaylist, startingAt: 600)
+        #expect(started.hasPrefix("#EXTM3U\n#EXT-X-START:TIME-OFFSET=600.000,PRECISE=NO\n#EXT-X-PLAYLIST-TYPE:VOD"))
+        #expect(HLSStartOffset.playlist(started, startingAt: 700) == started)
+        #expect(HLSStartOffset.playlist(Self.knivesMediaPlaylist, startingAt: 0) == Self.knivesMediaPlaylist)
+        #expect(HLSStartOffset.playlist(Self.knivesMediaPlaylist, startingAt: nil) == Self.knivesMediaPlaylist)
+        #expect(HLSStartOffset.playlist(Self.knivesMaster, startingAt: 600) == Self.knivesMaster)
+
+        let segment = try #require(HLSStartOffset.segmentURL(in: Self.knivesMediaPlaylist, containing: 600, baseURL: base))
+        #expect(segment.absoluteString == "http://jf:8096/videos/abc/hls1/main/2.mp4?PlaySessionId=p&runtimeTicks=5963460000&actualSegmentLengthTicks=100100000")
+        #expect(HLSStartOffset.segmentURL(in: Self.knivesMediaPlaylist, containing: 590, baseURL: base)?.path.hasSuffix("/1.mp4") == true)
+        // The first segment needs no priming; past the end there is none.
+        #expect(HLSStartOffset.segmentURL(in: Self.knivesMediaPlaylist, containing: 100, baseURL: base) == nil)
+        #expect(HLSStartOffset.segmentURL(in: Self.knivesMediaPlaylist, containing: 5000, baseURL: base) == nil)
+    }
+
+    /// The Dolby Vision the loader writes into Jellyfin's master: an 8.1
+    /// source's `SUPPLEMENTAL-CODECS` survives the filter and the rewrite.
+    @Test("Jellyfin's Dolby Vision 8.1 master keeps its dvh1 signaling through the loader")
+    func dolbyVisionMasterSignaling() throws {
+        let stream = try JSONDecoder().decode(MediaStream.self, from: Data("""
+        { "id": 1, "streamType": 1, "codec": "hevc", "DOVIPresent": true, "DOVIProfile": 8,
+          "DOVILevel": 6, "DOVIBLCompatID": 1, "width": 1920, "height": 1038,
+          "frameRate": 23.976, "bitrate": 8000 }
+        """.utf8))
+        let loader = RemuxHLSLoader(
+            traits: PlaybackTraits(
+                remuxNeedsAtmosSignalingPatch: false,
+                remuxNeedsDolbyVisionBoxes: false,
+                remuxNeedsVariantFilter: true,
+                serverAppliesWatchedThreshold: true,
+                persistsTrackChoiceFromReports: true,
+                remuxTranscodeFollowsSegmentRequests: true
+            ),
+            restoresDolbyAtmos: true,
+            dolbyVision: try #require(DolbyVisionConfiguration(stream: stream)),
+            fallbackCodecs: "hvc1.2.4.L120.b0,ec-3",
+            startPosition: 600
+        )
+        let filtered = HLSVariantFilter.firstVariantOnly(Self.knivesMaster, keepsDolbyVision: true)
+        let master = loader.rewrittenPlaylist(filtered, baseURL: try #require(URL(string: "http://jf/videos/x/master.m3u8")))
+        let variant = try #require(master.split(separator: "\n").first { $0.hasPrefix("#EXT-X-STREAM-INF") })
+        #expect(variant.contains("SUPPLEMENTAL-CODECS=\"dvh1.08."))
+        #expect(variant.contains("CODECS=\"hvc1."))
+        #expect(variant.contains("VIDEO-RANGE=PQ"))
+        // The start offset is for the media playlist only.
+        #expect(!master.contains("EXT-X-START"))
+    }
+
+    @Test("the priming request keeps the init's headers and asks for one byte")
+    func primingRequest() throws {
+        var initRequest = URLRequest(url: try #require(URL(string: "http://jf/hls1/main/-1.mp4")))
+        initRequest.setValue("AppleCoreMedia/1.0", forHTTPHeaderField: "User-Agent")
+        let segment = try #require(URL(string: "http://jf/hls1/main/99.mp4?x=1"))
+        let priming = HLSStartOffset.primingRequest(for: segment, like: initRequest)
+        #expect(priming.url == segment)
+        #expect(priming.value(forHTTPHeaderField: "User-Agent") == "AppleCoreMedia/1.0")
+        #expect(priming.value(forHTTPHeaderField: "Range") == "bytes=0-0")
+        let server = JellyfinServerProvider(
+            account: JellyfinAccountProvider(),
+            seed: ServerSessionSeed(serverID: "99d23e4060434e129f9ae072bf97d30d", name: "Demo", version: nil, owned: true, sourceTitle: nil)
+        )
+        #expect(JellyfinPlayback(server: server).traits.remuxTranscodeFollowsSegmentRequests)
     }
 
     @Test("log URLs redact Jellyfin's ApiKey and leave Plex's redaction as it was")

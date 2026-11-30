@@ -34,6 +34,11 @@ final class RemuxSegmentRelay: @unchecked Sendable {
     private static let maximumListenerRestarts = 3
 
     private let origin: URL
+    /// Send each segment with the player's `User-Agent` instead of this
+    /// session's (`PlaybackTraits.remuxTranscodeFollowsSegmentRequests`): the
+    /// init segment reaches the server through `RemuxHLSLoader` with the
+    /// player's, and Jellyfin runs a separate ffmpeg job per User-Agent.
+    private let forwardsUserAgent: Bool
     private let token: String
     private let queue = DispatchQueue(label: "com.dusk-player.remux-segment-relay")
     private let delegate: RemuxSegmentRelayDelegate
@@ -60,8 +65,9 @@ final class RemuxSegmentRelay: @unchecked Sendable {
     var repairedSegmentCount: Int { lock.withLock { repaired } }
 
     /// `origin`: the remux's server; segments anywhere else are refused.
-    init(origin: URL) {
+    init(origin: URL, forwardsUserAgent: Bool = false) {
         self.origin = origin
+        self.forwardsUserAgent = forwardsUserAgent
         self.token = (0..<16).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
         let delegate = RemuxSegmentRelayDelegate()
         self.delegate = delegate
@@ -161,8 +167,8 @@ final class RemuxSegmentRelay: @unchecked Sendable {
         let parameters = NWParameters.tcp
         // Binding 127.0.0.1 already keeps it on this device. The simulator
         // resets every inbound connection on a listener that also requires
-        // the loopback interface / local-only (`SO_NECP_LISTENUUID`, see
-        // DolbyVision7ProxyTests), so only devices add them, like the DV7 proxy.
+        // the loopback interface / local-only (`SO_NECP_LISTENUUID`), so only
+        // devices add them, like the DV7 proxy.
         #if !targetEnvironment(simulator)
         parameters.requiredInterfaceType = .loopback
         parameters.acceptLocalOnly = true
@@ -330,6 +336,9 @@ final class RemuxSegmentRelay: @unchecked Sendable {
                 upstreamRequest.setValue("bytes=-\(count)", forHTTPHeaderField: "Range")
                 startsAtZero = false
             }
+        }
+        if forwardsUserAgent, let userAgent = request.userAgent {
+            upstreamRequest.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         }
         guard (try? TransportSecurity.validate(upstreamRequest)) != nil else {
             sendFinal(.empty(403), for: request, on: connection)

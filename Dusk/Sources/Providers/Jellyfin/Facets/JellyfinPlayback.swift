@@ -27,7 +27,8 @@ struct JellyfinPlayback: PlaybackProviding {
             remuxNeedsDolbyVisionBoxes: false,
             remuxNeedsVariantFilter: true,
             serverAppliesWatchedThreshold: true,
-            persistsTrackChoiceFromReports: true
+            persistsTrackChoiceFromReports: true,
+            remuxTranscodeFollowsSegmentRequests: true
         )
     }
 

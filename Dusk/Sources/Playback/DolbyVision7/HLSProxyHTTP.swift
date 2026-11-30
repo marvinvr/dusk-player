@@ -11,6 +11,8 @@ struct HLSProxyRequest: Sendable, Equatable {
     let path: String
     let query: String?
     let range: HLSProxyByteRange?
+    /// The client's `User-Agent`, for a relay that passes it on.
+    var userAgent: String? = nil
 
     var isHead: Bool { method == "HEAD" }
 
@@ -49,18 +51,24 @@ struct HLSProxyRequest: Sendable, Equatable {
         }
 
         var range: HLSProxyByteRange?
+        var userAgent: String?
         for line in lines.dropFirst() {
             guard let colon = line.firstIndex(of: ":") else { continue }
             let name = line[..<colon].trimmingCharacters(in: .whitespaces)
-            guard name.caseInsensitiveCompare("Range") == .orderedSame else { continue }
-            range = HLSProxyByteRange(headerValue: line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces))
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            if name.caseInsensitiveCompare("Range") == .orderedSame {
+                range = HLSProxyByteRange(headerValue: value)
+            } else if name.caseInsensitiveCompare("User-Agent") == .orderedSame, !value.isEmpty {
+                userAgent = value
+            }
         }
 
         return HLSProxyRequest(
             method: String(requestLine[0]),
             path: String(path),
             query: query.map(String.init),
-            range: range
+            range: range,
+            userAgent: userAgent
         )
     }
 }

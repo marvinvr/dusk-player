@@ -897,6 +897,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 return
             }
             remuxHLSLoader = nil
+            dolbyVision7Proxy?.startPosition = remuxStartPosition(for: source)
             item = AVPlayerItem(url: playlistURL ?? dolbyVision7ProxyURL)
         } else if source.usesRemuxHLSLoader {
             let loader = RemuxHLSLoader(
@@ -906,7 +907,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 dolbyVision: source.dolbyVisionRemux,
                 retagsHEV1: source.retagsHEV1SampleEntry,
                 fallbackCodecs: source.remuxVariantCodecs,
-                repairsKeyframeTimestamps: source.repairsKeyframeTimestamps
+                repairsKeyframeTimestamps: source.repairsKeyframeTimestamps,
+                startPosition: remuxStartPosition(for: source)
             )
             let url = playlistURL ?? source.url
             if let asset = RemuxHLSLoader.makeAsset(url: url, loader: loader) {
@@ -982,6 +984,14 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         }
     }
 
+    /// Where a server remux whose transcode follows the segment requests
+    /// (Jellyfin) should start loading (`HLSStartOffset`): the pending start,
+    /// which a stall recovery moves. nil for every other server.
+    private func remuxStartPosition(for source: PlaybackSource) -> TimeInterval? {
+        guard source.traits.remuxTranscodeFollowsSegmentRequests, !source.isLiveStream else { return nil }
+        return pendingStartPosition
+    }
+
     // MARK: - Private: Dolby Vision 7 conversion
 
     /// Brings the loopback proxy up for `source` and loads its master
@@ -997,7 +1007,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             target: target,
             restoresDolbyAtmos: source.restoresDolbyAtmos,
             fallbackCodecs: source.remuxVariantCodecs,
-            filtersVariants: source.traits.remuxNeedsVariantFilter
+            filtersVariants: source.traits.remuxNeedsVariantFilter,
+            startPosition: remuxStartPosition(for: source)
         )
         proxy.onFatalError = { [weak self] error in
             Task { @MainActor [weak self] in

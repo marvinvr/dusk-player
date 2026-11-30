@@ -24,6 +24,12 @@ struct HLSProxyHTTPTests {
         #expect(HLSProxyRequest.parse(oversized) == nil)
     }
 
+    @Test func keepsTheClientsUserAgent() throws {
+        let head = Data("GET /t/s/x.m4s HTTP/1.1\r\nuser-agent: AppleCoreMedia/1.0.0 (Apple TV)\r\n\r\n".utf8)
+        #expect(try #require(HLSProxyRequest.parse(head)).userAgent == "AppleCoreMedia/1.0.0 (Apple TV)")
+        #expect(try #require(HLSProxyRequest.parse(Data("GET /t HTTP/1.1\r\n\r\n".utf8))).userAgent == nil)
+    }
+
     @Test func rangeForms() {
         #expect(HLSProxyByteRange(headerValue: "bytes=100-") == .from(100, through: nil))
         #expect(HLSProxyByteRange(headerValue: "bytes=-50") == .suffix(50))
@@ -183,18 +189,14 @@ private final class StubUpstreamProtocol: URLProtocol, @unchecked Sendable {
 /// End-to-end through a real loopback listener and URLSession. The playlist,
 /// init and fragment rewriting are the real `DolbyVision7PlaylistRewriter`,
 /// `DolbyVision7InitRewriter` and `FMP4FragmentRewriter`; only the server and
-/// the per-sample RPU conversion are faked.
-///
-/// Tests that accept connections on that listener are skipped on the
-/// simulator. The listener reaches `.ready`, then the simulator resets every
-/// inbound connection (`SO_NECP_LISTENUUID` fails, URLSession reports
-/// NSURLError -1005) and `openConnectionCount` stays 0. Preflight tests only
-/// talk to the fake upstream and still run here. Device runs keep the rest.
+/// the per-sample RPU conversion are faked. They run on the simulator too:
+/// there the listener leaves out the loopback-interface / local-only
+/// requirements the simulator resets every connection for.
 @Suite("Dolby Vision 7 proxy", .serialized)
 struct DolbyVision7ProxyTests {
     private static let masterURL = URL(string: "http://plex.test:32400/video/:/transcode/universal/start.m3u8?X-Plex-Token=secret")!
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func servesConvertedPlaylistsInitAndSegments() async throws {
         let upstream = ProxyFakeUpstream()
         let proxy = try makeProxy(upstream: upstream, rpusPerSample: 1)
@@ -240,7 +242,7 @@ struct DolbyVision7ProxyTests {
         #expect(upstream.byteLimits(ofPathSuffix: "00000.m4s").allSatisfy { $0 == DolbyVision7HLSProxy.maximumMediaSegmentBytes })
     }
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func refusesWrongTokenAndForeignOrigin() async throws {
         let proxy = try makeProxy(upstream: ProxyFakeUpstream(), rpusPerSample: 1)
         let masterURL = try await proxy.start()
@@ -255,7 +257,7 @@ struct DolbyVision7ProxyTests {
         #expect(try await get(relay).status == 403)
     }
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func segmentWithoutRPUsIsFatal() async throws {
         let recorder = ProxyFatalErrorRecorder()
         let proxy = try makeProxy(upstream: ProxyFakeUpstream(), rpusPerSample: 0)
@@ -275,7 +277,7 @@ struct DolbyVision7ProxyTests {
 
     /// Too large for the proxy to buffer: the unconverted remux, which
     /// AVPlayer streams from the server itself, takes over.
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func oversizedVideoSegmentIsFatal() async throws {
         let recorder = ProxyFatalErrorRecorder()
         let upstream = ProxyFakeUpstream(failures: ["00000.m4s": .tooLarge(limit: DolbyVision7HLSProxy.maximumMediaSegmentBytes)])
@@ -290,7 +292,7 @@ struct DolbyVision7ProxyTests {
 
     /// A subtitle playlist is not video: a refused redirect only fails its
     /// own request.
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func offOriginRedirectOfARenditionIsNotFatal() async throws {
         let recorder = ProxyFatalErrorRecorder()
         let upstream = ProxyFakeUpstream(
@@ -313,7 +315,7 @@ struct DolbyVision7ProxyTests {
 
     /// A seek hangs up on a segment mid-conversion: the conversion stops,
     /// and its result (here: no RPUs, fatal if checked) is never judged.
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func abandonedSegmentIsCancelledAndNotFatal() async throws {
         let recorder = ProxyFatalErrorRecorder()
         let sampleRewriter = ProxyBlockingSampleRewriter()
@@ -331,7 +333,7 @@ struct DolbyVision7ProxyTests {
         #expect(recorder.errors.isEmpty)
     }
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func connectionWithoutARequestHeadTimesOut() async throws {
         let proxy = try makeProxy(upstream: ProxyFakeUpstream(), rpusPerSample: 1, requestHeadTimeout: 0.5)
         let masterURL = try await proxy.start()
@@ -343,7 +345,7 @@ struct DolbyVision7ProxyTests {
         #expect(await waitUntil { proxy.openConnectionCount == 0 })
     }
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func connectionsWithoutARequestHeadAreCappedAndTheOldestEvicted() async throws {
         let proxy = try makeProxy(upstream: ProxyFakeUpstream(), rpusPerSample: 1)
         let masterURL = try await proxy.start()
@@ -358,6 +360,27 @@ struct DolbyVision7ProxyTests {
 
         // The player still gets through.
         #expect(try await get(masterURL).status == 200)
+    }
+
+    /// Jellyfin starts its transcode at the first segment asked for and the
+    /// init at 0: a resumed start asks for one byte of its segment first.
+    @Test func resumedStartPrimesItsSegmentBeforeTheInit() async throws {
+        let upstream = ProxyFakeUpstream(mediaPlaylist: ProxyFakeUpstream.threeSegmentMediaPlaylist)
+        let proxy = try makeProxy(upstream: upstream, rpusPerSample: 1, startPosition: 9)
+        _ = try await proxy.start()
+        defer { proxy.stop() }
+        let order = upstream.fetchedPaths.map { URL(fileURLWithPath: $0).lastPathComponent }
+        #expect(order == ["start.m3u8", "index.m3u8", "00002.m4s", "header"])
+        #expect(upstream.byteLimits(ofPathSuffix: "00002.m4s") == [1])
+    }
+
+    @Test(arguments: [nil, 0.0, 3.0])
+    func startInTheFirstSegmentPrimesNothing(startPosition: TimeInterval?) async throws {
+        let upstream = ProxyFakeUpstream(mediaPlaylist: ProxyFakeUpstream.threeSegmentMediaPlaylist)
+        let proxy = try makeProxy(upstream: upstream, rpusPerSample: 1, startPosition: startPosition)
+        _ = try await proxy.start()
+        defer { proxy.stop() }
+        #expect(upstream.fetchCount(ofPathSuffix: ".m4s") == 0)
     }
 
     @Test func playlistWithoutMapFailsPreflight() async throws {
@@ -387,7 +410,7 @@ struct DolbyVision7ProxyTests {
         }
     }
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func subtitleRenditionStaysOnTheServer() async throws {
         let proxy = try makeProxy(
             upstream: ProxyFakeUpstream(masterPlaylist: ProxyFakeUpstream.masterPlaylistWithSubtitles),
@@ -409,7 +432,7 @@ struct DolbyVision7ProxyTests {
             == "http://plex.test:32400/video/:/transcode/universal/session/abc/subs/sub0.vtt")
     }
 
-    @Test(.requiresDeviceLoopbackListener)
+    @Test
     func concurrentFirstInitRequestsShareOneFetch() async throws {
         let upstream = ProxyFakeUpstream(mediaPlaylist: ProxyFakeUpstream.twoMapMediaPlaylist, slowPathComponent: "header2")
         let proxy = try makeProxy(upstream: upstream, rpusPerSample: 1)
@@ -443,13 +466,15 @@ struct DolbyVision7ProxyTests {
         upstream: ProxyFakeUpstream,
         rpusPerSample: Int = 1,
         sampleRewriter: (any DolbyVisionSampleRewriting)? = nil,
-        requestHeadTimeout: TimeInterval = 10
+        requestHeadTimeout: TimeInterval = 10,
+        startPosition: TimeInterval? = nil
     ) throws -> DolbyVision7HLSProxy {
         let media = try proxyDolbyVision7Media(profile: 7, compat: 6)
         return DolbyVision7HLSProxy(
             upstreamMasterURL: Self.masterURL,
             target: try #require(StreamResolver.dolbyVision7ConversionTarget(in: media)),
             restoresDolbyAtmos: false,
+            startPosition: startPosition,
             sampleRewriter: sampleRewriter ?? ProxyFakeSampleRewriter(rpusPerSample: rpusPerSample),
             fetcher: upstream,
             requestHeadTimeout: requestHeadTimeout
@@ -651,6 +676,21 @@ private final class ProxyFakeUpstream: HLSUpstreamFetching, @unchecked Sendable 
     #EXT-X-ENDLIST
 
     """
+    static let threeSegmentMediaPlaylist = """
+    #EXTM3U
+    #EXT-X-VERSION:7
+    #EXT-X-TARGETDURATION:4
+    #EXT-X-PLAYLIST-TYPE:VOD
+    #EXT-X-MAP:URI="header"
+    #EXTINF:4.000,
+    00000.m4s
+    #EXTINF:4.000,
+    00001.m4s
+    #EXTINF:4.000,
+    00002.m4s
+    #EXT-X-ENDLIST
+
+    """
     static let twoMapMediaPlaylist = """
     #EXTM3U
     #EXT-X-VERSION:7
@@ -726,6 +766,8 @@ private final class ProxyFakeUpstream: HLSUpstreamFetching, @unchecked Sendable 
         self.failures = failures
     }
 
+    var fetchedPaths: [String] { lock.withLock { fetched.map(\.url.path) } }
+
     func fetchCount(ofPathSuffix suffix: String) -> Int {
         lock.withLock { fetched.filter { $0.url.path.hasSuffix(suffix) }.count }
     }
@@ -748,7 +790,7 @@ private final class ProxyFakeUpstream: HLSUpstreamFetching, @unchecked Sendable 
         case "index.m3u8": body = Data(mediaPlaylist.utf8)
         case "subs.m3u8": body = Data(Self.subtitlePlaylist.utf8)
         case "header", "header2": body = ProxyFMP4Fixture.initSegment()
-        case "00000.m4s", "00001.m4s": body = ProxyFMP4Fixture.mediaSegment()
+        case "00000.m4s", "00001.m4s", "00002.m4s": body = ProxyFMP4Fixture.mediaSegment()
         default: body = nil
         }
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: nil)!
@@ -829,25 +871,4 @@ private func proxyDolbyVision7Media(codec: String = "hevc", profile: Int, compat
     }
     """
     return try JSONDecoder().decode(MediaVersion.self, from: Data(json.utf8))
-}
-
-/// True when this test bundle is running in the iOS or tvOS Simulator.
-/// Inbound `NWListener` connections there are reset before the proxy accepts
-/// them (`SO_NECP_LISTENUUID` fails, URLSession reports NSURLError -1005).
-private var loopbackListenerIsResetBySimulator: Bool {
-    #if targetEnvironment(simulator)
-    true
-    #else
-    false
-    #endif
-}
-
-private extension Trait where Self == ConditionTrait {
-    /// Skip message, same role as `XCTSkip`: the test stays enabled on device.
-    static var requiresDeviceLoopbackListener: Self {
-        .disabled(
-            if: loopbackListenerIsResetBySimulator,
-            "Skipped on the iOS Simulator: NWListener loopback connections are reset (SO_NECP_LISTENUUID failed, NSURLError -1005). This test runs on device."
-        )
-    }
 }

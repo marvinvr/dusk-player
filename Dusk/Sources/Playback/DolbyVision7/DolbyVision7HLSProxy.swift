@@ -13,6 +13,16 @@ protocol HLSUpstreamFetching: Sendable {
     /// scheme/host/port, and stops reading once the body would pass
     /// `maximumBytes`; both throw `HLSUpstreamFetchError`.
     func fetch(_ url: URL, origin: URL, maximumBytes: Int) async throws -> (Data, HTTPURLResponse)
+    /// GETs the first byte of `url` through the same session (so with the
+    /// same User-Agent), for its side effect on the server
+    /// (`HLSStartOffset`). Never throws.
+    func prime(_ url: URL, origin: URL) async
+}
+
+extension HLSUpstreamFetching {
+    func prime(_ url: URL, origin: URL) async {
+        _ = try? await fetch(url, origin: origin, maximumBytes: 1)
+    }
 }
 
 enum HLSUpstreamFetchError: Error, Sendable, Equatable {
@@ -48,8 +58,18 @@ struct URLSessionHLSUpstreamFetcher: HLSUpstreamFetching {
     }
 
     func fetch(_ url: URL, origin: URL, maximumBytes: Int) async throws -> (Data, HTTPURLResponse) {
-        try TransportSecurity.validate(URLRequest(url: url))
-        let task = session.dataTask(with: url)
+        try await fetch(URLRequest(url: url), origin: origin, maximumBytes: maximumBytes)
+    }
+
+    func prime(_ url: URL, origin: URL) async {
+        var request = URLRequest(url: url)
+        request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        _ = try? await fetch(request, origin: origin, maximumBytes: 1)
+    }
+
+    private func fetch(_ request: URLRequest, origin: URL, maximumBytes: Int) async throws -> (Data, HTTPURLResponse) {
+        try TransportSecurity.validate(request)
+        let task = session.dataTask(with: request)
         loads.register(task, origin: origin, maximumBytes: maximumBytes)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -273,6 +293,16 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
     /// Connections whose request head has not arrived yet, oldest first.
     private var pendingHeads: [ObjectIdentifier] = []
     private var requestTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
+    private var storedStartPosition: TimeInterval?
+
+    /// Where playback starts, for a server whose transcode follows the
+    /// segment requests (`HLSStartOffset`): the video playlist starts there
+    /// and preflight primes that segment before the init. nil at 0. A stall
+    /// recovery moves it before AVPlayer reloads the playlist.
+    var startPosition: TimeInterval? {
+        get { lock.withLock { storedStartPosition } }
+        set { lock.withLock { storedStartPosition = newValue.flatMap { $0 > 0 ? $0 : nil } } }
+    }
 
     /// Called once, on an arbitrary queue, when conversion cannot continue.
     var onFatalError: (@Sendable (DolbyVision7ConversionError) -> Void)? {
@@ -286,6 +316,7 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
         restoresDolbyAtmos: Bool,
         fallbackCodecs: String? = nil,
         filtersVariants: Bool = false,
+        startPosition: TimeInterval? = nil,
         sampleRewriter: any DolbyVisionSampleRewriting = DoviBridgeSampleRewriter(),
         fetcher: any HLSUpstreamFetching = URLSessionHLSUpstreamFetcher.shared,
         requestHeadTimeout: TimeInterval = 10
@@ -295,6 +326,7 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
         self.restoresDolbyAtmos = restoresDolbyAtmos
         self.fallbackCodecs = fallbackCodecs
         self.filtersVariants = filtersVariants
+        self.storedStartPosition = startPosition.flatMap { $0 > 0 ? $0 : nil }
         self.sampleRewriter = sampleRewriter
         self.fetcher = fetcher
         self.requestHeadTimeout = requestHeadTimeout
@@ -361,8 +393,14 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
 
     private func startListener(on requestedPort: NWEndpoint.Port) async throws -> NWEndpoint.Port {
         let parameters = NWParameters.tcp
+        // The simulator resets every inbound connection on a listener that
+        // requires the loopback interface / local-only (AVPlayer then fails
+        // with -1005 right after preflight); binding 127.0.0.1 already keeps
+        // it on this device. Same as `RemuxSegmentRelay`.
+        #if !targetEnvironment(simulator)
         parameters.requiredInterfaceType = .loopback
         parameters.acceptLocalOnly = true
+        #endif
         parameters.allowLocalEndpointReuse = true
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: requestedPort)
         let listener = try NWListener(using: parameters)
@@ -641,11 +679,14 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
     private func playlistResponse(_ upstream: URL, isVideo: Bool) async throws -> HLSProxyResponse {
         let (data, response) = try await fetchUpstream(upstream, maximumBytes: Self.maximumPlaylistBytes, isVideo: isVideo)
         guard (200..<300).contains(response.statusCode) else { return .empty(response.statusCode) }
-        let playlist = try rewrittenPlaylist(
+        var playlist = try rewrittenPlaylist(
             String(decoding: data, as: UTF8.self),
             baseURL: upstream,
             isVideo: isVideo
         )
+        if isVideo, playlist.contains("#EXT-X-MAP") {
+            playlist = HLSStartOffset.playlist(playlist, startingAt: startPosition)
+        }
         return HLSProxyResponse(
             status: 200,
             contentType: HLSProxyResponse.playlistContentType,
@@ -724,6 +765,13 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
         _ = try rewrittenPlaylist(variantText, baseURL: variantURL, isVideo: true)
         guard let initID = lock.withLock({ initURLsByID.keys.min() }) else {
             throw DolbyVision7ConversionError.unsupportedPlaylist("init segment is not on the server")
+        }
+        // The init would start the server's transcode at 0; the segment
+        // playback starts in, asked for first, starts it there.
+        if let segment = HLSStartOffset.segmentURL(in: variantText, containing: startPosition, baseURL: variantURL),
+           isSameOrigin(segment) {
+            await fetcher.prime(segment, origin: upstreamMasterURL)
+            dolbyVision7Logger.notice("Primed the start segment before the init segment")
         }
         if case let .upstreamStatus(status) = try await initSegment(id: initID) {
             throw DolbyVision7ConversionError.proxyUnavailable("init segment returned HTTP \(status)")

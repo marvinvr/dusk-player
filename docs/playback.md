@@ -385,6 +385,24 @@ Same ladder, same acceptance rules; only the request differs
 - Text subtitles ride a remux as WebVTT renditions (`Hls`), like Plex's
   segments; a new subtitle is a new stream. 04 §12.4's external-WebVTT
   overlay does not exist on AVPlayer.
+- One ffmpeg job per start and per seek (T-0595). Jellyfin runs one job
+  per transcode path, and the path hashes the User-Agent; the job starts at
+  the first segment asked for, the init segment starts it at 0, and a request
+  for an earlier or a far (> 24 s) segment kills and restarts it under the
+  same `PlaySessionId`. `PlaybackTraits.remuxTranscodeFollowsSegmentRequests`
+  (Jellyfin only) makes `RemuxSegmentRelay` forward the player's User-Agent
+  (the loader's init request carries it; segments AVPlayer fetches itself do
+  too), and `HLSStartOffset` starts a resumed stream there:
+  `#EXT-X-START:TIME-OFFSET=t,PRECISE=NO` in the video media playlist
+  (`PRECISE=YES` made AVPlayer start three segments early) and a one-byte
+  request for that segment before the init (`RemuxHLSLoader`; the Dolby
+  Vision 7 proxy in its preflight), so the init is on disk when asked for.
+  The engine still seeks to the exact position when ready. Measured on
+  jellyfin-demo 12.4, tvOS sim: Knives Out (DV 8.1) at 600 s went from 3 jobs
+  (init, segment 0 under the relay's User-Agent, the resume seek) to 1, Dune
+  Part Two (DV7) from 4 (one of them the simulator-only failed-proxy retry)
+  to 1; a far seek is one restart. Before, the relay's own User-Agent and the killed jobs left Jellyfin
+  with several ffmpeg processes (`-probesize 1G`) at once.
 - `PlaySessionId` is the server's; `JellyfinServerStreams` maps the
   coordinator's stream id to it for `/Sessions/Playing/Ping` and
   `DELETE /Videos/ActiveEncodings` (a stream closed while its request is in
@@ -841,7 +859,10 @@ Same ladder, same acceptance rules; only the request differs
   hands AVPlayer `http://127.0.0.1:<port>/<token>/master.m3u8`:
   - Proxy (`Playback/DolbyVision7/DolbyVision7HLSProxy.swift`,
     `HLSProxyHTTP.swift`): Network.framework listener bound to the loopback
-    interface, local-only, random 128-bit path token (wrong token → 403),
+    interface, local-only (device builds; on the simulator, which resets
+    every connection on such a listener, only the 127.0.0.1 bind, like
+    `RemuxSegmentRelay`, so the proxy plays and its tests run there), random
+    128-bit path token (wrong token → 403),
     every relayed URL must share the master playlist's scheme/host/port
     (→ 403, never an open relay). GET/HEAD, single byte ranges (206/416),
     `Connection: close`, `Cache-Control: no-store`. Routes: `master.m3u8`

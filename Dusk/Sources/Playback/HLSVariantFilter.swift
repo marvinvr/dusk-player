@@ -85,3 +85,76 @@ enum HLSVariantFilter {
         return attributes.line
     }
 }
+
+
+/// Starts a server HLS stream at a resume point with one transcode job, for
+/// servers whose transcoder follows the segment requests
+/// (`PlaybackTraits.remuxTranscodeFollowsSegmentRequests`, Jellyfin).
+///
+/// Jellyfin starts ffmpeg at the first segment asked for and restarts it for
+/// an earlier or a far one; the init segment always starts it at 0. A resumed
+/// start that loads the init, then segment 0, then seeks to the resume point
+/// costs a job per step. Measured on jellyfin-demo 12.4 (Knives Out at 600 s):
+/// - `#EXT-X-START:TIME-OFFSET=t,PRECISE=NO` in the media playlist makes the
+///   segment containing t AVPlayer's first (`PRECISE=YES` starts three
+///   segments earlier, so the primed job would restart);
+/// - a one-byte request for that segment before the init starts the job
+///   there, and the init it writes is then served from disk: one job.
+/// The engine still seeks to the exact position once the item is ready.
+enum HLSStartOffset {
+    /// `playlist` with an `EXT-X-START` at `seconds` when it is a media
+    /// playlist (`EXTINF`) without one and the start is past 0; unchanged
+    /// otherwise.
+    static func playlist(_ playlist: String, startingAt seconds: TimeInterval?) -> String {
+        guard let seconds, seconds > 0, seconds.isFinite,
+              playlist.hasPrefix("#EXTM3U"),
+              playlist.contains("#EXTINF"),
+              !playlist.contains("#EXT-X-START") else {
+            return playlist
+        }
+        let tag = "#EXT-X-START:TIME-OFFSET=\(String(format: "%.3f", seconds)),PRECISE=NO"
+        guard let firstLineEnd = playlist.firstIndex(where: { $0 == "\n" || $0 == "\r\n" }) else {
+            return playlist + "\n" + tag
+        }
+        var result = playlist
+        result.insert(contentsOf: "\n" + tag, at: firstLineEnd)
+        return result
+    }
+
+    /// The segment containing `seconds` in a media playlist, as an absolute
+    /// URL; nil at the first segment (the init starts the job there anyway),
+    /// past the end, or without segments.
+    static func segmentURL(in playlist: String, containing seconds: TimeInterval?, baseURL: URL) -> URL? {
+        guard let seconds, seconds > 0, seconds.isFinite else { return nil }
+        var elapsed: TimeInterval = 0
+        var index = 0
+        var pendingDuration: TimeInterval?
+        for rawLine in playlist.components(separatedBy: "\n") {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.hasPrefix("#EXTINF:") {
+                let value = line.dropFirst("#EXTINF:".count).prefix { $0 != "," }
+                pendingDuration = TimeInterval(value.trimmingCharacters(in: .whitespaces))
+            } else if !line.isEmpty, !line.hasPrefix("#"), let duration = pendingDuration {
+                pendingDuration = nil
+                defer {
+                    elapsed += duration
+                    index += 1
+                }
+                guard seconds < elapsed + duration else { continue }
+                guard index > 0 else { return nil }
+                return URL(string: line, relativeTo: baseURL)?.absoluteURL
+            }
+        }
+        return nil
+    }
+
+    /// `request` (the init segment's, so it carries the same headers and
+    /// User-Agent) aimed at `segment` for its first byte.
+    static func primingRequest(for segment: URL, like request: URLRequest) -> URLRequest {
+        var priming = request
+        priming.url = segment
+        priming.httpMethod = "GET"
+        priming.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        return priming
+    }
+}

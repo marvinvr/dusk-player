@@ -749,9 +749,17 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
     /// `CODECS` for a variant Plex lists without one (`RemuxVariantCodecs`).
     private let fallbackCodecs: String?
     private let repairsKeyframeTimestamps: Bool
+    /// Where playback starts, for a server whose transcode follows the
+    /// segment requests (`HLSStartOffset`); nil otherwise or at 0.
+    private let startPosition: TimeInterval?
     private let relayLock = NSLock()
     /// Created with the first fMP4 media playlist; guarded by `relayLock`.
     private var segmentRelay: RemuxSegmentRelay?
+    /// The video playlist's init segment and the segment `startPosition`
+    /// falls in, requested before that init (once); guarded by `relayLock`.
+    private var startInitURL: URL?
+    private var startSegmentURL: URL?
+    private var startPriming: Task<Void, Never>?
 
     /// - Parameters:
     ///   - session: nil fetches through `credentialPolicy.session`.
@@ -769,7 +777,8 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
         dolbyVision: DolbyVisionConfiguration?,
         retagsHEV1: Bool = false,
         fallbackCodecs: String? = nil,
-        repairsKeyframeTimestamps: Bool = false
+        repairsKeyframeTimestamps: Bool = false,
+        startPosition: TimeInterval? = nil
     ) {
         self.session = session ?? credentialPolicy.session
         self.credentialPolicy = credentialPolicy
@@ -779,6 +788,7 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
         self.retagsHEV1 = retagsHEV1
         self.fallbackCodecs = fallbackCodecs
         self.repairsKeyframeTimestamps = repairsKeyframeTimestamps
+        self.startPosition = traits.remuxTranscodeFollowsSegmentRequests ? startPosition.flatMap { $0 > 0 ? $0 : nil } : nil
     }
 
     deinit {
@@ -849,6 +859,7 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
         request.url = serverURL
         do {
             try credentialPolicy.validate(request)
+            await primeStartSegment(beforeLoading: serverURL, like: request)
             let (data, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw URLError(.badServerResponse)
@@ -878,7 +889,10 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
         }
         let relay = relayLock.withLock { () -> RemuxSegmentRelay in
             if let segmentRelay { return segmentRelay }
-            let relay = RemuxSegmentRelay(origin: serverURL)
+            let relay = RemuxSegmentRelay(
+                origin: serverURL,
+                forwardsUserAgent: traits.remuxTranscodeFollowsSegmentRequests
+            )
             segmentRelay = relay
             return relay
         }
@@ -887,6 +901,53 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
             return nil
         }
         return relay
+    }
+
+    /// A video media playlist (fMP4, `EXT-X-MAP`) starting at
+    /// `startPosition` (`HLSStartOffset`); remembers its init segment and the
+    /// segment to prime before it. Anything else comes back unchanged.
+    private func startingAtStartPosition(_ playlist: String, serverURL: URL) -> String {
+        guard let startPosition, playlist.contains("#EXT-X-MAP"), playlist.contains("#EXTINF") else { return playlist }
+        let initURL = playlist.components(separatedBy: "\n")
+            .first { $0.hasPrefix("#EXT-X-MAP") }
+            .flatMap { HLSAttributeList(line: $0.trimmingCharacters(in: .whitespacesAndNewlines))?.quotedValue(of: "URI") }
+            .flatMap { URL(string: $0, relativeTo: serverURL)?.absoluteURL }
+        let segmentURL = HLSStartOffset.segmentURL(in: playlist, containing: startPosition, baseURL: serverURL)
+        relayLock.withLock {
+            if startInitURL == nil, startPriming == nil {
+                startInitURL = initURL
+                startSegmentURL = segmentURL
+            }
+        }
+        return HLSStartOffset.playlist(playlist, startingAt: startPosition)
+    }
+
+    /// Before the first load of the video's init segment, asks for one byte
+    /// of the segment playback starts in, so the server's transcode starts
+    /// there (`HLSStartOffset`). Later loads of the init wait for that.
+    private func primeStartSegment(beforeLoading serverURL: URL, like request: URLRequest) async {
+        guard startPosition != nil else { return }
+        let priming = relayLock.withLock { () -> Task<Void, Never>? in
+            guard startInitURL == serverURL else { return nil }
+            if let startPriming { return startPriming }
+            guard let segmentURL = startSegmentURL else { return nil }
+            let primingRequest = HLSStartOffset.primingRequest(for: segmentURL, like: request)
+            guard (try? credentialPolicy.validate(primingRequest)) != nil else { return nil }
+            let session = session
+            let task = Task {
+                do {
+                    let (_, response) = try await session.data(for: primingRequest)
+                    atmosSignalingLogger.notice(
+                        "Primed the start segment before the init segment (HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0, privacy: .public))"
+                    )
+                } catch {
+                    atmosSignalingLogger.error("Priming the start segment failed: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+            startPriming = task
+            return task
+        }
+        await priming?.value
     }
 
     private func transformedBody(
@@ -899,6 +960,9 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
             var text = String(decoding: data, as: UTF8.self)
             if traits.remuxNeedsVariantFilter {
                 text = HLSVariantFilter.firstVariantOnly(text, keepsDolbyVision: dolbyVision != nil)
+            }
+            if startPosition != nil {
+                text = startingAtStartPosition(text, serverURL: serverURL)
             }
             let relayURL = segmentRelay.map { relay in { (url: URL) in relay.relayURL(for: url) } }
             return (Data(rewrittenPlaylist(text, baseURL: serverURL, segmentURL: relayURL).utf8), "public.m3u-playlist")

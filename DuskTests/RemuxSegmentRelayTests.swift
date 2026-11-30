@@ -46,6 +46,24 @@ struct RemuxSegmentRelayTests {
         #expect(data == expected)
     }
 
+    /// Jellyfin keys its transcode by User-Agent: for its remux the relay
+    /// sends the player's, which the loader's init request carries too.
+    @Test(arguments: [true, false])
+    func userAgentIsForwardedOnlyWhenAsked(forwards: Bool) async throws {
+        let segment = RemuxKeyframeTimestampRepairTests.plexSegmentFixture(mediaBytes: 1 << 16)
+        let server = try await FakeSegmentServer.start(body: segment, sendsContentLength: true)
+        defer { server.stop() }
+        let relay = RemuxSegmentRelay(origin: server.url(path: "/"), forwardsUserAgent: forwards)
+        defer { relay.stop() }
+        #expect(await relay.start())
+
+        var request = URLRequest(url: try #require(relay.relayURL(for: server.url(path: "/hls1/main/7.mp4"))))
+        request.setValue("AppleCoreMedia/1.0.0.24J360 (Apple TV)", forHTTPHeaderField: "User-Agent")
+        _ = try await URLSession.shared.data(for: request)
+        let forwarded = server.requestedUserAgents.contains("AppleCoreMedia/1.0.0.24J360 (Apple TV)")
+        #expect(forwarded == forwards)
+    }
+
     @Test func upstreamErrorStatusPassesThrough() async throws {
         let server = try await FakeSegmentServer.start(body: Data(), sendsContentLength: true, status: 404)
         defer { server.stop() }
@@ -104,9 +122,11 @@ private final class FakeSegmentServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "fake-segment-server")
     private let lock = NSLock()
     private var paths: [String] = []
+    private var userAgents: [String] = []
     private(set) var port: UInt16 = 0
 
     var requestedPaths: [String] { lock.withLock { paths } }
+    var requestedUserAgents: [String] { lock.withLock { userAgents } }
 
     private init(body: Data, sendsContentLength: Bool, status: Int) throws {
         let parameters = NWParameters.tcp
@@ -165,7 +185,13 @@ private final class FakeSegmentServer: @unchecked Sendable {
             }
             let head = String(decoding: buffered[..<headEnd.lowerBound], as: UTF8.self)
             let path = head.split(separator: " ").dropFirst().first.map(String.init) ?? ""
-            lock.withLock { paths.append(path) }
+            let userAgent = head.components(separatedBy: "\r\n")
+                .first { $0.lowercased().hasPrefix("user-agent:") }
+                .map { String($0.dropFirst("user-agent:".count)).trimmingCharacters(in: .whitespaces) }
+            lock.withLock {
+                paths.append(path)
+                if let userAgent { userAgents.append(userAgent) }
+            }
             respond(on: connection)
         }
     }
