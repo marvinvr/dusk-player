@@ -10,7 +10,9 @@
 #   --no-wait   upload, but don't wait for App Store Connect processing
 #
 # Platforms run in parallel, each in its own DerivedData, so their App Store Connect processing
-# waits overlap. Progress lines are prefixed `[testflight <platform>]`; the result lines come at
+# waits overlap. Different refs (e.g. release/1.9 and main) may run at the same time: the lock is
+# per ref, and the build number is reserved under a short machine-wide lock, so concurrent runs
+# never share one. Phase timestamps go to <work dir>/timing.log. Progress lines are prefixed `[testflight <platform>]`; the result lines come at
 # the end, one per platform, OKs first, so the last line of output is always one of:
 #   TESTFLIGHT OK platform=<p> build=<n> state=VALID id=<build id> commit=<sha> [external=<beta review state|error>]
 #   TESTFLIGHT OK platform=<p> build=dry-run state=EXPORTED ipa=<path> commit=<sha>   (macos: pkg=<path>)
@@ -29,8 +31,11 @@
 # Signing is manual with an installed App Store provisioning profile per bundle id and platform
 # (the newest matching one in ~/Library/Developer/Xcode/UserData/Provisioning Profiles or
 # ~/Library/MobileDevice/Provisioning Profiles). The build number is the highest build of the app
-# on App Store Connect across all platforms and versions + 1, the same for every platform of a run
-# (passed as CURRENT_PROJECT_VERSION, extensions included); versions in the repo are never touched.
+# on App Store Connect across all platforms and versions (among its 200 latest uploads) + 1 (or the last number a run on this Mac
+# reserved + 1, if higher: a concurrent run's build is not on App Store Connect yet), the same for
+# every platform of a run (passed as CURRENT_PROJECT_VERSION, extensions included); versions in the
+# repo are never touched. Reservations and build caches live in TESTFLIGHT_CACHE_DIR
+# (default ~/Library/Caches/testflight).
 # macOS additionally needs a Mac App Store profile (.provisionprofile, App Store Connect type
 # MAC_APP_STORE), the "Apple Distribution" identity and a "3rd Party Mac Developer Installer"
 # (Mac Installer Distribution) identity for the .pkg; it is archived with the hardened runtime
@@ -53,7 +58,15 @@ export EXTERNAL_SKIP_VERSIONS=""  # space separated version globs kept internal-
 # (TrueHD), so the stock-VLCKit fallback is an error here (needs gh access to marvinvr/dusk-vlckit).
 # Build-time API keys (Trakt) are not in git either: the git-ignored Dusk/Support/Secrets.xcconfig is
 # filtered to public client ID / redirect settings; never copy a legacy secret (docs/trakt.md).
-PREPARE='mkdir -p Frameworks && cp -R "$REPO"/Frameworks/*.xcframework Frameworks/ 2>/dev/null; { awk '\''/^[[:space:]]*TRAKT_(CLIENT_ID|REDIRECT_URI)[[:space:]]*=/ { print }'\'' "$REPO"/Dusk/Support/Secrets.xcconfig > Dusk/Support/Secrets.xcconfig 2>/dev/null || echo "[testflight] WARNING: no Dusk/Support/Secrets.xcconfig, Trakt is hidden in this build" >&2; }; DUSK_VLCKIT_REQUIRE_DUSK=1 ci_scripts/ci_post_clone.sh'
+# DuskDovi (Rust, ~40 s for six slices) comes from the ref's cache ($TF_CACHE, one per ref) when there is
+# one: install_dusk_dovi.sh compares its stamp (a hash of every build input) and rebuilds when it is stale,
+# so a cached copy is only used when it matches the commit; the result is cached for the next run.
+PREPARE='mkdir -p Frameworks && cp -R "$REPO"/Frameworks/*.xcframework Frameworks/ 2>/dev/null
+if [ -d "$TF_CACHE/DuskDovi.xcframework" ]; then rm -rf Frameworks/DuskDovi.xcframework && cp -R "$TF_CACHE/DuskDovi.xcframework" Frameworks/; fi
+{ awk '\''/^[[:space:]]*TRAKT_(CLIENT_ID|REDIRECT_URI)[[:space:]]*=/ { print }'\'' "$REPO"/Dusk/Support/Secrets.xcconfig > Dusk/Support/Secrets.xcconfig 2>/dev/null || echo "[testflight] WARNING: no Dusk/Support/Secrets.xcconfig, Trakt is hidden in this build" >&2; }
+DUSK_VLCKIT_REQUIRE_DUSK=1 ci_scripts/ci_post_clone.sh || exit
+rm -rf "$TF_CACHE/DuskDovi.xcframework.new" && cp -R Frameworks/DuskDovi.xcframework "$TF_CACHE/DuskDovi.xcframework.new" &&
+  rm -rf "$TF_CACHE/DuskDovi.xcframework" && mv "$TF_CACHE/DuskDovi.xcframework.new" "$TF_CACHE/DuskDovi.xcframework" || true'
 # -------------------------------------------------------------------------------------------
 
 REPO=$(cd "$(dirname "$0")" && git rev-parse --show-toplevel) || { echo "TESTFLIGHT FAIL code=8 reason=not in a git repo log=-"; exit 8; }
@@ -97,14 +110,28 @@ ASC_KEY_PATH="${ASC_KEY_PATH/#\~/$HOME}"; export ASC_KEY_PATH
 
 # --- lock + work dir ---
 NAME=$(basename "$REPO")
-LOCK="${TMPDIR:-/tmp}/testflight-$NAME.lock"
-mkdir "$LOCK" 2>/dev/null || fail 9 "another TestFlight build of $NAME is running (stale? remove $LOCK)"
+REFSLUG=${REF//[^A-Za-z0-9._-]/_}
+# One run per ref; other refs may run at the same time. A run of the older script (one lock per
+# repo, which knew nothing of concurrent runs) still blocks every new one.
+[ -d "${TMPDIR:-/tmp}/testflight-$NAME.lock" ] && fail 9 "an older-style TestFlight build of $NAME is running (stale? remove ${TMPDIR:-/tmp}/testflight-$NAME.lock)"
+LOCK="${TMPDIR:-/tmp}/testflight-$NAME@$REFSLUG.lock"
+mkdir "$LOCK" 2>/dev/null || fail 9 "another TestFlight build of $NAME $REF is running (stale? remove $LOCK)"
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/testflight-$NAME-XXXXXX")
 LOG="$WORK/build.log"
+CACHE_ROOT=${TESTFLIGHT_CACHE_DIR:-$HOME/Library/Caches/testflight}
+export TF_CACHE="$CACHE_ROOT/$NAME/$REFSLUG"   # per-ref build cache, see PREPARE
+mkdir -p "$TF_CACHE" || fail 1 "cannot create $TF_CACHE"
+GLOCK="$CACHE_ROOT/testflight.lock"           # machine-wide, held only for git fetch and the build number
+# locked <cmd ...>: run cmd under GLOCK (flock: released by the kernel even if the run is killed)
+locked() { python3 -I -c 'import fcntl, subprocess, sys
+f = open(sys.argv[1], "a"); fcntl.flock(f, fcntl.LOCK_EX); sys.exit(subprocess.call(sys.argv[2:]))' "$GLOCK" "$@"; }
+tl() { echo "$(date +%T) ${PLAT} $*" >>"$WORK/timing.log"; }   # phase timestamps, not on stdout
+tl "start $REF"
 
 # --- source ---
-git -C "$REPO" fetch -q origin >>"$LOG" 2>&1 || say "git fetch failed, building from local refs"
+locked git -C "$REPO" fetch -q origin >>"$LOG" 2>&1 || say "git fetch failed, building from local refs"
+tl "fetched"
 SHA=$(git -C "$REPO" rev-parse --verify -q "$REF^{commit}") || fail 8 "unknown ref $REF"
 mkdir "$WORK/src"
 git -C "$REPO" archive -o "$WORK/src.tar" "$SHA" >>"$LOG" 2>&1 && tar -x -f "$WORK/src.tar" -C "$WORK/src" >>"$LOG" 2>&1 || fail 8 "git archive failed (see build.log)"
@@ -115,6 +142,7 @@ cd "$PROJ" || fail 8 "project dir $PROJECT_SUBDIR missing"
 if [ -n "$PREPARE" ]; then
   say "preparing ..."
   bash -c "$PREPARE" >>"$LOG" 2>&1 || fail 8 "prepare step failed (see build.log)"
+  tl "prepared"
 fi
 if [ -f project.yml ]; then
   command -v xcodegen >/dev/null || fail 8 "xcodegen not installed"
@@ -125,6 +153,7 @@ XCPROJ=$(ls -d *.xcodeproj 2>/dev/null | head -1); [ -n "$XCPROJ" ] || fail 8 "n
 # plan() keeps the platform's apps + extensions.
 xcodebuild -project "$XCPROJ" -alltargets -configuration Release \
   -showBuildSettings -json >"$WORK/settings.json" 2>>"$LOG" || fail 8 "could not read build settings (see build.log)"
+tl "project generated"
 
 # --- the API + signing helper (python3 stdlib) ---
 cat >"$WORK/tf.py" <<'PY'
@@ -292,10 +321,12 @@ def check_mac_identities(team):
     if not re.search(rf'"(?:{"|".join(MAC_INSTALLER)}): [^"]*\({team}\)"', identities("basic")):
         out(3, f"installer identity missing: 3rd Party Mac Developer Installer (Mac Installer Distribution) certificate for team {team} not in the keychain")
 
-def next_build(settings_json):
+def next_build(settings_json, reserve_dir, reserve):
     # One number for every platform of a run: the highest build of the app(s) on App Store Connect,
     # over all platforms and versions, + 1. Build numbers only have to grow per platform + version,
     # so the global max + 1 is always valid and never collides, also when only one platform is built.
+    # A concurrent run's number is not on App Store Connect until it is uploaded, so real runs also
+    # record theirs in reserve_dir (per app; the caller holds the machine-wide lock) and the next one goes above it.
     sdks = tuple(v[2] for v in PLATFORMS.values())
     bundles = sorted({t["buildSettings"]["PRODUCT_BUNDLE_IDENTIFIER"] for t in json.load(open(settings_json))
                       if t["buildSettings"].get("WRAPPER_EXTENSION") == "app" and t["buildSettings"].get("PRODUCT_BUNDLE_IDENTIFIER")
@@ -306,28 +337,34 @@ def next_build(settings_json):
         apps = api("/v1/apps?filter[bundleId]=" + urllib.parse.quote(bundle) + "&fields[apps]=bundleId")["data"]
         app_id = next((a["id"] for a in apps if a["attributes"]["bundleId"] == bundle), None)
         if not app_id: out(3, f"no App Store Connect app for {bundle}")
-        path = f"/v1/builds?filter[app]={app_id}&limit=200&fields[builds]=version"
-        while path:
-            d = api(path)
-            for b in d["data"]:
-                count += 1
-                m = re.match(r"\d+", b["attributes"]["version"] or "")  # "22" (or a dotted "1.2.3": its first part)
-                if m: top = max(top, int(m.group()))
-            nxt = d.get("links", {}).get("next")
-            path = nxt[len("https://api.appstoreconnect.apple.com"):] if nxt else None
-    print(f"{top + 1} {top} {count}")
+        # Every number this script hands out is the max + 1, so the max is among the latest uploads:
+        # one page of the 200 newest instead of paging through every build ever (6+ requests).
+        for b in api(f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=200&fields[builds]=version")["data"]:
+            count += 1
+            m = re.match(r"\d+", b["attributes"]["version"] or "")  # "22" (or a dotted "1.2.3": its first part)
+            if m: top = max(top, int(m.group()))
+    reserve_file, reserved = os.path.join(reserve_dir, "build-number-" + bundles[0]), 0
+    try: reserved = int(open(reserve_file).read().split()[0])
+    except Exception: pass
+    num = max(top, reserved) + 1
+    if reserve == "1":
+        with open(reserve_file + ".tmp", "w") as f: f.write(f"{num}\n")
+        os.replace(reserve_file + ".tmp", reserve_file)
+    print(f"{num} {top} {count}")
 
-def latest(app_id, platform):
+def build(app_id, platform, number):
+    # This run's build, by its number: a concurrent run of another ref uploads to the same app and platform.
     d = api(f"/v1/builds?filter[app]={app_id}&filter[preReleaseVersion.platform]={PLATFORMS[platform][1]}"
-            "&sort=-uploadedDate&limit=1&fields[builds]=version,processingState")["data"]
+            f"&filter[version]={number}&limit=1&fields[builds]=version,processingState")["data"]
     print(f"{d[0]['id']} {d[0]['attributes']['version']} {d[0]['attributes']['processingState']}" if d else "- - -")
 
-def upload_failed(app_id, platform, since):
+def upload_failed(app_id, platform, since, number):
     # Uploads Apple rejected while processing (e.g. ITMS-90626) never become builds; buildUploads has the errors.
     from datetime import datetime
     for u in api(f"/v1/apps/{app_id}/buildUploads?limit=50")["data"]:
         a = u["attributes"]; st = a.get("state") or {}
         if a.get("platform") != PLATFORMS[platform][1] or st.get("state") != "FAILED": continue
+        if str(a.get("cfBundleVersion")) != number: continue
         try:
             if datetime.fromisoformat(a["createdDate"]).timestamp() < float(since): continue
         except Exception: continue
@@ -336,9 +373,9 @@ def upload_failed(app_id, platform, since):
 
 if __name__ == "__main__":
     if sys.argv[1] == "plan": plan(*sys.argv[2:5])
-    elif sys.argv[1] == "latest": latest(*sys.argv[2:4])
-    elif sys.argv[1] == "uploadfail": upload_failed(*sys.argv[2:5])
-    elif sys.argv[1] == "nextbuild": next_build(sys.argv[2])
+    elif sys.argv[1] == "build": build(*sys.argv[2:5])
+    elif sys.argv[1] == "uploadfail": upload_failed(*sys.argv[2:6])
+    elif sys.argv[1] == "nextbuild": next_build(*sys.argv[2:5])
     elif sys.argv[1] == "external": external(*sys.argv[2:5])
 PY
 TF="python3 -I $WORK/tf.py"
@@ -354,13 +391,6 @@ if [ -n "${SIGNING_KEYCHAIN:-}" ]; then
   fi
   security set-keychain-settings -t 7200 -l "$KC" 2>/dev/null
 fi
-
-# One build number for all platforms (also the skipped ones' next), so iOS / tvOS / macOS of a run match.
-BUILD_INFO=$($TF nextbuild "$WORK/settings.json" 2>&1); rc=$?
-[ $rc -eq 0 ] || fail "$rc" "could not pick the build number: $BUILD_INFO"
-read -r BUILD TOP NBUILDS <<<"$BUILD_INFO"
-[[ "$BUILD" =~ ^[0-9]+$ ]] || fail 1 "could not pick the build number: $BUILD_INFO"
-say "build number $BUILD for all platforms (highest on App Store Connect: $TOP, over $NBUILDS builds)"
 
 build_one() {  # <platform> <scheme>, run as a background job with RESULT set
   PLAT=$1; local scheme=$2 dir="$WORK/$1" dest
@@ -386,14 +416,19 @@ build_one() {  # <platform> <scheme>, run as a background job with RESULT set
   [ $rc -eq 0 ] || fail "$rc" "$msg"
   say "$msg"
   local app_id; app_id=$(cat "$dir/app_id")
+  tl "signing checked"
+
+  local w=0  # the build number is picked by the main shell while the platforms check signing
+  until [ -s "$WORK/build" ]; do sleep 0.2; w=$((w + 1)); [ $w -lt 1500 ] || fail 1 "no build number after 5 min"; done
+  BUILD=$(cat "$WORK/build")
 
   say "archiving $scheme ..."
   xcodebuild -project "$XCPROJ" -scheme "$scheme" -configuration Release -destination "$dest" \
     -archivePath "$dir/App.xcarchive" -derivedDataPath "$dir/DerivedData" -xcconfig "$dir/signing.xcconfig" \
     CURRENT_PROJECT_VERSION="$BUILD" archive >"$dir/archive.log" 2>&1 || {
     local e; e=$(errors "$dir/archive.log"); is_signing "$e" && fail 3 "archive signing failed: $e"; fail 4 "archive failed: $e"; }
+  tl "archived"
 
-  local prev; prev=$($TF latest "$app_id" "$PLAT" | cut -d' ' -f1)
   local t0=$(( $(date +%s) - 120 ))  # uploads newer than this (2 min clock slack) belong to this run
   [ $DRY -eq 1 ] && plutil -replace destination -string export "$dir/ExportOptions.plist"
   say "$([ $DRY -eq 1 ] && echo 'exporting (dry run, no upload)' || echo 'exporting + uploading') ..."
@@ -401,6 +436,7 @@ build_one() {  # <platform> <scheme>, run as a background job with RESULT set
     -exportPath "$dir/export" -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
     -authenticationKeyIssuerID "$ASC_ISSUER_ID" >"$dir/export.log" 2>&1 || {
     local e; e=$(errors "$dir/export.log"); is_signing "$e" && fail 3 "export signing failed: $e"; fail 5 "export/upload failed: $e"; }
+  tl "exported$([ $DRY -eq 1 ] || echo ' + uploaded')"
 
   if [ $DRY -eq 1 ]; then
     if [ "$PLAT" = macos ]; then ok "build=dry-run state=EXPORTED pkg=$(ls "$dir"/export/*.pkg 2>/dev/null | head -1) commit=${SHA:0:7}"
@@ -410,21 +446,23 @@ build_one() {  # <platform> <scheme>, run as a background job with RESULT set
   if [ $WAIT -eq 0 ]; then ok "build=? state=UPLOADED id=? commit=${SHA:0:7}"; return; fi
 
   say "uploaded, waiting for App Store Connect processing ..."
-  local id num state
-  for _ in $(seq 1 135); do
-    sleep 20
-    read -r id num state <<<"$($TF latest "$app_id" "$PLAT")"
-    if [ "$id" = "$prev" ] || [ "$id" = "-" ]; then
-      local uf; uf=$($TF uploadfail "$app_id" "$PLAT" "$t0" 2>/dev/null | tail -1)
+  local id num state tick=0
+  for _ in $(seq 1 270); do  # 10 s apart, 45 min
+    sleep 10; tick=$((tick + 1))
+    read -r id num state <<<"$($TF build "$app_id" "$PLAT" "$BUILD")"
+    if [ "$id" = "-" ] && [ $((tick % 3)) -eq 0 ]; then
+      local uf; uf=$($TF uploadfail "$app_id" "$PLAT" "$t0" "$BUILD" 2>/dev/null | tail -1)
       [[ "$uf" == FAILED* ]] && fail 6 "upload rejected by App Store Connect, ${uf#FAILED }"
     fi
-    if [ "$id" != "$prev" ] && [ "$id" != "-" ]; then
+    if [ "$id" != "-" ]; then
       case "$state" in
         VALID)
+          tl "processed (VALID)"
           local ext=""
           if [ -n "$EXTERNAL_GROUPS" ]; then
             say "build $num VALID, adding to external groups ($EXTERNAL_GROUPS) + Beta App Review ..."
             ext=" external=$($TF external "$app_id" "$id" "$EXTERNAL_GROUPS" 2>&1 | tail -1 | tr ' ' '_')"
+            tl "external groups done"
           fi
           ok "build=$num state=VALID id=$id commit=${SHA:0:7}$ext"; return ;;
         INVALID|FAILED) fail 6 "build $num is $state (App Store Connect mails the details)" ;;
@@ -440,7 +478,21 @@ trap 'for j in $(jobs -p); do kill_tree "$j"; done; echo "TESTFLIGHT FAIL platfo
 for pair in $SELECTED; do
   ( RESULT="$WORK/${pair%%:*}.result"; build_one "${pair%%:*}" "${pair#*:}" ) &
 done
+
+# One build number for all platforms (also the skipped ones' next), so iOS / tvOS / macOS of a run match.
+# Picked and (real runs) reserved under the machine-wide lock; the jobs wait for $WORK/build before archiving.
+BUILD_INFO=$(locked $TF nextbuild "$WORK/settings.json" "$CACHE_ROOT" "$((1 - DRY))" 2>&1); rc=$?
+read -r BUILD TOP NBUILDS <<<"$BUILD_INFO"
+if [ $rc -ne 0 ] || ! [[ "$BUILD" =~ ^[0-9]+$ ]]; then
+  for j in $(jobs -p); do kill_tree "$j"; done
+  [ $rc -eq 0 ] && rc=1
+  fail "$rc" "could not pick the build number: $BUILD_INFO"
+fi
+echo "$BUILD" >"$WORK/build.tmp" && mv "$WORK/build.tmp" "$WORK/build"
+tl "build number $BUILD"
+say "build number $BUILD for all platforms (highest on App Store Connect: $TOP, over its $NBUILDS latest builds)"
 wait
+tl "done"
 
 OKS=""; FAILS=""; CODE=0
 for pair in $SELECTED; do
