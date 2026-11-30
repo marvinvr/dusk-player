@@ -49,6 +49,15 @@ enum DisplayModeMatcher {
     /// Playback Info overlay.
     private(set) static var statusLabel: String = defaultStatusLabel
 
+    /// When `apply` last asked for a different mode, and which (rate and
+    /// range), for `waitUntilModeSwitchSettles`.
+    private static var lastRequest: (key: String, uptime: TimeInterval)?
+
+    /// How long a switch may take to show as in progress after the request,
+    /// and the most a load waits for one.
+    private static let switchStartGrace: TimeInterval = 0.4
+    private static let maximumSwitchWait: TimeInterval = 5
+
     #if os(tvOS)
     private static let defaultStatusLabel = "Inactive"
     #else
@@ -118,6 +127,10 @@ enum DisplayModeMatcher {
         displayManager.preferredDisplayCriteria = criteria
 
         let rangeLabel = dolbyVision?.displayName ?? dynamicRangeLabel(for: videoStream)
+        let requestKey = "\(refreshRate) \(rangeLabel)"
+        if lastRequest?.key != requestKey {
+            lastRequest = (requestKey, ProcessInfo.processInfo.systemUptime)
+        }
         statusLabel = "\(formattedRate(refreshRate)) Hz \(rangeLabel)"
         displayModeLogger.notice(
             "Requested display mode \(formattedRate(refreshRate), privacy: .public) Hz \(rangeLabel, privacy: .public)"
@@ -139,8 +152,39 @@ enum DisplayModeMatcher {
             displayManager.preferredDisplayCriteria = nil
             displayModeLogger.notice("Released display mode back to the system default")
         }
+        lastRequest = nil
         #endif
         statusLabel = defaultStatusLabel
+    }
+
+    /// Waits (at most `maximumSwitchWait`) while the mode switch `apply` just
+    /// asked for is in progress, so AVPlayer loads its HLS master into the
+    /// new mode. Loaded mid-switch, tvOS judges a PQ / Dolby Vision master
+    /// against the old SDR mode and refuses it (-11868); the media-playlist
+    /// fallback then plays without the master's Dolby Vision signaling, so
+    /// Dolby Vision engaged or not depending on how fast the stream opened.
+    /// Returns at once when no switch was asked for recently.
+    static func waitUntilModeSwitchSettles() async {
+        #if os(tvOS)
+        guard let requested = lastRequest?.uptime,
+              ProcessInfo.processInfo.systemUptime - requested < maximumSwitchWait,
+              let displayManager = currentDisplayManager() else { return }
+        let started = ProcessInfo.processInfo.systemUptime
+        var sawSwitch = false
+        while ProcessInfo.processInfo.systemUptime - started < maximumSwitchWait, !Task.isCancelled {
+            if displayManager.isDisplayModeSwitchInProgress {
+                sawSwitch = true
+            } else if sawSwitch || ProcessInfo.processInfo.systemUptime - requested >= switchStartGrace {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        if sawSwitch {
+            displayModeLogger.notice(
+                "Waited \(String(format: "%.2f", ProcessInfo.processInfo.systemUptime - started), privacy: .public) s for the display mode switch before loading"
+            )
+        }
+        #endif
     }
 
     #if os(tvOS)

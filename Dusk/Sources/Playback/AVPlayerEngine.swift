@@ -339,6 +339,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 return
             }
 
+            await DisplayModeMatcher.waitUntilModeSwitchSettles()
             guard !Task.isCancelled else { return }
             self.finishValidatedLoad(source: source, attemptID: attemptID)
         }
@@ -1028,6 +1029,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 return
             }
             dolbyVision7ProxyURL = url
+            await DisplayModeMatcher.waitUntilModeSwitchSettles()
+            guard !Task.isCancelled, dolbyVision7Proxy === proxy else { return }
             finishValidatedLoad(source: source, attemptID: attemptID)
         } catch {
             let isCurrentProxy = dolbyVision7Proxy === proxy
@@ -1931,6 +1934,11 @@ extension AVPlayerEngine {
         // The awaits above can outlive the item.
         guard player.currentItem === item, !quality.isEmpty else { return }
         let settled = quality.holdingEstimatedBitrate(from: currentVideoQuality)
+        if let range = settled.dynamicRange, range != currentVideoQuality?.dynamicRange {
+            avPlayerEngineLogger.notice(
+                "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) plays \(range, privacy: .public) (track \(rangeSignals.trackCodecs.joined(separator: ","), privacy: .public), variant \(rangeSignals.variantCodecs.joined(separator: ","), privacy: .public))"
+            )
+        }
         if settled != currentVideoQuality {
             currentVideoQuality = settled
         }

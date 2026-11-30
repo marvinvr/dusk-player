@@ -2415,7 +2415,14 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   sRGB and the picture flattens.
 - `apply` runs *before* `engine = newEngine` at both session-start and
   replacement-attempt sites, so the mode switch's screen blank overlaps
-  buffering rather than playback. `reset` runs in `clearPlayerState`. A
+  buffering rather than playback. `AVPlayerEngine` then waits
+  (`waitUntilModeSwitchSettles`, at most 5 s) before handing AVPlayer the
+  master while a switch `apply` asked for in the last 5 s is in progress (or
+  may still start: 0.4 s grace), since a master loaded mid-switch is judged
+  against the old mode and refused (-11868, see the display refusal rung) and
+  the media-playlist fallback has no `SUPPLEMENTAL-CODECS`: whether Dolby
+  Vision engaged depended on how fast the stream opened. Device-unverified
+  (the simulator has no display manager). `reset` runs in `clearPlayerState`. A
   replacement attempt re-evaluates rather than inheriting, because a quality
   switch can change the delivered dynamic range.
 - Refresh rate comes from the Plex video stream's `frameRate`, passed through
