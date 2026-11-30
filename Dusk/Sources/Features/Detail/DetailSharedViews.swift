@@ -451,6 +451,8 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
             DetailHeroBackdrop(
                 imageURL: backdropURL,
                 height: heroHeight,
+                imageAlignment: Self.backdropAlignment,
+                imageTopInset: Self.backdropTopInset,
                 keepsPreviousImageWhileLoading: keepsPreviousBackdropWhileLoading,
                 blursImage: blursBackdrop
             )
@@ -512,6 +514,27 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
                     : heroHeight * DetailHeroToolbarScheme.artworkFraction,
                 topInset: topInset
             ))
+        #endif
+    }
+
+    /// tvOS: the art hangs from its top edge, `backdropTopInset` below the
+    /// hero's top, so faces near the top of the art land below the floating
+    /// tab bar (a 16:9 backdrop sits 251 pt lower than centred) and a dark
+    /// band sits behind the tab bar. The crop comes off the bottom, under the
+    /// melt.
+    private static var backdropAlignment: Alignment {
+        #if os(tvOS)
+        .top
+        #else
+        .center
+        #endif
+    }
+
+    private static var backdropTopInset: CGFloat {
+        #if os(tvOS)
+        100
+        #else
+        0
         #endif
     }
 

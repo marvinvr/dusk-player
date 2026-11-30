@@ -707,6 +707,10 @@ struct DetailHeroBackdrop: View {
     let imageURL: URL?
     let height: CGFloat
     var imageAlignment: Alignment = .center
+    /// Draws the image this far below the frame's top edge: the band above
+    /// stays the surface colour and the image's top edge melts into it over
+    /// `topInsetFade`.
+    var imageTopInset: CGFloat = 0
     var keepsPreviousImageWhileLoading = false
     /// The image is an unwatched episode's own still; see `spoilerBlur`.
     var blursImage = false
@@ -776,18 +780,43 @@ struct DetailHeroBackdrop: View {
         #endif
     }
 
+    @ViewBuilder
     private func backdropImage(_ image: Image, size: CGSize) -> some View {
+        let inset = min(max(0, imageTopInset), size.height)
+        if inset > 0 {
+            let imageHeight = size.height - inset
+            let fade = min(Self.topInsetFade, imageHeight) / max(imageHeight, 1)
+            croppedImage(image, width: size.width, height: imageHeight)
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black.opacity(0.55), location: fade * 0.45),
+                            .init(color: .black, location: fade),
+                            .init(color: .black, location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .frame(width: size.width, height: size.height, alignment: .bottom)
+        } else {
+            croppedImage(image, width: size.width, height: size.height)
+        }
+    }
+
+    private func croppedImage(_ image: Image, width: CGFloat, height: CGFloat) -> some View {
         image
             .resizable()
             .scaledToFill()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: imageAlignment)
-            .frame(
-                width: size.width,
-                height: size.height,
-                alignment: imageAlignment
-            )
+            .frame(width: width, height: height, alignment: imageAlignment)
             .clipped()
     }
+
+    /// How far the image's top edge melts into the band above it when
+    /// `imageTopInset` is set.
+    private static let topInsetFade: CGFloat = 90
 
     @MainActor
     private func loadRetainedImageIfNeeded() async {
