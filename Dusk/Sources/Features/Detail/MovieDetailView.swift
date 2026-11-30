@@ -11,6 +11,11 @@ struct MovieDetailView: View {
     @State private var showSubtitleSearch = false
     @State private var extras = DetailExtrasModel()
     @State private var userRating = DetailUserRatingModel()
+    /// tvOS: pins first focus, and Down from the hero synopsis, to Play. The
+    /// synopsis sits above the actions and is focusable when truncated, so
+    /// geometry alone would open the page on it and drop Down onto whichever
+    /// action is nearest its centre (as on the series page).
+    @FocusState private var focusesPlay: Bool
 
     private let horizontalPadding: CGFloat = DuskPosterMetrics.detailHorizontalPadding
 
@@ -96,10 +101,12 @@ struct MovieDetailView: View {
                     )
 #if os(tvOS)
                     .focusSection()
+                    .defaultFocus($focusesPlay, true)
 #endif
-                    // On iPad the synopsis lives in the hero's right column; the
-                    // centered iPhone hero (and tvOS) keep it as a section below.
-                    if detailShowsSynopsisBelowHero(for: sizeClass), let summary = details.summary, !summary.isEmpty {
+                    // On iPad the synopsis lives in the hero's right column and on
+                    // tvOS in the hero under the metadata; the centered iPhone
+                    // hero keeps it as a section below.
+                    if !Self.showsSummaryInHero, detailShowsSynopsisBelowHero(for: sizeClass), let summary = details.summary, !summary.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             summarySection(summary)
                             creditsLine(details)
@@ -166,7 +173,7 @@ struct MovieDetailView: View {
         containerHeight: CGFloat,
         backgroundLeadingInset: CGFloat = 0
     ) -> some View {
-        let heroBase = detailHeroBaseHeight(containerHeight: containerHeight, topInset: topInset)
+        let heroBase = detailHeroBaseHeight(containerHeight: containerHeight, topInset: topInset) + Self.heroExtraHeight
         let heroHeight = heroBase + topInset
         DetailHeroSection(
             backdropURL: viewModel.backdropURL(width: Int(containerWidth.rounded(.up)), height: Int(heroHeight.rounded(.up))),
@@ -176,16 +183,62 @@ struct MovieDetailView: View {
             topInset: topInset,
             containerWidth: containerWidth,
             backgroundLeadingInset: backgroundLeadingInset,
-            heroBaseHeight: heroBase
+            heroBaseHeight: heroBase,
+            usesAiryTVLayout: true
         ) {
-            VStack(alignment: detailHeroContentAlignment(for: sizeClass), spacing: 6) {
-                metadataTagline(details)
-                heroMetadata(details)
+            VStack(alignment: detailHeroContentAlignment(for: sizeClass), spacing: 0) {
+                VStack(alignment: detailHeroContentAlignment(for: sizeClass), spacing: Self.heroMetadataSpacing) {
+                    metadataTagline(details)
+                    heroMetadata(details)
+                }
+                .multilineTextAlignment(detailHeroTextAlignment(for: sizeClass))
+
+                #if os(tvOS)
+                // Three lines like the series hero; Select opens the full text.
+                if let summary = details.summary, !summary.isEmpty {
+                    ExpandableSummaryText(
+                        text: summary,
+                        title: details.title,
+                        collapsedLineLimit: DetailHeroTVLayout.summaryLineLimit,
+                        font: DuskFont.TV.body,
+                        lineSpacing: DetailHeroTVLayout.summaryLineSpacing
+                    )
+                    .frame(maxWidth: DetailHeroTVLayout.summaryMaxWidth, alignment: .leading)
+                    .onMoveCommand { direction in
+                        if direction == .down { focusesPlay = true }
+                    }
+                    .padding(.top, DetailHeroTVLayout.metadataToSummary)
+                }
+                #endif
             }
-            .multilineTextAlignment(detailHeroTextAlignment(for: sizeClass))
         } actions: {
             actionButtons(details)
         }
+    }
+
+    /// tvOS shows a 3-line synopsis in the hero instead of a section below.
+    private static var showsSummaryInHero: Bool {
+        #if os(tvOS)
+        true
+        #else
+        false
+        #endif
+    }
+
+    private static var heroExtraHeight: CGFloat {
+        #if os(tvOS)
+        DetailHeroTVLayout.movieExtraHeroHeight
+        #else
+        0
+        #endif
+    }
+
+    private static var heroMetadataSpacing: CGFloat {
+        #if os(tvOS)
+        10
+        #else
+        6
+        #endif
     }
 
     @ViewBuilder
@@ -208,7 +261,7 @@ struct MovieDetailView: View {
     private func heroMetadata(_ details: MediaDetails) -> some View {
         if let genres = viewModel.genreText {
             Text(genres)
-                .font(DuskFont.caption(ios: .caption))
+                .font(DuskFont.metadata(ios: .caption))
                 .foregroundStyle(Color.primary.opacity(0.72))
         }
 
@@ -219,13 +272,13 @@ struct MovieDetailView: View {
         if !usesFullWidthActionButtons {
             if let director = viewModel.directorText {
                 Text("Directed by \(director)")
-                    .font(DuskFont.caption(ios: .caption))
+                    .font(DuskFont.metadata(ios: .caption))
                     .foregroundStyle(Color.primary.opacity(0.72))
             }
 
             if let studio = details.studio {
                 Text(studio)
-                    .font(DuskFont.caption(ios: .caption))
+                    .font(DuskFont.metadata(ios: .caption))
                     .foregroundStyle(Color.primary.opacity(0.72))
             }
         }
@@ -249,6 +302,7 @@ struct MovieDetailView: View {
         #if os(tvOS)
         HStack(spacing: detailHeroActionSpacing) {
             playButton(details)
+                .focused($focusesPlay)
             trailerButton(details)
             downloadButton(details)
             subtitleSearchButton()

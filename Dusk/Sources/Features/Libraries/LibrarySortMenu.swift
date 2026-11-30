@@ -93,6 +93,19 @@ struct LibrarySortMenuPickers: View {
 #endif
 
 /// A browse-row menu chip: icon, current value and a chevron.
+extension View {
+    /// tvOS: one fixed glyph box so every browse chip comes out the same height
+    /// (square.stack and slider.horizontal.3 differ by ~9pt otherwise).
+    @ViewBuilder
+    func browseChipGlyphBox() -> some View {
+        #if os(tvOS)
+        frame(width: 36, height: 36)
+        #else
+        self
+        #endif
+    }
+}
+
 struct BrowseChipMenuLabel: View {
     let value: String
     let systemImage: String
@@ -104,6 +117,7 @@ struct BrowseChipMenuLabel: View {
         HStack(spacing: 10) {
             Image(systemName: systemImage)
                 .font(DuskFont.glyphMedium(ios: .headline))
+                .browseChipGlyphBox()
                 .browseChipForeground(isActive ? Color.duskTextPrimary : Color.duskTextSecondary, tv: isActive ? .primary : .secondary)
 
             Text(value)

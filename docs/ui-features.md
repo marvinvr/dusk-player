@@ -1162,11 +1162,26 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   to the text. iOS: Show More/Show Less or a tap on the text expands in place;
   with `allowsExpansion: false` (iPad hero, iPhone episode page) a tap opens the
   full text in a detented sheet. Pass `title` so the full-text view is headed.
-- tvOS series banner: the focused episode's 2-line synopsis is an
-  `ExpandableSummaryText` above the action row. Because it sits above Play,
-  `SeriesDetailView` pins first focus to Play (`defaultFocus`) and routes Down
-  from the synopsis to Play (`onMoveCommand`); without that the page opens on
-  the synopsis and Down lands on whichever action is nearest its centre.
+- tvOS movie and series heroes use the airier `DetailHeroTVLayout` rhythm
+  (`DetailHeroSection(usesAiryTVLayout: true)`): own gaps between logo, episode
+  title, metadata, synopsis and actions, a 3-line synopsis, and heroes 100 pt
+  taller. The movie page shows its synopsis in the hero (Select opens the full
+  text) and drops the Synopsis section below on tvOS; like the series banner
+  below, it pins first focus and Down from the synopsis to Play.
+- tvOS series banner: the focused episode's 3-line synopsis is an
+  `ExpandableSummaryText` above the action row, in a fixed-height metadata band
+  (`episodeHeroMetadataHeight`, re-derive it when the type scale moves). Because
+  it sits above Play, `SeriesDetailView` pins first focus to Play
+  (`defaultFocus`) and routes Down from the synopsis to Play (`onMoveCommand`);
+  without that the page opens on the synopsis and Down lands on whichever
+  action is nearest its centre.
+- tvOS series page and the tab bar: the bar scrolls with the page. Zapping the
+  episode or season rows may leave it scrolled away, but a scroll never comes to
+  rest inside its band (`SeriesTVTabBarClearance` moves the target past it or
+  back to the top), and Up out of the top row (the season pills, or the episode
+  row without pills) focuses Play and scrolls the page back to the top
+  (`returnToBanner()`), so the next Up reaches the tab bar. The banner stays
+  fully visible while the rows are focused, so focus alone never scrolls it back.
 - Detail hero actions share one button system across all platforms (see
   `STYLE.md` §3.3). The primary uses `detailHeroNativePrimaryButtonStyle()` —
   prominent, `Color.primary`-tinted Liquid Glass for contrast (dark-on-light /

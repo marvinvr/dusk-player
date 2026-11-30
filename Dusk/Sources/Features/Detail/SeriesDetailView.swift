@@ -28,6 +28,9 @@ struct SeriesDetailView: View {
     /// geometry alone would open the page on it and drop Down onto whichever
     /// action is nearest its centre.
     @FocusState private var focusesPlay: Bool
+    /// The page scroll, so Up out of the rows can bring the banner and the
+    /// tab bar back (`returnToBanner()`).
+    @State private var pagePosition = ScrollPosition()
 
     private let horizontalPadding: CGFloat = DuskPosterMetrics.detailHorizontalPadding
     /// The pills and the plain "Episodes" header share one fixed-height slot, so
@@ -36,12 +39,13 @@ struct SeriesDetailView: View {
     private let seasonHeaderHeight: CGFloat = 84
 
     // Both bands are fixed so the banner doesn't jump while zapping the episode
-    // row, so they have to be re-derived whenever the type scale moves. With the
-    // reduced tvOS scale the metadata band holds a 25pt meta line + 4pt gap + two
-    // 23pt summary lines (~92pt), and the cast band a 33pt header + 10pt gap + a
-    // 144pt avatar + 14pt gap + two 23pt text lines + 12pt vertical padding
-    // (~288pt). Both used to clip their last line; they now fit it exactly.
-    private let episodeHeroMetadataHeight: CGFloat = 92
+    // row, so they have to be re-derived whenever the type scale moves. The
+    // metadata band holds a 29pt meta line (~35pt box) + the 26pt
+    // `DetailHeroTVLayout.metadataToSummary` gap + three 27pt summary lines with
+    // 3pt line spacing (~103pt) = ~164pt; the cast band a 33pt header + 10pt
+    // gap + a 144pt avatar + 14pt gap + two 23pt text lines + 12pt vertical padding
+    // (~288pt).
+    private let episodeHeroMetadataHeight: CGFloat = 164
     private let episodeCastSectionHeight: CGFloat = 288
 
     init(
@@ -150,12 +154,20 @@ struct SeriesDetailView: View {
                         .padding(.horizontal, horizontalPadding)
                         .padding(.top, 16)
                         .focusSection()
+                        .onMoveCommand { direction in
+                            if direction == .up { returnToBanner() }
+                        }
 
                     episodesSection(season, width: geometry.size.width)
                         .padding(.horizontal, horizontalPadding)
                         .padding(.top, 8)
                         .padding(.bottom, 24)
                         .focusSection()
+                        .onMoveCommand { direction in
+                            // Without pills (one season) the episode row is
+                            // the top row; otherwise Up goes to the pills.
+                            if direction == .up, viewModel.seasonItems.isEmpty { returnToBanner() }
+                        }
 
                     if let summary = details.summary, !summary.isEmpty {
                         // Titled and spaced like the movie page's Synopsis: a
@@ -215,7 +227,20 @@ struct SeriesDetailView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            .scrollPosition($pagePosition)
+            .scrollTargetBehavior(SeriesTVTabBarClearance(clearance: geometry.safeAreaInsets.top))
             .duskTVOSPageBackground()
+        }
+    }
+
+    /// Up out of the top row lands on Play and scrolls the page back to the
+    /// top. Zapping the rows leaves the page scrolled past the tab bar, and the
+    /// banner is still fully visible there, so focus alone never scrolled it
+    /// back: the bar stayed hidden and Up from the action row went nowhere.
+    private func returnToBanner() {
+        focusesPlay = true
+        withAnimation(.easeInOut(duration: 0.3)) {
+            pagePosition.scrollTo(edge: .top)
         }
     }
 
@@ -230,9 +255,11 @@ struct SeriesDetailView: View {
         containerHeight: CGFloat,
         backgroundLeadingInset: CGFloat
     ) -> some View {
-        // Keep the banner compact so the episode row lands high enough that
-        // focusing a card never scrolls the banner off-screen.
-        let heroBase = min(max(containerHeight * 0.50, 500), 540)
+        // The airy banner puts the season pills at y ~782 with the episode
+        // artwork still on screen. Focusing a card scrolls the page ~183pt (the
+        // tab bar leaves), but logo, title, metadata, summary and Play stay
+        // visible while zapping.
+        let heroBase = min(max(containerHeight * 0.50, 500), 540) + DetailHeroTVLayout.seriesExtraHeroHeight
         let heroHeight = heroBase + topInset
         let focusedEpisode = focusedEpisode(in: season)
 
@@ -258,6 +285,7 @@ struct SeriesDetailView: View {
             keepsPreviousBackdropWhileLoading: true,
             titleLineLimit: 1,
             titleAccessory: AnyView(episodeTitleView(focusedEpisode)),
+            usesAiryTVLayout: true,
             supertitle: {
                 EmptyView()
             },
@@ -278,7 +306,7 @@ struct SeriesDetailView: View {
     @ViewBuilder
     private func episodeTitleView(_ episode: Episode?) -> some View {
         Text(episode?.title ?? "")
-            .font(DuskFont.TV.heroSubtitle)
+            .font(DetailHeroTVLayout.episodeTitleFont)
             .foregroundStyle(Color.duskTextPrimary)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -299,7 +327,7 @@ struct SeriesDetailView: View {
                 // The episode name sits above in the title accessory, so this box
                 // carries the supporting metadata: an "Episode N · 45 min · air
                 // date" tagline (same styling as the rest of the app) and summary.
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DetailHeroTVLayout.metadataToSummary) {
                     // The focused episode's own sources (IMDb, TMDB, …) share
                     // the meta line so the band keeps its fixed height. No
                     // user stars here: the hero's Rate button rates the show.
@@ -309,7 +337,7 @@ struct SeriesDetailView: View {
                         HStack(spacing: 28) {
                             if let metaLine {
                                 Text(metaLine)
-                                    .font(DuskFont.TV.metadata)
+                                    .font(DetailHeroTVLayout.episodeMetadataFont)
                                     .foregroundStyle(Color.primary.opacity(0.78))
                                     .lineLimit(1)
                             }
@@ -325,15 +353,15 @@ struct SeriesDetailView: View {
                         ExpandableSummaryText(
                             text: summary,
                             title: episode.title,
-                            collapsedLineLimit: 2,
-                            font: DuskFont.TV.caption,
-                            lineSpacing: 3,
+                            collapsedLineLimit: DetailHeroTVLayout.summaryLineLimit,
+                            font: DuskFont.TV.body,
+                            lineSpacing: DetailHeroTVLayout.summaryLineSpacing,
                             hidesSpoiler: UserPreferences.blursSummary(
                                 isUnwatchedEpisode: !season.isWatched(episode),
                                 hidesSpoilers: hidesSpoilers
                             )
                         )
-                        .frame(maxWidth: 720, alignment: .leading)
+                        .frame(maxWidth: DetailHeroTVLayout.summaryMaxWidth, alignment: .leading)
                         .onMoveCommand { direction in
                             if direction == .down {
                                 focusesPlay = true
@@ -491,7 +519,7 @@ struct SeriesDetailView: View {
 
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 28) {
+                LazyHStack(alignment: .top, spacing: 34) {
                     ForEach(season.displayEpisodes) { episode in
                         SeriesEpisodeCard(
                             episode: episode,
@@ -929,6 +957,26 @@ private struct SeriesEpisodeCard: View {
             isFocused = true
             onFocusRequestHandled()
         }
+    }
+}
+
+/// The tab bar scrolls with the page, so a focus move that scrolls the page by
+/// less than the bar's band (the 1.9 banner: Down to the episode row scrolled
+/// ~80pt) left it sliced in half at the top edge. A scroll that would come to
+/// rest inside the band goes all the way past it, or back to the top when it
+/// is heading up.
+private struct SeriesTVTabBarClearance: ScrollTargetBehavior {
+    /// The top safe area, which holds the tab bar (157pt on a 1080p TV).
+    /// Scroll offsets start at 0 with the bar fully on screen.
+    let clearance: CGFloat
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        guard context.axes.contains(.vertical), clearance > 0 else { return }
+        let proposedY = target.rect.minY
+        guard proposedY > 0, proposedY < clearance else { return }
+        let maxY = context.contentSize.height - context.containerSize.height
+        let isHeadingDown = proposedY > context.originalTarget.rect.minY
+        target.rect.origin.y = isHeadingDown && maxY >= clearance ? clearance : 0
     }
 }
 #endif

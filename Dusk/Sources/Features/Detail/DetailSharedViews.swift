@@ -58,6 +58,37 @@ var detailSectionSpacing: CGFloat {
     #endif
 }
 
+/// The airier tvOS hero shared by the movie and series pages (Infuse-like
+/// rhythm). Gaps are between layout boxes; the comments give the resulting
+/// ink-to-ink distance on screen, which is what the design was measured in.
+enum DetailHeroTVLayout {
+    /// Logo → episode title (ink 49). The logo sits on the bottom of its
+    /// 124pt slot, so a wide, short logo keeps the same gap.
+    static let logoToTitle: CGFloat = 40
+    /// Logo → first metadata line on pages without a title line (ink 49).
+    static let logoToMetadata: CGFloat = 42
+    /// Episode title → metadata line (ink 53).
+    static let titleToMetadata: CGFloat = 38
+    /// Metadata → summary (ink 35).
+    static let metadataToSummary: CGFloat = 26
+    /// Summary → action row (ink 44 under a full 3-line summary).
+    static let summaryToActions: CGFloat = 44
+    /// Space above the logo; the hero is bottom-anchored, so this only
+    /// matters when the block nearly fills the hero.
+    static let topPadding: CGFloat = 24
+    /// Summary lines and width in the hero.
+    static let summaryLineLimit = 3
+    static let summaryMaxWidth: CGFloat = 820
+    static let summaryLineSpacing: CGFloat = 3
+    /// Episode title 31 → 36, its metadata line 25 → 29 (Infuse ~36 / ~29).
+    static let episodeTitleFont = Font.system(size: 36, weight: .semibold)
+    static let episodeMetadataFont = Font.system(size: 29, weight: .medium)
+    /// Extra hero height over the old compact heights, so the taller block
+    /// keeps its logo below the tab bar and the rows start lower.
+    static let seriesExtraHeroHeight: CGFloat = 100
+    static let movieExtraHeroHeight: CGFloat = 100
+}
+
 /// Height of a detail hero without the top inset. The Mac sizes the hero to
 /// `MacUILayout.detailHeroHeightFraction` of the window (with a floor for the
 /// title block), so the first section title always shows.
@@ -324,6 +355,9 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
     /// playlist's, heads the left column above the metadata instead of the
     /// right column a season/episode title uses.
     var leadsWithTextTitle = false
+    /// tvOS: the airier `DetailHeroTVLayout` rhythm (movie and series pages)
+    /// instead of the compact 8/16 stack. Ignored on other platforms.
+    var usesAiryTVLayout = false
     @ViewBuilder var supertitle: Supertitle
     @ViewBuilder var subtitle: Subtitle
     @ViewBuilder var actions: Actions
@@ -343,6 +377,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
         titleLineLimit: Int = 2,
         titleAccessory: AnyView? = nil,
         leadsWithTextTitle: Bool = false,
+        usesAiryTVLayout: Bool = false,
         @ViewBuilder supertitle: () -> Supertitle,
         @ViewBuilder subtitle: () -> Subtitle,
         @ViewBuilder actions: () -> Actions
@@ -361,6 +396,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
         self.titleLineLimit = titleLineLimit
         self.titleAccessory = titleAccessory
         self.leadsWithTextTitle = leadsWithTextTitle
+        self.usesAiryTVLayout = usesAiryTVLayout
         self.supertitle = supertitle()
         self.subtitle = subtitle()
         self.actions = actions()
@@ -380,7 +416,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
         }()
         let contentTopPadding: CGFloat = {
             #if os(tvOS)
-            topInset + 80
+            topInset + (usesAiryTVLayout ? DetailHeroTVLayout.topPadding : 80)
             #elseif os(macOS)
             topInset + 20
             #else
@@ -568,10 +604,41 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
     // the backdrop with a single action row beneath it.
     @ViewBuilder
     private func tvOSHeroContent(titleArtworkHeight: CGFloat) -> some View {
+        if usesAiryTVLayout {
+            // Logo, title, metadata, summary and actions each get their own
+            // gap (the subtitle view brings its own metadata → summary gap).
+            VStack(alignment: .leading, spacing: 0) {
+                supertitle
+                titleView(height: titleArtworkHeight, alignment: .bottomLeading)
+                    .frame(maxWidth: 640, alignment: .leading)
+                if let titleAccessory {
+                    titleAccessory
+                        .padding(.top, DetailHeroTVLayout.logoToTitle)
+                    subtitle
+                        .padding(.top, DetailHeroTVLayout.titleToMetadata)
+                } else {
+                    subtitle
+                        .padding(.top, DetailHeroTVLayout.logoToMetadata)
+                }
+                actions
+                    .padding(.top, DetailHeroTVLayout.summaryToActions)
+            }
+            // Never squeezed: a block taller than the hero grows upward (the
+            // hero is bottom-anchored) instead of cutting the summary short.
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            compactTVOSHeroContent(titleArtworkHeight: titleArtworkHeight)
+        }
+    }
+
+    @ViewBuilder
+    private func compactTVOSHeroContent(titleArtworkHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 supertitle
                 titleView(height: titleArtworkHeight, alignment: .leading)
+                    .frame(maxWidth: 640, alignment: .leading)
                 if let titleAccessory { titleAccessory }
                 subtitle
             }
@@ -1188,6 +1255,7 @@ extension DetailHeroSection where Supertitle == EmptyView {
         titleLineLimit: Int = 2,
         titleAccessory: AnyView? = nil,
         leadsWithTextTitle: Bool = false,
+        usesAiryTVLayout: Bool = false,
         @ViewBuilder subtitle: () -> Subtitle,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -1205,6 +1273,7 @@ extension DetailHeroSection where Supertitle == EmptyView {
         self.titleLineLimit = titleLineLimit
         self.titleAccessory = titleAccessory
         self.leadsWithTextTitle = leadsWithTextTitle
+        self.usesAiryTVLayout = usesAiryTVLayout
         self.supertitle = EmptyView()
         self.subtitle = subtitle()
         self.actions = actions()

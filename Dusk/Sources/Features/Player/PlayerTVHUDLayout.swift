@@ -15,8 +15,9 @@ enum PlayerTVHUDLayout {
 
     // MARK: - Layout
 
-    /// Side gutter for the whole bottom HUD. tvOS overscan-safe area is ~60pt.
-    static let horizontalInset: CGFloat = 60
+    /// Side gutter for the whole bottom HUD: the tvOS safe area is 80pt at the
+    /// sides (60pt top/bottom).
+    static let horizontalInset: CGFloat = 80
     /// Distance from the bottom of the screen to the time readout row.
     static let bottomInset: CGFloat = 48
 
@@ -38,7 +39,7 @@ enum PlayerTVHUDLayout {
     /// Gap between the title / action row and the bar row.
     static let titleBottomSpacing: CGFloat = 20
     /// Gap between two action-row buttons.
-    static let actionRowSpacing: CGFloat = 18
+    static let actionRowSpacing: CGFloat = 24
     /// Diameter of a circular action-row button.
     static let actionButtonDiameter: CGFloat = 62
     /// Space between a selected action button and its tooltip.
