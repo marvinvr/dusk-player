@@ -202,6 +202,7 @@
 		1A67A86D477D303E5C9779E7 /* CollectionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 314AAD7C93E3CC37454E0218 /* CollectionDetailView.swift */; };
 		1A94C89D1B8C55553C6AA214 /* jellyfin-item-dv-p7-fel-all-layers-test-2020.json in Resources */ = {isa = PBXBuildFile; fileRef = F92E61764385828A111C8DFB /* jellyfin-item-dv-p7-fel-all-layers-test-2020.json */; };
 		1AAD0FE708E63D32EE01AECB /* LibraryCollectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F3990B48E5DE61CA6EA646 /* LibraryCollectionsView.swift */; };
+		1ABC70A3E23C6D29BA1860B8 /* MacHeroScrollSwipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE1FE0D1BAF5E5859C2E49C /* MacHeroScrollSwipe.swift */; };
 		1AC475C0718FD90A05FCA68E /* DownloadQueuePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51BF55F4E7640A61FDB4249 /* DownloadQueuePolicy.swift */; };
 		1B28EAF7A3DC261A68859BAF /* jellyfin-latest-tv.json in Resources */ = {isa = PBXBuildFile; fileRef = FAA3319BED81113F8C47A09A /* jellyfin-latest-tv.json */; };
 		1B428BEA263283377A01EC6C /* FragmentedMP4Joiner.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA1026FA28654F53505ABD0 /* FragmentedMP4Joiner.swift */; };
@@ -900,6 +901,7 @@
 		6A669E577F1D489400FA21BA /* PlaybackCoordinator+Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215D686AF085421BB487A99B /* PlaybackCoordinator+Timeline.swift */; };
 		6A998B132BD12C11E20F94BB /* PictureInPictureStartRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4057F43DB5C4F98A06D917 /* PictureInPictureStartRequestTests.swift */; };
 		6AAE28C3D2EF943BC6B5E7B5 /* JellyfinHomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BAC16B2DC6C81CB50E7878 /* JellyfinHomeTests.swift */; };
+		6ACA67ECB2E013BCFA852DE1 /* HeroScrollSwipeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9EF1414E52BF5E844A0BAF /* HeroScrollSwipeTracker.swift */; };
 		6AD7A1B869FAEE5260FCC333 /* PlexProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0158F1B38C5CFBC6F431C9AA /* PlexProfiles.swift */; };
 		6AE1EF5AB85019CE805BF7E7 /* HomeWatchlistShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C5A084495F657B7C17C80A /* HomeWatchlistShelf.swift */; };
 		6B05795C120BB19552235829 /* DetailSharedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 348F1B5EF3D8AD8AE52485B2 /* DetailSharedViews.swift */; };
@@ -1242,6 +1244,7 @@
 		91C30FBA614B5BEF68A8DB61 /* MediaCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E84406C8C1C0E18B6BD4D32 /* MediaCarousel.swift */; };
 		91DB2AB07479F2EA7B77F44C /* AudioTrackSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3761B594F8C0D19A20B14093 /* AudioTrackSelectionTests.swift */; };
 		91F9C47831E239F1504CB816 /* PhotoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A83A5246EBAE0FA05ADA7751 /* PhotoItem.swift */; };
+		9228E5E9595AB1FA5C5B4331 /* HeroScrollSwipeTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CCF3FE04FBE04DBF918B16 /* HeroScrollSwipeTrackerTests.swift */; };
 		92351E313C8EBF1B8708C18B /* LibraryVideoShelfLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39904EDD7105D765C08B457C /* LibraryVideoShelfLoader.swift */; };
 		923A4F277EECBAC2EFC01719 /* VLCKitRendererMacOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F28906FAE7F9A4115A4616 /* VLCKitRendererMacOS.swift */; };
 		92453593E4A8329F5C5ACE97 /* FairPlayKeyExchangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D462D109D3D8B97DEF6F548E /* FairPlayKeyExchangeTests.swift */; };
@@ -1377,6 +1380,7 @@
 		A0F7698FFCFD6623E5566EE9 /* JellyfinConvertedDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE728C8327580C1F760CE0C /* JellyfinConvertedDownloadsTests.swift */; };
 		A0F9E784B86D319D91D14DEC /* PGSRenderingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8190CA6F93FD9179EDFDBAE7 /* PGSRenderingTests.swift */; };
 		A11A6E756EA6ED85963689CA /* HomeSharedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19083B25FF28C5688D1C762D /* HomeSharedViews.swift */; };
+		A138B6FA5A79011739A9937E /* HeroScrollSwipeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9EF1414E52BF5E844A0BAF /* HeroScrollSwipeTracker.swift */; };
 		A142B38EE3CC71A4316CF310 /* PlaybackSourceResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F5DE68EA4CAEA5BB208355 /* PlaybackSourceResolver.swift */; };
 		A156322480F0CCC854D02EEF /* jellyfin-item-hdr10-profile-b-eac3-5-1-2020.json in Resources */ = {isa = PBXBuildFile; fileRef = F67FA333EFF2830E67D697E7 /* jellyfin-item-hdr10-profile-b-eac3-5-1-2020.json */; };
 		A16BDE656270A77322FF3E4E /* SessionRecovering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F55B9C1905C9488238D1BA1 /* SessionRecovering.swift */; };
@@ -1626,6 +1630,7 @@
 		BE51EC577787918B98669387 /* Season.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C865F472C33B0F86ABABEB1 /* Season.swift */; };
 		BE5CE3614C4F59318DDE5138 /* AdaptivePosterGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EF2D3ACAB03A87A07EB370 /* AdaptivePosterGrid.swift */; };
 		BE87DEC0F163C580427E59A4 /* JellyfinAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03B05B789092EC33B7DD7354 /* JellyfinAPI.swift */; };
+		BE9872229438344FD3040AB0 /* HeroScrollSwipeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9EF1414E52BF5E844A0BAF /* HeroScrollSwipeTracker.swift */; };
 		BECC8E1BB46DBE43190B5AB2 /* jellyfin-playlist.json in Resources */ = {isa = PBXBuildFile; fileRef = DD83B25EF84423576E0AA3FA /* jellyfin-playlist.json */; };
 		BECEABEEFF42854B35359E59 /* PlexSubtitleSearchDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66B92785505E37F2475D952 /* PlexSubtitleSearchDTO.swift */; };
 		BED8F43F6ACB910F3ACA435A /* StoredAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = D914A206B35AEF1D7610A306 /* StoredAccount.swift */; };
@@ -1802,6 +1807,7 @@
 		D15B793BDC0E95A2DFA9C39A /* PlexLiveTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A998D0BE59C95772F760D6 /* PlexLiveTV.swift */; };
 		D16DBC874C4E6FF3DDBA9CDC /* Episode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2CC9F4BE5546CFB3BBCD12C /* Episode.swift */; };
 		D1BA14BF7A25C9CE67DECEBB /* View+Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2093D98894D53D593F96FB9 /* View+Platform.swift */; };
+		D1DA882665CBF51ACAB9A308 /* HeroScrollSwipeTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CCF3FE04FBE04DBF918B16 /* HeroScrollSwipeTrackerTests.swift */; };
 		D1EC12A5025E78BF2BCEAD96 /* LiveConnectionProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31EF6530FFA7A90EBD2E9D89 /* LiveConnectionProbeTests.swift */; };
 		D20ACC83E6DB0520D64003E6 /* MediaService+AnalyticsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B5099976F760087CB97E06E /* MediaService+AnalyticsProvider.swift */; };
 		D20D337F772788A0CA92A9F1 /* JellyfinDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 934DDA530802EEA0C8663CEA /* JellyfinDownloads.swift */; };
@@ -1961,6 +1967,7 @@
 		E385F4EFD44B81FF86BDED13 /* MediaService+Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A7D6AE07D29DE7D7E55DD0 /* MediaService+Library.swift */; };
 		E38B245BE673615E01683E8F /* jellyfin-playback-info-knives-out-avplayer.json in Resources */ = {isa = PBXBuildFile; fileRef = 004AB0767D4E0FE244A3537E /* jellyfin-playback-info-knives-out-avplayer.json */; };
 		E3B1A766351856A79BC0ACE1 /* PlaybackSharePlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65F8309ADBC064769634F8E /* PlaybackSharePlayController.swift */; };
+		E3B26BB15B7324B7C88ECE26 /* MacHeroScrollSwipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE1FE0D1BAF5E5859C2E49C /* MacHeroScrollSwipe.swift */; };
 		E3D1ADF37FD6B11DC912D527 /* LegacyContainer-TraktPendingHistory.json in Resources */ = {isa = PBXBuildFile; fileRef = 11D0483A09105A746B25F870 /* LegacyContainer-TraktPendingHistory.json */; };
 		E43B51052D47B1BFAC09D9A5 /* HomeHubFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4259D73D5763576FD3975B48 /* HomeHubFilter.swift */; };
 		E43F870E5479373ADA0E3075 /* PlayerTVTransportBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFF0A7789F45C6CDB0A43D6 /* PlayerTVTransportBar.swift */; };
@@ -2151,6 +2158,7 @@
 		FAF90C0AC261FE29354C29DB /* SegmentedDownloadTransfers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DE412AFE6120158E9F846E4 /* SegmentedDownloadTransfers.swift */; };
 		FAFEF71F7DE4017203DBD8DB /* PlexServerProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF22A40BE3D8E25E2F9AC27A /* PlexServerProvider.swift */; };
 		FB3B978549EE24E89C0C7DC4 /* MacSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9E894B584FE4B897747316 /* MacSettingsView.swift */; };
+		FB7D1867F2C1BA9D77938890 /* MacHeroScrollSwipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE1FE0D1BAF5E5859C2E49C /* MacHeroScrollSwipe.swift */; };
 		FB84305C09A9D051CA1550F0 /* JellyfinImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F7D47E1731DF2510AECDF0E /* JellyfinImages.swift */; };
 		FBD6B30500A63FD36926A415 /* ContentKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D659A2F23F5CB8EDF724D4 /* ContentKey.swift */; };
 		FBE376578788C028E947511E /* PlexCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9E83B42214CC2DEC669A16C /* PlexCatalog.swift */; };
@@ -2481,6 +2489,7 @@
 		42EA1237D36E0CC0DDD7FBA7 /* PersistedPreferenceGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistedPreferenceGoldenTests.swift; sourceTree = "<group>"; };
 		438642C3D6246C7502CD9F50 /* MacPlayerMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPlayerMenu.swift; sourceTree = "<group>"; };
 		43B2D6D093F62DD2580FA108 /* PlexSubtitleSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexSubtitleSearch.swift; sourceTree = "<group>"; };
+		43CCF3FE04FBE04DBF918B16 /* HeroScrollSwipeTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeroScrollSwipeTrackerTests.swift; sourceTree = "<group>"; };
 		43D6DC6EBC070670B2F40480 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		44138FC9EA46A6BC60F9EEAF /* JellyfinSystemDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinSystemDTO.swift; sourceTree = "<group>"; };
 		443114C05FAE413AE820ED6C /* ArtworkRefTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkRefTests.swift; sourceTree = "<group>"; };
@@ -2606,6 +2615,7 @@
 		6AA41F71462A46CFC74C294F /* MediaIDCodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIDCodingTests.swift; sourceTree = "<group>"; };
 		6C7F0BB357EE502E0491A0B5 /* HomeIOSView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeIOSView.swift; sourceTree = "<group>"; };
 		6D49BD6FB7D6AAD9C06890D7 /* PlayerTVScrubOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerTVScrubOverlay.swift; sourceTree = "<group>"; };
+		6D9EF1414E52BF5E844A0BAF /* HeroScrollSwipeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeroScrollSwipeTracker.swift; sourceTree = "<group>"; };
 		6E04ECF8E20F247BA70F3250 /* DuskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuskApp.swift; sourceTree = "<group>"; };
 		6E45895C3B6592A947E6965C /* ThirdPartyNotices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ThirdPartyNotices.txt; sourceTree = "<group>"; };
 		6E70B04B89CB5B17C004491C /* PlexHubDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexHubDTO.swift; sourceTree = "<group>"; };
@@ -2922,6 +2932,7 @@
 		CACEFBB0C5FAE1122B368568 /* JellyfinClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinClientTests.swift; sourceTree = "<group>"; };
 		CB9484196E903B651E4E88F1 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
 		CBB74C9EDB2139F72DA1D401 /* JellyfinHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinHome.swift; sourceTree = "<group>"; };
+		CBE1FE0D1BAF5E5859C2E49C /* MacHeroScrollSwipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacHeroScrollSwipe.swift; sourceTree = "<group>"; };
 		CC728F5DE92EFB0707BBE997 /* DownloadFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadFileStore.swift; sourceTree = "<group>"; };
 		CCF010003061CE8CC1D74224 /* PlayerIntroAutoSkipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerIntroAutoSkipTests.swift; sourceTree = "<group>"; };
 		CCFB62797314A3D853B52051 /* EpisodeDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeDetailViewModel.swift; sourceTree = "<group>"; };
@@ -3290,6 +3301,7 @@
 		2601C0111F0B3F44DFF81267 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				6D9EF1414E52BF5E844A0BAF /* HeroScrollSwipeTracker.swift */,
 				9E6A19842481580689AEC855 /* HomeCinematicHero.swift */,
 				0B8D10C193C704100B181D62 /* HomeFirstPaintGate.swift */,
 				E4518CB0D635B36FCF8A5DF7 /* HomeHubArrangement.swift */,
@@ -3663,6 +3675,7 @@
 				0032E9B1078F728B277B66AB /* ForcedSubtitleTwinTests.swift */,
 				ED5FB9EC1953E21AD54731BF /* FragmentedMP4JoinerTests.swift */,
 				B2245C6E8DD626DA6C5902A5 /* HDRVideoRemuxTests.swift */,
+				43CCF3FE04FBE04DBF918B16 /* HeroScrollSwipeTrackerTests.swift */,
 				6748BE00451E4D1D3C8DBF91 /* HeroTVPageStripTests.swift */,
 				5A5FBD09368225678B4A120C /* HEV1RoutingTests.swift */,
 				944F4D7F85DB19B3855CD921 /* HomeHubArrangementTests.swift */,
@@ -3861,6 +3874,7 @@
 			isa = PBXGroup;
 			children = (
 				4DFAC851EEF21F2E1622D66B /* MacCommands.swift */,
+				CBE1FE0D1BAF5E5859C2E49C /* MacHeroScrollSwipe.swift */,
 				3B102923EA6B3A850B96F417 /* MacPlayerCommands.swift */,
 				C0EC5893215106790477EC6B /* MacPlayerHUD.swift */,
 				438642C3D6246C7502CD9F50 /* MacPlayerMenu.swift */,
@@ -5069,6 +5083,7 @@
 				6A2C63F36C29FC1BD92D07C7 /* HEVCSampleEntryProbe.swift in Sources */,
 				3521C3D99766EE6AC9152B39 /* HLSProxyHTTP.swift in Sources */,
 				F78C7EE5FDAFD70F85B5B51C /* HLSVariantFilter.swift in Sources */,
+				A138B6FA5A79011739A9937E /* HeroScrollSwipeTracker.swift in Sources */,
 				829A923076C44F0DED30EE79 /* HiddenHomeRowsSettingsView.swift in Sources */,
 				A1E9604B5A8A4B6A5AD725A8 /* HiddenLibrariesSettingsView.swift in Sources */,
 				666D7CB2FF65C9AD889B29F8 /* HiddenLibraryFilter.swift in Sources */,
@@ -5205,6 +5220,7 @@
 				1650815604C6974781F6789E /* LiveTVViewModel.swift in Sources */,
 				AB1F5CC908DD41106135B731 /* M3UParser.swift in Sources */,
 				BF0AEED3810DCC417B44736D /* MacCommands.swift in Sources */,
+				1ABC70A3E23C6D29BA1860B8 /* MacHeroScrollSwipe.swift in Sources */,
 				95D87D6A41A477D280541E56 /* MacPlayerCommands.swift in Sources */,
 				0B990F055C63476A346E2D6B /* MacPlayerHUD.swift in Sources */,
 				4773E4B5E36B7A58C87905A3 /* MacPlayerMenu.swift in Sources */,
@@ -5623,6 +5639,7 @@
 				471AA74D7EB80B8C7B91A8AF /* HEVCSampleEntryProbe.swift in Sources */,
 				8FDA89BC315B5418004E3FFB /* HLSProxyHTTP.swift in Sources */,
 				F4322423EFDF725561B034A4 /* HLSVariantFilter.swift in Sources */,
+				6ACA67ECB2E013BCFA852DE1 /* HeroScrollSwipeTracker.swift in Sources */,
 				AF4FA4FD8ACD9153D7EDB9C3 /* HiddenHomeRowsSettingsView.swift in Sources */,
 				7B34189B8F5FBEE333B3DBBC /* HiddenLibrariesSettingsView.swift in Sources */,
 				B0BCBC818BFECD774734A7FF /* HiddenLibraryFilter.swift in Sources */,
@@ -5759,6 +5776,7 @@
 				5004634407C575D264D8C809 /* LiveTVViewModel.swift in Sources */,
 				768C54AC9DA5E62DB6253BC3 /* M3UParser.swift in Sources */,
 				20BC498373968B0507ACFA9F /* MacCommands.swift in Sources */,
+				E3B26BB15B7324B7C88ECE26 /* MacHeroScrollSwipe.swift in Sources */,
 				0AD195A20A146A0C11D5A9FE /* MacPlayerCommands.swift in Sources */,
 				AADF377536D59DBEEF13BE4A /* MacPlayerHUD.swift in Sources */,
 				0822ED68B5D4AD9E38C7B07A /* MacPlayerMenu.swift in Sources */,
@@ -6130,6 +6148,7 @@
 				69506D24717DC95CA42BA4E7 /* FragmentedMP4JoinerTests.swift in Sources */,
 				7319B0B3C9C116170333AFEF /* HDRVideoRemuxTests.swift in Sources */,
 				2A1EE8F1855A4DDEFC50DE48 /* HEV1RoutingTests.swift in Sources */,
+				9228E5E9595AB1FA5C5B4331 /* HeroScrollSwipeTrackerTests.swift in Sources */,
 				D7E0FE566AD49BE4C0F58B0B /* HeroTVPageStripTests.swift in Sources */,
 				1C497495EEA60E92DEA761FC /* HomeHubArrangementTests.swift in Sources */,
 				5E8A7C3898571B2369706E90 /* HomePreferencesTests.swift in Sources */,
@@ -6323,6 +6342,7 @@
 				76E867D3F0E19BF545F85531 /* HEVCSampleEntryProbe.swift in Sources */,
 				B0638A06246417D69D85C2A0 /* HLSProxyHTTP.swift in Sources */,
 				33C5D7923BC104D89F1574D8 /* HLSVariantFilter.swift in Sources */,
+				BE9872229438344FD3040AB0 /* HeroScrollSwipeTracker.swift in Sources */,
 				024DCF7FE68352FE33BC7DB1 /* HiddenHomeRowsSettingsView.swift in Sources */,
 				AA95B79C1BE5443286698877 /* HiddenLibrariesSettingsView.swift in Sources */,
 				D82274E0A17A0397E28D66B1 /* HiddenLibraryFilter.swift in Sources */,
@@ -6459,6 +6479,7 @@
 				E6B6BF72F6E4E2954A7C9DF9 /* LiveTVViewModel.swift in Sources */,
 				834E2A1E18F3F8794D942868 /* M3UParser.swift in Sources */,
 				FFD86D356098EA722099D1CE /* MacCommands.swift in Sources */,
+				FB7D1867F2C1BA9D77938890 /* MacHeroScrollSwipe.swift in Sources */,
 				A7B737F269A940DA507C2787 /* MacPlayerCommands.swift in Sources */,
 				14D0039156859AFB9371070C /* MacPlayerHUD.swift in Sources */,
 				B4B54A0DB2ABAE05EFFB4BE1 /* MacPlayerMenu.swift in Sources */,
@@ -6821,6 +6842,7 @@
 				637567B78BD56B3A62289EF1 /* FragmentedMP4JoinerTests.swift in Sources */,
 				CE6D7F2BA7ADC282D12E4265 /* HDRVideoRemuxTests.swift in Sources */,
 				F1B664468F9EC6BB52AE6888 /* HEV1RoutingTests.swift in Sources */,
+				D1DA882665CBF51ACAB9A308 /* HeroScrollSwipeTrackerTests.swift in Sources */,
 				381240C51B290DE409AF97BD /* HeroTVPageStripTests.swift in Sources */,
 				23E4CC2CB9FC15B880D303FB /* HomeHubArrangementTests.swift in Sources */,
 				88CF699A732552D52028627B /* HomePreferencesTests.swift in Sources */,
