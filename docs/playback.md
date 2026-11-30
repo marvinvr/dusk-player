@@ -970,7 +970,7 @@ Same ladder, same acceptance rules; only the request differs
 - The route picker is rendered with clear tints and `PlayerAirPlayControl`
   draws the visible `airplayvideo` symbol on top of it. `AVRoutePickerView`
   positions its own glyph on its own metrics instead of centering it in the
-  size it is given, so the system glyph sits high in Dusk's 44pt circle and
+  size it is given, so the system glyph sits high in Dusk's 44pt slot and
   never matches the weight of the buttons beside it. The picker stays the
   actual control — discovery, route naming, and connection UI remain Apple's —
   and it also reports the proposed size rather than its intrinsic one so it
@@ -2168,8 +2168,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   includes `audio` (`Info-iOS.plist`). PiP will not run without both.
 - Availability: `isPictureInPicturePossible` is true for VLC sessions whenever
   media is loaded (the button may trigger the support-mode swap) and for the
-  enhanced path once the system controller is ready. The player's round
-  top-right PiP button (`PlayerControlsIOSOverlay`) only shows when possible
+  enhanced path once the system controller is ready. The player's top-right
+  PiP button (in one glass capsule with AirPlay and aspect fill) (`PlayerControlsIOSOverlay`) only shows when possible
   and toggles via `PlayerViewModel.togglePictureInPicture()`.
 - Enhanced-mode PiP (the part that makes the above work): the Metal upscaler
   takes over the full-screen surface, so each engine keeps a *separate* native

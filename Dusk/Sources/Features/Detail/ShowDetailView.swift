@@ -203,7 +203,7 @@ struct ShowDetailView: View {
         VStack(alignment: usesFullWidthActionButtons ? detailHeroActionStackAlignment : .leading, spacing: detailHeroActionSpacing) {
             playButton()
 
-            HStack(spacing: detailHeroActionSpacing) {
+            HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthActionButtons)) {
                 DetailTrailerHeroButton(
                     model: extras,
                     primaryExtraKey: viewModel.details?.primaryExtraKey,

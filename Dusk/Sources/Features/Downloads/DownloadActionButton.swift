@@ -34,6 +34,9 @@ struct DownloadActionButton: View {
     @Environment(\.detailHeroMacControlSize) private var macControlSize
     #endif
 
+    /// The iPhone hero action block widens its icon buttons to share the row.
+    @Environment(\.detailHeroStretchesSecondaryButtons) private var stretchesInHero
+
     @ViewBuilder
     var body: some View {
         if DownloadsFeature.isVisible, isAvailable {
@@ -55,7 +58,7 @@ struct DownloadActionButton: View {
                             .help(title)
                         #else
                         icon
-                            .frame(minWidth: 24, minHeight: 32)
+                            .frame(minWidth: 24, maxWidth: stretchesInHero ? .infinity : nil, minHeight: 32)
                         #endif
                     } else {
                         HStack(spacing: 8) {

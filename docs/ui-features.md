@@ -226,7 +226,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
 - Use `AdaptivePosterGridLayout.make(...)` for responsive poster grids. Do not hand-roll
   column math in feature files.
 - Use `DuskPosterMetrics` for platform-sensitive poster widths, grid spacing,
-  horizontal padding, and detail padding. Its `titleFont` / `subtitleFont` are thin
+  horizontal padding, and detail padding (iPhone: grid/chip and detail edges
+  16 pt, level with the back button and large title; grid rows 12 apart; the
+  library grid starts 12 pt under the chips). Its `titleFont` / `subtitleFont` are thin
   forwards to `DuskFont.cardTitle` / `DuskFont.cardSubtitle`, so card text is styled
   by the type scale, not by the metrics struct.
 - Use `DuskFont` (`Shared/DuskTypography.swift`) for **all** type. tvOS views go
@@ -383,7 +385,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   or hero focus), so nothing is shown twice. Its cards show 2:3 posters (the season
   poster for episodes, see below) unless Continue Watching Artwork
   (`UserPreferences.continueWatchingArtwork`, shown only while Compact is on) is set
-  to Episode Still, the old 16:9 still/backdrop look.
+  to Episode Still, the old 16:9 still/backdrop look. On iPhone the row has no
+  "Continue Watching" header (it opens right under the large title);
+  `MediaCarousel` drops the header and its gap for an empty title.
 - Home filters playlist/music/unknown content and hides Plex "continue watching/on deck"
   hubs so the custom continue-watching flow is not duplicated. That rule lives in
   `HomeHubFilter` (`HomeHubFilter.swift`), on the `HomeRow.kind` the Plex
@@ -1160,8 +1164,13 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   with an `.accessibilityLabel` (capsule pills on iOS, circles on tvOS). Pass the
   same string as the label's `title`: on tvOS the focused button expands to icon +
   title (#72) while the others stay round. On iOS wrap
-  the action block in `detailHeroActionStackFrame(isCompactPhone:)` (iPhone ≈60%
-  centered, iPad fills the hero's left column); tvOS lays the icons out to the right
+  the action block in `detailHeroActionStackFrame(isCompactPhone:)`. iPhone: one
+  centered block as wide as the wider of 80% of the text column and the icon
+  row's natural width; Play and the icon buttons (stretched through
+  `detailHeroStretchesSecondaryButtons`, 8 pt apart via
+  `detailHeroSecondaryRowSpacing`) share both edges. The episode synopsis sits
+  4 pt under the hero and the movie's director/studio caption moves below the
+  synopsis. iPad fills the hero's left column; tvOS lays the icons out to the right
   of the primary. Movie/Show/Season/Episode all expose a watched toggle; Show/Season
   toggle the whole show/season. Never fill or tint primary actions with a colour.
 - On tvOS, keep focusable detail rows in separate `.focusSection()` groups. Hero
@@ -1596,7 +1605,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   Playback (Defaults / Behavior / Advanced sections), Home (+ Advanced),
   Appearance (tvOS also holds Storage there), Downloads (iOS, + Storage),
   Libraries, Live TV, Integrations (`SettingsIOSPage` / `TVSettingsPage`, which
-  draws the page title on tvOS). About, Privacy and Account stay inline at the
+  draws the page title on tvOS). On iPhone the sub-page rows lead with a 28 pt
+  grey SF Symbol tile (`settingsPageLabel`); iPad and Mac keep plain titles.
+  About, Privacy and Account stay inline at the
   bottom. There
   is no "Plex Server" section and no server picker: servers are managed in
   Libraries › Server Priority. AI Upscaling is a normal Playback Default;

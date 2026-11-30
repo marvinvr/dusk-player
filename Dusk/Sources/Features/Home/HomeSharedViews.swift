@@ -343,11 +343,21 @@ struct HomeContinueWatchingShelf: View {
     let onSelectRoute: (AppNavigationRoute) -> Void
     let play: (MediaItem) -> Void
 
+    private var dropsHeader: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         if !viewModel.continueWatching.isEmpty {
             let showsStill = preferences.continueWatchingArtwork == .episodeStill
+            // iPhone: the row opens Home right under the large title, so it
+            // goes without a header (the progress bars say what it is).
             MediaItemActionCarouselSection(
-                title: "Continue Watching",
+                title: dropsHeader ? "" : "Continue Watching",
                 items: viewModel.continueWatching,
                 action: play,
                 posterWidth: showsStill ? DuskPosterMetrics.continueWatchingWidth : DuskPosterMetrics.carouselPosterWidth,

@@ -372,7 +372,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
             #elseif os(macOS)
             MacUILayout.contentInset
             #else
-            20
+            DuskPosterMetrics.detailHorizontalPadding
             #endif
         }()
         let contentTopPadding: CGFloat = {
@@ -1367,10 +1367,16 @@ struct DetailHeroSecondaryIconLabel: View {
             .help(title ?? "")
         #else
         icon
-            .frame(minWidth: iconMinWidth, minHeight: iconMinHeight)
+            .frame(minWidth: iconMinWidth, maxWidth: stretches ? .infinity : nil, minHeight: iconMinHeight)
             .contentShape(Capsule())
         #endif
     }
+
+    #if os(iOS)
+    @Environment(\.detailHeroStretchesSecondaryButtons) private var stretches
+    #else
+    private var stretches: Bool { false }
+    #endif
 
     private var icon: some View {
         Image(systemName: systemImage)
@@ -1589,18 +1595,21 @@ extension View {
     }
 
     /// Sizes and aligns the stacked iOS detail hero action block so the primary
-    /// button and the secondary row underneath share a single width. iPhone uses
-    /// ~60% of the screen, centered; iPad/regular uses a capped width, leading
-    /// aligned in the hero text column. No-op on tvOS, which keeps its inline row.
+    /// button and the secondary row underneath share a single width. iPhone
+    /// makes the block as wide as the wider of 80% of the text column and the
+    /// secondary row's natural width, centered, and stretches the secondary
+    /// buttons to fill it, so both rows share both edges. iPad/regular uses a
+    /// capped width, leading aligned in the hero text column. No-op on tvOS,
+    /// which keeps its inline row.
     @ViewBuilder
     func detailHeroActionStackFrame(isCompactPhone: Bool) -> some View {
         #if os(iOS)
         if isCompactPhone {
-            self
-                .containerRelativeFrame(.horizontal) { width, _ in
-                    max(width * detailHeroCompactActionWidthFraction, 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .center)
+            DetailHeroCompactActionStackLayout(minimumFraction: detailHeroCompactActionWidthFraction) {
+                self
+                    .environment(\.detailHeroStretchesSecondaryButtons, true)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
         } else {
             self
                 .frame(maxWidth: detailHeroRegularPrimaryWidth, alignment: .leading)
@@ -1615,8 +1624,54 @@ extension View {
     }
 }
 
-/// Fraction of the hero (screen) width the iPhone primary action button spans.
-let detailHeroCompactActionWidthFraction: CGFloat = 0.6
+/// Minimum fraction of the hero text column the iPhone action block spans
+/// (80% of the 370 pt column on a 402 pt phone ≈ 296 pt, 74% of the screen).
+/// A secondary row wider than that keeps its natural width instead.
+let detailHeroCompactActionWidthFraction: CGFloat = 0.8
+
+/// Gap between the secondary hero buttons. iPhone packs them 8 apart so the
+/// stretched row reads as one block with Play; the Play → row gap stays
+/// `detailHeroActionSpacing`.
+func detailHeroSecondaryRowSpacing(isCompactPhone: Bool) -> CGFloat {
+    isCompactPhone ? 8 : detailHeroActionSpacing
+}
+
+extension EnvironmentValues {
+    /// Set by the iPhone hero action block: secondary icon buttons widen to
+    /// share the row instead of hugging their glyph.
+    @Entry var detailHeroStretchesSecondaryButtons: Bool = false
+}
+
+#if os(iOS)
+/// The iPhone hero action block's width: the wider of `minimumFraction` of the
+/// proposed column and the block's natural width (the secondary row at its
+/// smallest), never wider than the column. The block is then proposed exactly
+/// that width, so Play and the stretched secondaries fill it.
+private struct DetailHeroCompactActionStackLayout: Layout {
+    var minimumFraction: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let stack = subviews.first else { return .zero }
+        let width = blockWidth(proposal: proposal, stack: stack)
+        let height = stack.sizeThatFits(ProposedViewSize(width: width, height: proposal.height)).height
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: CGPoint(x: bounds.midX, y: bounds.minY),
+            anchor: .top,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height)
+        )
+    }
+
+    private func blockWidth(proposal: ProposedViewSize, stack: LayoutSubview) -> CGFloat {
+        let natural = stack.sizeThatFits(.unspecified).width
+        guard let available = proposal.width, available.isFinite else { return natural }
+        return min(available, max(available * minimumFraction, natural))
+    }
+}
+#endif
 
 /// Shared width on iPad/regular for the primary action button and the title
 /// artwork, so the logo reads at roughly the same width as the Play button

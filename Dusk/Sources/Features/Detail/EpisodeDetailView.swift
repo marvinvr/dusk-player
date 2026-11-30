@@ -94,13 +94,16 @@ struct EpisodeDetailView: View {
                             allowsExpansion: false,
                             hidesSpoiler: blursSummary(details)
                         )
-                            .padding(.horizontal, 20)
-                            .padding(.top, 24)
+                            .padding(.horizontal, DuskPosterMetrics.detailHorizontalPadding)
+                            // iPhone: attached to the actions (≈22 pt from the
+                            // buttons to the first line's glyphs, with the
+                            // hero's 14 pt bottom padding), like a caption.
+                            .padding(.top, usesFullWidthActionButtons ? 4 : 24)
                     }
 
                     if let offlineBannerText = viewModel.offlineBannerText {
                         OfflineMetadataBanner(message: offlineBannerText)
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, DuskPosterMetrics.detailHorizontalPadding)
                             .padding(.top, 24)
                     }
 
@@ -135,7 +138,7 @@ struct EpisodeDetailView: View {
                                 .font(DuskFont.metadata(ios: .subheadline).monospaced())
                                 .foregroundStyle(Color.primary.opacity(0.76))
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, DuskPosterMetrics.detailHorizontalPadding)
                         .padding(.top, detailSectionSpacing)
                     }
                     #endif
@@ -358,7 +361,7 @@ struct EpisodeDetailView: View {
         VStack(alignment: usesFullWidthActionButtons ? detailHeroActionStackAlignment : .leading, spacing: detailHeroActionSpacing) {
             playButton(details)
 
-            HStack(spacing: detailHeroActionSpacing) {
+            HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthActionButtons)) {
                 downloadButton(details)
                 watchedButton()
                 DetailRateHeroButton(model: userRating, id: details.id)

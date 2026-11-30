@@ -202,7 +202,7 @@ struct SeasonDetailView: View {
         VStack(alignment: usesFullWidthDetailActionButtons(for: sizeClass) ? detailHeroActionStackAlignment : .leading, spacing: detailHeroActionSpacing) {
             seasonPlayActions(label: viewModel.playButtonShortLabel)
 
-            HStack(spacing: detailHeroActionSpacing) {
+            HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthDetailActionButtons(for: sizeClass))) {
                 DownloadActionButton(
                     id: viewModel.id,
                     type: .season,

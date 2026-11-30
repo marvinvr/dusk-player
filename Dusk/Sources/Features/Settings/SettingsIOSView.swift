@@ -126,7 +126,7 @@ struct SettingsIOSView: View {
                         playbackAdvancedSection
                     }
                 } label: {
-                    settingsPageLabel("Playback")
+                    settingsPageLabel("Playback", systemImage: "play.fill")
                 }
 
                 NavigationLink {
@@ -135,7 +135,7 @@ struct SettingsIOSView: View {
                         homeAdvancedSection
                     }
                 } label: {
-                    settingsPageLabel("Home")
+                    settingsPageLabel("Home", systemImage: "house.fill")
                 }
 
                 NavigationLink {
@@ -146,7 +146,7 @@ struct SettingsIOSView: View {
                         }
                         #endif
                 } label: {
-                    settingsPageLabel("Appearance")
+                    settingsPageLabel("Appearance", systemImage: "textformat.size")
                 }
 
                 NavigationLink {
@@ -168,25 +168,25 @@ struct SettingsIOSView: View {
                         Text("Downloaded videos, saved metadata, artwork, pause data, and queue entries will be removed from this device.")
                     }
                 } label: {
-                    settingsPageLabel("Downloads")
+                    settingsPageLabel("Downloads", systemImage: "arrow.down.circle.fill")
                 }
 
                 NavigationLink {
                     SettingsIOSPage(title: "Libraries") { librariesSection }
                 } label: {
-                    settingsPageLabel("Libraries")
+                    settingsPageLabel("Libraries", systemImage: "books.vertical.fill")
                 }
 
                 NavigationLink {
                     SettingsIOSPage(title: "Live TV") { liveTVSection }
                 } label: {
-                    settingsPageLabel("Live TV")
+                    settingsPageLabel("Live TV", systemImage: "dot.radiowaves.left.and.right")
                 }
 
                 NavigationLink {
                     SettingsIOSPage(title: "Integrations") { integrationsSection }
                 } label: {
-                    settingsPageLabel("Integrations")
+                    settingsPageLabel("Integrations", systemImage: "puzzlepiece.extension.fill")
                 }
             }
             .listRowBackground(Color.duskSurface)
@@ -299,9 +299,30 @@ struct SettingsIOSView: View {
         .duskScrollContentBackgroundHidden()
     }
 
-    private func settingsPageLabel(_ title: String) -> some View {
+    /// A root row. iPhone leads with a 28 pt neutral glyph tile so the list
+    /// scans by icon like the system Settings app; iPad and Mac keep the
+    /// plain title.
+    @ViewBuilder
+    private func settingsPageLabel(_ title: String, systemImage: String) -> some View {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(Color.gray, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Text(title)
+                    .foregroundStyle(Color.duskTextPrimary)
+            }
+        } else {
+            Text(title)
+                .foregroundStyle(Color.duskTextPrimary)
+        }
+        #else
         Text(title)
             .foregroundStyle(Color.duskTextPrimary)
+        #endif
     }
 
     @ViewBuilder
