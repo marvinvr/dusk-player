@@ -261,7 +261,8 @@ struct SeasonDetailView: View {
             // Mac-sized rows: a modest still, the text column takes the rest.
             let artworkWidth = min(max(contentWidth * 0.24, 160), 220)
             #else
-            let artworkWidth = min(max(contentWidth * 0.48, 170), 320)
+            // iPad: stills up to 384 × 216.
+            let artworkWidth = min(max(contentWidth * 0.48, 170), DuskPosterMetrics.isPad ? 384 : 320)
             #endif
             let imageWidth = Int(artworkWidth.rounded(.up))
             let imageHeight = Int((artworkWidth / (16.0 / 9.0)).rounded(.up))

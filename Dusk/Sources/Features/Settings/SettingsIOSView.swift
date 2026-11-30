@@ -19,12 +19,15 @@ struct SettingsIOSView: View {
     @State private var confirmsSigningOut = false
     @State private var showsSupporterSheet = false
     @State private var showsIconPicker = false
+    @State private var selectedCategory: SettingsIOSCategory = .playback
+    @State private var splitColumnVisibility: NavigationSplitViewVisibility = .all
     let viewModel: SettingsViewModel
+    /// iPad (regular width): the Settings tab's path, owned by the detail
+    /// column of a sidebar + detail split. `nil` keeps the single pushed list.
+    var splitDetailPath: Binding<NavigationPath>?
 
     var body: some View {
-        SettingsContainer(viewModel: viewModel) {
-            settingsContent
-        }
+        layout
         #if os(macOS)
         // No in-app Safari on the Mac: the account pages open in the browser.
         .onChange(of: presentedAccountURL) { _, url in
@@ -42,6 +45,56 @@ struct SettingsIOSView: View {
         .sheet(isPresented: $showsSupporterSheet) {
             SupporterView(context: .settings)
         }
+    }
+
+    @ViewBuilder
+    private var layout: some View {
+        #if os(iOS)
+        if let splitDetailPath {
+            // iPad: the categories in a 320 pt sidebar and the selected one's
+            // page beside it with its own stack, like the iPadOS Settings app.
+            // Both columns show in portrait too; the sidebar button hides the
+            // categories.
+            NavigationSplitView(columnVisibility: $splitColumnVisibility) {
+                SettingsContainer(viewModel: viewModel) {
+                    // The sidebar column's automatic style squares the groups
+                    // off; keep the rounded cards of every other settings list.
+                    settingsContent
+                        .listStyle(.insetGrouped)
+                }
+                .navigationSplitViewColumnWidth(320)
+            } detail: {
+                NavigationStack(path: splitDetailPath) {
+                    categoryPage(selectedCategory)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .navigationDestination(for: SettingsRoute.self, destination: routeDestination)
+                        .duskAppNavigationDestinations()
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+            // The split starts below the floating tab bar; the band above it
+            // takes the page colour instead of the window's black.
+            .background(Color.duskBackground.ignoresSafeArea())
+            // Every sub-page is a value link in the path, so a new category
+            // starts at its own root.
+            .onChange(of: selectedCategory) {
+                splitDetailPath.wrappedValue = NavigationPath()
+            }
+        } else {
+            stackedLayout
+        }
+        #else
+        stackedLayout
+        #endif
+    }
+
+    /// iPhone, compact-width iPad, the More tab and the Mac: one list whose
+    /// rows push the category pages.
+    private var stackedLayout: some View {
+        SettingsContainer(viewModel: viewModel) {
+            settingsContent
+        }
+        .navigationDestination(for: SettingsRoute.self, destination: routeDestination)
     }
 
     @ViewBuilder
@@ -115,74 +168,8 @@ struct SettingsIOSView: View {
             }
 
             Section {
-                NavigationLink {
-                    SettingsIOSPage(title: "Playback") {
-                        playbackDefaultsSection
-                        playbackBehaviorSection
-                        playbackAdvancedSection
-                    }
-                } label: {
-                    settingsPageLabel("Playback", systemImage: "play.fill")
-                }
-
-                NavigationLink {
-                    SettingsIOSPage(title: "Home") {
-                        homeSection
-                        homeAdvancedSection
-                    }
-                } label: {
-                    settingsPageLabel("Home", systemImage: "house.fill")
-                }
-
-                NavigationLink {
-                    SettingsIOSPage(title: "Appearance") { appearanceSection }
-                        #if !os(macOS)
-                        .sheet(isPresented: $showsIconPicker) {
-                            AppIconPickerView()
-                        }
-                        #endif
-                } label: {
-                    settingsPageLabel("Appearance", systemImage: "textformat.size")
-                }
-
-                NavigationLink {
-                    SettingsIOSPage(title: "Downloads") {
-                        downloadsSection
-                        storageSection
-                    }
-                    .confirmationDialog(
-                        "Delete all downloads?",
-                        isPresented: $confirmsDeletingDownloads,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Delete All Downloads", role: .destructive) {
-                            downloadManager.deleteAllDownloads()
-                            offlinePlaybackSyncManager.deleteAllLocalState()
-                        }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Downloaded videos, saved metadata, artwork, pause data, and queue entries will be removed from this device.")
-                    }
-                } label: {
-                    settingsPageLabel("Downloads", systemImage: "arrow.down.circle.fill")
-                }
-
-                NavigationLink {
-                    SettingsIOSPage(title: "Libraries") { librariesSection }
-                } label: {
-                    settingsPageLabel("Libraries", systemImage: "books.vertical.fill")
-                }
-
-                NavigationLink {
-                    SettingsIOSPage(title: "Live TV") { liveTVSection }
-                } label: {
-                    settingsPageLabel("Live TV", systemImage: "dot.radiowaves.left.and.right")
-                }
-
-                NavigationLink {
-                    SettingsIOSPage(title: "Integrations") { integrationsSection }
-                } label: {
-                    settingsPageLabel("Integrations", systemImage: "puzzlepiece.extension.fill")
+                ForEach(SettingsIOSCategory.allCases) { category in
+                    categoryRow(category)
                 }
             }
             .listRowBackground(Color.duskSurface)
@@ -293,6 +280,115 @@ struct SettingsIOSView: View {
         .duskScrollContentBackgroundHidden()
     }
 
+    /// A category row: a push in the stacked list, a selection row in the
+    /// iPad sidebar.
+    @ViewBuilder
+    private func categoryRow(_ category: SettingsIOSCategory) -> some View {
+        if splitDetailPath != nil {
+            let isSelected = selectedCategory == category
+            Button {
+                selectedCategory = category
+            } label: {
+                HStack {
+                    settingsPageLabel(category.title, systemImage: category.systemImage)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // A neutral fill marks the selected row (STYLE.md: no accent for
+            // UI state).
+            .listRowBackground(
+                ZStack {
+                    Color.duskSurface
+                    if isSelected {
+                        Color.duskTextPrimary.opacity(0.14)
+                    }
+                }
+            )
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            NavigationLink(value: SettingsRoute.category(category)) {
+                settingsPageLabel(category.title, systemImage: category.systemImage)
+            }
+        }
+    }
+
+    /// One category's page: pushed from its row, or the iPad detail column.
+    @ViewBuilder
+    private func categoryPage(_ category: SettingsIOSCategory) -> some View {
+        switch category {
+        case .playback:
+            SettingsIOSPage(title: category.title) {
+                playbackDefaultsSection
+                playbackBehaviorSection
+                playbackAdvancedSection
+            }
+        case .home:
+            SettingsIOSPage(title: category.title) {
+                homeSection
+                homeAdvancedSection
+            }
+        case .appearance:
+            SettingsIOSPage(title: category.title) { appearanceSection }
+                #if !os(macOS)
+                .sheet(isPresented: $showsIconPicker) {
+                    AppIconPickerView()
+                }
+                #endif
+        case .downloads:
+            SettingsIOSPage(title: category.title) {
+                downloadsSection
+                storageSection
+            }
+            .confirmationDialog(
+                "Delete all downloads?",
+                isPresented: $confirmsDeletingDownloads,
+                titleVisibility: .visible
+            ) {
+                Button("Delete All Downloads", role: .destructive) {
+                    downloadManager.deleteAllDownloads()
+                    offlinePlaybackSyncManager.deleteAllLocalState()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Downloaded videos, saved metadata, artwork, pause data, and queue entries will be removed from this device.")
+            }
+        case .libraries:
+            SettingsIOSPage(title: category.title) { librariesSection }
+        case .liveTV:
+            SettingsIOSPage(title: category.title) { liveTVSection }
+        case .integrations:
+            SettingsIOSPage(title: category.title) { integrationsSection }
+        }
+    }
+
+    @ViewBuilder
+    private func routeDestination(_ route: SettingsRoute) -> some View {
+        switch route {
+        case .category(let category):
+            categoryPage(category)
+        case .audioSubtitles:
+            AudioSubtitleSettingsView()
+        case .hiddenHomeRows:
+            HiddenHomeRowsSettingsView()
+        case .pinnedPlaylists:
+            PinnedPlaylistsSettingsView()
+        case .navigationTabs:
+            LibraryTabSettingsView()
+        case .hiddenLibraries:
+            HiddenLibrariesSettingsView()
+        case .serverPriority:
+            ServerPrioritySettingsView()
+        case .iptvSources:
+            IPTVSourcesSettingsView()
+        case .seerr:
+            SeerrSettingsView()
+        case .trakt:
+            TraktSettingsView()
+        }
+    }
+
     /// A root row. iPhone leads with a 28 pt neutral glyph tile so the list
     /// scans by icon like the system Settings app; iPad and Mac keep the
     /// plain title.
@@ -322,9 +418,7 @@ struct SettingsIOSView: View {
     @ViewBuilder
     private var integrationsSection: some View {
         Section {
-            NavigationLink {
-                SeerrSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.seerr) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Seerr")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -334,9 +428,7 @@ struct SettingsIOSView: View {
                 }
             }
             if traktService.isAvailable {
-                NavigationLink {
-                    TraktSettingsView()
-                } label: {
+                NavigationLink(value: SettingsRoute.trakt) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Trakt")
                             .foregroundStyle(Color.duskTextPrimary)
@@ -356,9 +448,7 @@ struct SettingsIOSView: View {
     @ViewBuilder
     private var liveTVSection: some View {
         Section {
-            NavigationLink {
-                IPTVSourcesSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.iptvSources) {
                 HStack {
                     Text("IPTV Sources")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -377,9 +467,7 @@ struct SettingsIOSView: View {
     @ViewBuilder
     private var librariesSection: some View {
         Section {
-            NavigationLink {
-                LibraryTabSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.navigationTabs) {
                 HStack {
                     Text("Navigation Tabs")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -391,9 +479,7 @@ struct SettingsIOSView: View {
                 }
             }
 
-            NavigationLink {
-                HiddenLibrariesSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.hiddenLibraries) {
                 HStack {
                     Text("Hidden Libraries")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -405,9 +491,7 @@ struct SettingsIOSView: View {
                 }
             }
 
-            NavigationLink {
-                ServerPrioritySettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.serverPriority) {
                 HStack {
                     Text("Server Priority")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -427,16 +511,12 @@ struct SettingsIOSView: View {
         @Bindable var preferences = preferences
 
         Section {
-            NavigationLink {
-                HiddenHomeRowsSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.hiddenHomeRows) {
                 Text("Hidden Rows")
                     .foregroundStyle(Color.duskTextPrimary)
             }
 
-            NavigationLink {
-                PinnedPlaylistsSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.pinnedPlaylists) {
                 HStack {
                     Text("Pinned Playlists")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -501,9 +581,7 @@ struct SettingsIOSView: View {
             }
             .foregroundStyle(Color.duskTextPrimary)
 
-            NavigationLink {
-                AudioSubtitleSettingsView()
-            } label: {
+            NavigationLink(value: SettingsRoute.audioSubtitles) {
                 HStack {
                     Text("Audio & Subtitles")
                         .foregroundStyle(Color.duskTextPrimary)
@@ -840,6 +918,52 @@ struct SettingsIOSView: View {
     private func formattedBytes(_ value: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
     }
+}
+
+/// The root list's pages, in row order.
+enum SettingsIOSCategory: String, CaseIterable, Identifiable, Hashable {
+    case playback, home, appearance, downloads, libraries, liveTV, integrations
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .playback: "Playback"
+        case .home: "Home"
+        case .appearance: "Appearance"
+        case .downloads: "Downloads"
+        case .libraries: "Libraries"
+        case .liveTV: "Live TV"
+        case .integrations: "Integrations"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .playback: "play.fill"
+        case .home: "house.fill"
+        case .appearance: "textformat.size"
+        case .downloads: "arrow.down.circle.fill"
+        case .libraries: "books.vertical.fill"
+        case .liveTV: "dot.radiowaves.left.and.right"
+        case .integrations: "puzzlepiece.extension.fill"
+        }
+    }
+}
+
+/// Settings pages pushed by value, so the Settings path holds every page and
+/// emptying it (the iPad split on a new category) returns to the root.
+enum SettingsRoute: Hashable {
+    case category(SettingsIOSCategory)
+    case audioSubtitles
+    case hiddenHomeRows
+    case pinnedPlaylists
+    case navigationTabs
+    case hiddenLibraries
+    case serverPriority
+    case iptvSources
+    case seerr
+    case trakt
 }
 
 /// Settings sections on their own page, pushed from a root row.

@@ -218,7 +218,7 @@ struct LibraryItemsView: View {
         #if os(tvOS) || os(macOS)
         0
         #else
-        viewModel.letterIndex == nil ? 0 : 12
+        viewModel.letterIndex == nil ? 0 : (DuskPosterMetrics.isPad ? 24 : 12)
         #endif
     }
 
@@ -240,7 +240,8 @@ struct LibraryItemsView: View {
         }
         #else
         LibraryLetterIndexBar(index: index) { jump(to: $0) }
-            .padding(.trailing, 2)
+            // iPad: 8 pt off the edge in a 24 pt lane.
+            .padding(.trailing, DuskPosterMetrics.isPad ? 8 : 2)
         #endif
     }
 
@@ -315,8 +316,9 @@ struct LibraryItemsView: View {
         20
         #else
         // iPhone: the chip row already pads 4 below; start the grid close
-        // under it so more of it is above the fold.
-        UIDevice.current.userInterfaceIdiom == .phone ? 12 : 32
+        // under it so more of it is above the fold. iPad: 20 pt from the
+        // chips to the posters.
+        UIDevice.current.userInterfaceIdiom == .phone ? 12 : (DuskPosterMetrics.isPad ? 16 : 32)
         #endif
     }
 

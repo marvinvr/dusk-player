@@ -13,7 +13,8 @@ struct ShowDetailView: View {
 
     private let horizontalPadding: CGFloat = DuskPosterMetrics.detailHorizontalPadding
     private let gridSpacing: CGFloat = DuskPosterMetrics.detailGridSpacing
-    private let preferredPosterWidth: CGFloat = DuskPosterMetrics.detailGridPreferredWidth
+    // iPad: bigger season posters (128 pt target).
+    private let preferredPosterWidth: CGFloat = DuskPosterMetrics.isPad ? 128 : DuskPosterMetrics.detailGridPreferredWidth
     private let minimumColumnCount = 2
 
     init(

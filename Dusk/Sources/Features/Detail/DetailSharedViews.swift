@@ -66,7 +66,10 @@ func detailHeroBaseHeight(containerHeight: CGFloat, topInset: CGFloat) -> CGFloa
     let windowHeight = containerHeight + topInset
     return max(windowHeight * MacUILayout.detailHeroHeightFraction, 400) - topInset
     #else
-    min(max(containerHeight * 0.72, 520), 760)
+    // iPad: a taller hero, the first section ~88 % down a 13" landscape screen.
+    DuskPosterMetrics.isPad
+        ? min(max(containerHeight * 0.84, 520), 900)
+        : min(max(containerHeight * 0.72, 520), 760)
     #endif
 }
 
@@ -392,8 +395,9 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
             #else
             // Sit the title block lower so it reads over the background fade
             // rather than the busier middle of the artwork — easier to read,
-            // especially the dark text in Light mode.
-            14
+            // especially the dark text in Light mode. iPad: the first section
+            // sits 40 pt under the actions.
+            DuskPosterMetrics.isPad ? 0 : 14
             #endif
         }()
         let titleArtworkHeight: CGFloat = {
@@ -612,7 +616,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
         if leadsWithTextTitle, titleArtworkURL == nil {
             // The synopsis starts level with the Play button, like the
             // season/episode branch, so a short one stays near the title.
-            HStack(alignment: .heroDescriptionTop, spacing: 36) {
+            HStack(alignment: .heroDescriptionTop, spacing: detailHeroColumnGutter) {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
                         titleView(height: titleArtworkHeight, alignment: .leading)
@@ -632,7 +636,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
             VStack(alignment: .leading, spacing: 18) {
                 titleView(height: titleArtworkHeight, alignment: .leading, width: columnWidth)
 
-                HStack(alignment: .top, spacing: 36) {
+                HStack(alignment: .top, spacing: detailHeroColumnGutter) {
                     VStack(alignment: .leading, spacing: 16) {
                         subtitle
                         actions
@@ -649,7 +653,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
             VStack(alignment: .leading, spacing: 18) {
                 supertitle
 
-                HStack(alignment: .heroDescriptionTop, spacing: 36) {
+                HStack(alignment: .heroDescriptionTop, spacing: detailHeroColumnGutter) {
                     VStack(alignment: .leading, spacing: 16) {
                         subtitle
                         actions
@@ -1740,7 +1744,12 @@ private struct DetailHeroCompactActionStackLayout: Layout {
 /// Shared width on iPad/regular for the primary action button and the title
 /// artwork, so the logo reads at roughly the same width as the Play button
 /// beneath it rather than filling the whole column.
-let detailHeroRegularPrimaryWidth: CGFloat = 260
+/// iPad: as wide as the 6-button secondary row (6 × 48 + 5 × 12 = 348), so
+/// Play, the logo and the icons share both edges.
+var detailHeroRegularPrimaryWidth: CGFloat { DuskPosterMetrics.isPad ? 348 : 260 }
+
+/// Gap between the regular-width hero's action column and the synopsis.
+var detailHeroColumnGutter: CGFloat { DuskPosterMetrics.isPad ? 24 : 36 }
 
 // MARK: - Actor Credit Card
 
@@ -1777,12 +1786,15 @@ struct ActorCreditCard: View {
         .duskTVOSFocusedScale(isFocused)
         .zIndex(isFocused ? 1 : 0)
         #else
+        // iPad: 88 pt avatars in a 96 pt card.
+        let avatarSize: CGFloat = DuskPosterMetrics.isPad ? 88 : 72
+        let cardWidth: CGFloat = DuskPosterMetrics.isPad ? 96 : 80
         NavigationLink(value: AppNavigationRoute.person(person, serverID: serverID)) {
             VStack(spacing: 8) {
-                avatarImage(size: 72)
-                personDetails(width: 80)
+                avatarImage(size: avatarSize)
+                personDetails(width: cardWidth)
             }
-            .frame(width: 80)
+            .frame(width: cardWidth)
         }
         .buttonStyle(.plain)
         .duskSuppressTVOSButtonChrome()
@@ -1866,7 +1878,7 @@ struct DetailCastSection: View {
         let castVerticalPadding: CGFloat = 12
         let headerSpacing: CGFloat = 10
         #else
-        let castSpacing: CGFloat = 12
+        let castSpacing: CGFloat = DuskPosterMetrics.isPad ? 16 : 12
         let castVerticalPadding: CGFloat = 0
         let headerSpacing: CGFloat = 12
         #endif

@@ -425,6 +425,16 @@ private extension View {
 #endif
 
 enum DuskPosterMetrics {
+    /// iPad layout metrics (one 20 pt page edge, tablet-sized posters and
+    /// gaps). False on iPhone, the Mac and tvOS.
+    static var isPad: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        false
+        #endif
+    }
+
     static var carouselSectionSpacing: CGFloat {
         #if os(tvOS)
         22
@@ -447,17 +457,19 @@ enum DuskPosterMetrics {
         #elseif os(macOS)
         20
         #else
-        12
+        isPad ? 16 : 12
         #endif
     }
 
+    /// iPad: one 20 pt page edge, level with the large title, the Home hero
+    /// and the library pages.
     static var carouselHorizontalPadding: CGFloat {
         #if os(tvOS)
         52
         #elseif os(macOS)
         MacUILayout.contentInset
         #else
-        16
+        isPad ? 20 : 16
         #endif
     }
 
@@ -503,7 +515,7 @@ enum DuskPosterMetrics {
         #elseif os(macOS)
         8
         #else
-        6
+        isPad ? 8 : 6
         #endif
     }
 
@@ -547,7 +559,8 @@ enum DuskPosterMetrics {
         MacUILayout.contentInset
         #elseif os(iOS)
         // iPhone: the same 16 pt edge as the back button, Home and Settings.
-        UIDevice.current.userInterfaceIdiom == .phone ? 16 : 20
+        // iPad: a wider 32 pt edge around the hero's action column.
+        UIDevice.current.userInterfaceIdiom == .phone ? 16 : (isPad ? 32 : 20)
         #else
         20
         #endif
@@ -559,7 +572,7 @@ enum DuskPosterMetrics {
         #elseif os(macOS)
         20
         #else
-        12
+        isPad ? 16 : 12
         #endif
     }
 
@@ -582,7 +595,8 @@ enum DuskPosterMetrics {
         // A pointer and a big window: posters closer to the Mac TV app's.
         150
         #else
-        104
+        // iPad: tablet-sized posters (9 × ~131 pt on a 13" in landscape).
+        isPad ? 128 : 104
         #endif
     }
 
@@ -590,7 +604,7 @@ enum DuskPosterMetrics {
         #if os(tvOS)
         40
         #else
-        14
+        isPad ? 16 : 14
         #endif
     }
 

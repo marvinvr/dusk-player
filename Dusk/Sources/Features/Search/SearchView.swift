@@ -130,10 +130,11 @@ struct SearchRootContent: View {
                 .searchable(
                     text: $vm.query,
                     isPresented: $isSearchPresented,
-                    placement: .navigationBarDrawer(displayMode: .always),
+                    // A compact field in the toolbar, not a full-width drawer.
+                    placement: .toolbar,
                     prompt: searchPrompt
                 )
-                // iPad shows no Cancel for an active drawer search: keep Back
+                // iPad shows no Cancel for an active toolbar search: keep Back
                 // and the tab bar on screen so the search is never a dead end.
                 .searchPresentationToolbarBehavior(.avoidHidingContent)
         } else {
@@ -212,7 +213,7 @@ private extension SearchRootContent {
     func carouselResults(_ vm: SearchViewModel) -> some View {
         searchResults(vm) {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: DuskPosterMetrics.pageSectionSpacing) {
+                LazyVStack(alignment: .leading, spacing: DuskPosterMetrics.isPad ? 30 : DuskPosterMetrics.pageSectionSpacing) {
                     ServerOutageNote(
                         offlineServerNames: plexService.pool.availability.offlineServerNames
                     )
