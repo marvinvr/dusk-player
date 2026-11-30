@@ -20,7 +20,6 @@ struct SettingsIOSView: View {
     @State private var showsSupporterSheet = false
     @State private var showsIconPicker = false
     @State private var selectedCategory: SettingsIOSCategory = .playback
-    @State private var splitColumnVisibility: NavigationSplitViewVisibility = .all
     let viewModel: SettingsViewModel
     /// iPad (regular width): the Settings tab's path, owned by the detail
     /// column of a sidebar + detail split. `nil` keeps the single pushed list.
@@ -47,33 +46,48 @@ struct SettingsIOSView: View {
         }
     }
 
+    private static let sidebarWidth: CGFloat = 320
+
     @ViewBuilder
     private var layout: some View {
         #if os(iOS)
         if let splitDetailPath {
-            // iPad: the categories in a 320 pt sidebar and the selected one's
-            // page beside it with its own stack, like the iPadOS Settings app.
-            // Both columns show in portrait too; the sidebar button hides the
-            // categories.
-            NavigationSplitView(columnVisibility: $splitColumnVisibility) {
-                SettingsContainer(viewModel: viewModel) {
-                    // The sidebar column's automatic style squares the groups
-                    // off; keep the rounded cards of every other settings list.
-                    settingsContent
-                        .listStyle(.insetGrouped)
-                }
-                .navigationSplitViewColumnWidth(320)
-            } detail: {
+            // iPad: the categories in an always-visible 320 pt sidebar and the
+            // selected one's page beside it, like the iPadOS Settings app.
+            // One stack, not a NavigationSplitView: the split brings a Hide
+            // Sidebar button, and with a split (or a second stack) the tab bar
+            // insets the tab by its height instead of tucking the bars under
+            // it like every other tab, so both columns started ~60 pt low.
+            ZStack(alignment: .leading) {
+                // Full width with the sidebar as its leading safe area, so
+                // the large title keeps its margin (a 320 pt-offset stack draws
+                // it flush against the sidebar).
                 NavigationStack(path: splitDetailPath) {
                     categoryPage(selectedCategory)
-                        .navigationBarTitleDisplayMode(.inline)
+                        .navigationBarTitleDisplayMode(.large)
                         .navigationDestination(for: SettingsRoute.self, destination: routeDestination)
                         .duskAppNavigationDestinations()
+                        .background {
+                            // A pushed page's back button would sit under the
+                            // floating tab bar (it starts beside the sidebar,
+                            // not at the screen edge): its bar goes below it.
+                            SettingsColumnInsets(
+                                leading: Self.sidebarWidth,
+                                top: splitDetailPath.wrappedValue.isEmpty ? 0 : 54
+                            )
+                        }
+                }
+
+                HStack(spacing: 0) {
+                    SettingsContainer(viewModel: viewModel) {
+                        settingsContent
+                    }
+                    .frame(width: Self.sidebarWidth - 0.5)
+
+                    Divider()
+                        .ignoresSafeArea()
                 }
             }
-            .navigationSplitViewStyle(.balanced)
-            // The split starts below the floating tab bar; the band above it
-            // takes the page colour instead of the window's black.
             .background(Color.duskBackground.ignoresSafeArea())
             // Every sub-page is a value link in the path, so a new category
             // starts at its own root.
@@ -100,6 +114,21 @@ struct SettingsIOSView: View {
     @ViewBuilder
     private var settingsContent: some View {
         SettingsList {
+            #if os(iOS)
+            if splitDetailPath != nil {
+                // The iPad sidebar has no stack of its own (a second stack in
+                // the tab makes UIKit drop both columns below the tab bar), so
+                // it draws its large title level with the detail column's.
+                Text("Settings")
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(Color.duskTextPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 45.5)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            #endif
             Section {
                 Button {
                     showsSupporterSheet = true
@@ -293,7 +322,12 @@ struct SettingsIOSView: View {
         if splitDetailPath != nil {
             let isSelected = selectedCategory == category
             Button {
-                selectedCategory = category
+                if isSelected {
+                    // Back to the category's root, like a tab tap.
+                    splitDetailPath?.wrappedValue = NavigationPath()
+                } else {
+                    selectedCategory = category
+                }
             } label: {
                 HStack {
                     settingsPageLabel(category.title, systemImage: category.systemImage)
@@ -971,6 +1005,51 @@ enum SettingsRoute: Hashable {
     case seerr
     case trakt
 }
+
+#if os(iOS)
+/// Extra safe area for the iPad Settings detail stack: the sidebar as its
+/// leading edge, so its bar, large title and list start beside the sidebar,
+/// plus `top`. SwiftUI's safe-area padding doesn't reach a navigation
+/// controller; UIKit's does.
+private struct SettingsColumnInsets: UIViewControllerRepresentable {
+    let leading: CGFloat
+    let top: CGFloat
+
+    func makeUIViewController(context: Context) -> Controller {
+        Controller()
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.insets = UIEdgeInsets(top: top, left: leading, bottom: 0, right: 0)
+        controller.apply()
+    }
+
+    final class Controller: UIViewController {
+        var insets: UIEdgeInsets = .zero
+
+        override func loadView() {
+            view = UIView()
+            view.isUserInteractionEnabled = false
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            apply()
+        }
+
+        func apply() {
+            guard let navigation = navigationController,
+                  navigation.additionalSafeAreaInsets != insets else { return }
+            navigation.additionalSafeAreaInsets = insets
+        }
+    }
+}
+#endif
 
 /// Settings sections on their own page, pushed from a root row.
 private struct SettingsIOSPage<Content: View>: View {
