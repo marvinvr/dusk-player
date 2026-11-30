@@ -316,6 +316,13 @@ struct PersistedGoldenStringTests {
             let data = LegacyFixture.keychainData(account: "IPTVSourceHeaderValues")
             #expect(data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } == [id.uuidString: "Bearer x"])
         }
+        LegacyFixture.preservingKeychainItem("IPTVSourcePasswords") {
+            KeychainHelper.delete(key: "IPTVSourcePasswords")
+            let id = UUID()
+            IPTVSourceStore(defaults: .standard, secrets: .keychain, passwords: .passwordKeychain).setPassword("pw", for: id)
+            let data = LegacyFixture.keychainData(account: "IPTVSourcePasswords")
+            #expect(data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } == [id.uuidString: "pw"])
+        }
     }
 
     // MARK: - Profile scope ids

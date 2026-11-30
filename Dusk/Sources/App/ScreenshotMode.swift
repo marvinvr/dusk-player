@@ -40,6 +40,9 @@ enum ScreenshotMode {
         static let iptvGuide = "DuskScreenshotIPTVGuide"
         static let iptvName = "DuskScreenshotIPTVName"
         static let iptvHeaderValue = "DuskScreenshotIPTVHeaderValue"
+        static let iptvServer = "DuskScreenshotIPTVServer"
+        static let iptvUsername = "DuskScreenshotIPTVUsername"
+        static let iptvPassword = "DuskScreenshotIPTVPassword"
         static let iptvChannel = "DuskScreenshotIPTVChannel"
         static let iptvCatchUpHoursAgo = "DuskScreenshotIPTVCatchUpHoursAgo"
         static let guideMoves = "DuskScreenshotGuideMoves"
@@ -108,9 +111,20 @@ enum ScreenshotMode {
     /// `-DuskScreenshotIPTVPlaylist <m3u url>` (plus optional `…IPTVGuide`,
     /// `…IPTVName`, `…IPTVHeaderValue`) seeds one IPTV source when the
     /// profile has none, so a run starts with channels in Live TV.
-    static var seededIPTVSource: (source: IPTVSource, headerValue: String?)? {
-        guard isActive,
-              let playlist = defaults.string(forKey: Key.iptvPlaylist).flatMap(M3UParser.httpURL) else { return nil }
+    /// `-DuskScreenshotIPTVServer <url> -DuskScreenshotIPTVUsername <u>
+    /// -DuskScreenshotIPTVPassword <p>` seeds a server login instead.
+    static var seededIPTVSource: (source: IPTVSource, headerValue: String?, password: String?)? {
+        guard isActive else { return nil }
+        if let server = defaults.string(forKey: Key.iptvServer).flatMap(IPTVServerLogin.serverURL(from:)),
+           let username = defaults.string(forKey: Key.iptvUsername)?.nilIfEmpty {
+            let source = IPTVSource(
+                name: defaults.string(forKey: Key.iptvName)?.nilIfEmpty ?? "IPTV",
+                playlistURL: server,
+                serverUsername: username
+            )
+            return (source, nil, defaults.string(forKey: Key.iptvPassword))
+        }
+        guard let playlist = defaults.string(forKey: Key.iptvPlaylist).flatMap(M3UParser.httpURL) else { return nil }
         let headerValue = defaults.string(forKey: Key.iptvHeaderValue)?.nilIfEmpty
         let source = IPTVSource(
             name: defaults.string(forKey: Key.iptvName)?.nilIfEmpty ?? "IPTV",
@@ -118,7 +132,14 @@ enum ScreenshotMode {
             guideURL: defaults.string(forKey: Key.iptvGuide).flatMap(M3UParser.httpURL),
             headerName: headerValue == nil ? nil : IPTVSource.defaultHeaderName
         )
-        return (source, headerValue)
+        return (source, headerValue, nil)
+    }
+
+    /// `-DuskScreenshotIPTVCheckLogin YES`: the source editor checks its
+    /// server login as soon as it opens (and never saves), so the login
+    /// error shows in a capture.
+    static var checksIPTVLoginOnAppear: Bool {
+        isActive && ["1", "yes", "true"].contains(defaults.string(forKey: "DuskScreenshotIPTVCheckLogin")?.lowercased() ?? "")
     }
 
     /// `-DuskScreenshotIPTVChannel <n>`: with `-DuskScreenshotScreen
@@ -214,6 +235,9 @@ enum ScreenshotMode {
         /// Settings › Live TV › IPTV Sources; the Live TV tab; an IPTV
         /// channel playing (`-DuskScreenshotIPTVChannel`).
         case iptvSources, liveTV, iptvPlayer
+        /// Add IPTV Source with Server Login picked; the editor of the first
+        /// IPTV source.
+        case iptvAddLogin, iptvEditSource
         /// The n-th channel (`-DuskScreenshotIPTVChannel`) of the server's
         /// Plex Live TV lineup, tuned and playing.
         case plexLivePlayer
@@ -389,6 +413,12 @@ enum ScreenshotMode {
         case .iptvSources:
             destination.tab = .settings
             destination.routes = [.screenshotIPTVSources]
+        case .iptvAddLogin:
+            destination.tab = .settings
+            destination.routes = [.screenshotIPTVSources, .screenshotIPTVSourceEditor(editsFirst: false)]
+        case .iptvEditSource:
+            destination.tab = .settings
+            destination.routes = [.screenshotIPTVSources, .screenshotIPTVSourceEditor(editsFirst: true)]
         case .liveTV:
             destination.tab = .liveTV
         case .iptvPlayer:

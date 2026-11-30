@@ -47,6 +47,9 @@ enum AppNavigationRoute: Hashable {
     case screenshotTrakt
     /// Screenshot mode only: Settings › Live TV › IPTV Sources.
     case screenshotIPTVSources
+    /// Screenshot mode only: Add IPTV Source (Server Login), or the editor
+    /// of the first source.
+    case screenshotIPTVSourceEditor(editsFirst: Bool)
     #endif
 
     static func destination(for item: MediaItem) -> Self {
@@ -218,6 +221,8 @@ struct AppNavigationDestinationView: View {
             TraktSettingsView()
         case .screenshotIPTVSources:
             IPTVSourcesSettingsView()
+        case .screenshotIPTVSourceEditor(let editsFirst):
+            IPTVScreenshotSourceEditor(editsFirst: editsFirst)
         #endif
         }
     }

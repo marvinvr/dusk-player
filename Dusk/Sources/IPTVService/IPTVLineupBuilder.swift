@@ -23,12 +23,16 @@ enum IPTVLineupBuilder {
         source: IPTVSource,
         playlist: IPTVPlaylist,
         guide: IPTVGuide,
-        sourceHeaders: [String: String]
+        sourceHeaders: [String: String],
+        playlistURL: URL? = nil
     ) -> LiveTVLineup {
         let resolver = GuideChannelResolver(guide: guide)
         var usedIDs = Set<String>()
         var guides: [LiveChannelGuide] = []
-        let sourceIdentity = IPTVResumeKey.sourceIdentity(playlistURL: source.playlistURL)
+        // The URL the playlist was loaded from: for a server login that is
+        // the built `get.php` URL, so its identity is the same server + user
+        // as the same account added as an M3U URL.
+        let sourceIdentity = IPTVResumeKey.sourceIdentity(playlistURL: playlistURL ?? source.playlistURL)
 
         for (index, entry) in playlist.entries.enumerated() {
             var channelID = "iptv:\(source.id.uuidString):\(entry.tvgID ?? entry.streamURL.absoluteString)"

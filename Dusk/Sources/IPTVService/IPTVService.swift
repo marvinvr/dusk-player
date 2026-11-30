@@ -54,6 +54,7 @@ final class IPTVService {
         if sources.isEmpty, let seeded = ScreenshotMode.seededIPTVSource {
             persist([seeded.source])
             store.setHeaderValue(seeded.headerValue, for: seeded.source.id)
+            store.setPassword(seeded.password, for: seeded.source.id)
         }
         #endif
     }
@@ -64,8 +65,18 @@ final class IPTVService {
         store.headerValue(for: source.id)
     }
 
-    /// Adds the source, or replaces the one with the same id.
-    func save(_ source: IPTVSource, headerValue: String?) {
+    func password(for source: IPTVSource) -> String? {
+        store.password(for: source.id)
+    }
+
+    /// Checks a server login before it is saved (Settings' Save).
+    func checkLogin(server: URL, username: String, password: String) async throws {
+        _ = try await IPTVServerLogin.verify(server: server, username: username, password: password)
+    }
+
+    /// Adds the source, or replaces the one with the same id. `password` is
+    /// kept for a server login only.
+    func save(_ source: IPTVSource, headerValue: String?, password: String? = nil) {
         syncProfile()
         var updated = sources
         if let index = updated.firstIndex(where: { $0.id == source.id }) {
@@ -75,6 +86,7 @@ final class IPTVService {
         }
         persist(updated)
         store.setHeaderValue(source.headerName == nil ? nil : headerValue, for: source.id)
+        store.setPassword(source.isServerLogin ? password : nil, for: source.id)
         loadedAt[source.id] = nil
         Task { await load() }
     }
@@ -83,6 +95,7 @@ final class IPTVService {
         syncProfile()
         persist(sources.filter { $0.id != source.id })
         store.setHeaderValue(nil, for: source.id)
+        store.setPassword(nil, for: source.id)
         lineups.removeAll { $0.source.id == source.id }
         sourceErrors[source.id] = nil
         loadedAt[source.id] = nil
@@ -120,15 +133,15 @@ final class IPTVService {
                 force || loadedAt[source.id].map { now.timeIntervalSince($0) >= Self.refreshInterval } ?? true
             }
             guard !due.isEmpty else { break }
-            let requests = due.map { ($0, store.headerValue(for: $0.id)) }
+            let requests = due.map { ($0, store.headerValue(for: $0.id), store.password(for: $0.id)) }
             let loader = loader
             let profileAtStart = profileID
 
             await withTaskGroup(of: IPTVSourceLoad.self) { group in
-                for (source, headerValue) in requests {
+                for (source, headerValue, password) in requests {
                     group.addTask {
                         let outcome = await Result.capturing {
-                            try await loader.load(source: source, headerValue: headerValue)
+                            try await loader.load(source: source, headerValue: headerValue, password: password)
                         }
                         return IPTVSourceLoad(source: source, outcome: outcome)
                     }
@@ -193,20 +206,52 @@ struct IPTVSourceLoader: Sendable {
     var session: URLSession = .shared
 
     static func headers(for source: IPTVSource, headerValue: String?) -> [String: String] {
-        guard let name = source.headerName?.trimmingCharacters(in: .whitespaces).nilIfEmpty,
+        guard !source.isServerLogin,
+              let name = source.headerName?.trimmingCharacters(in: .whitespaces).nilIfEmpty,
               let value = headerValue?.nilIfEmpty else { return [:] }
         return [name: value]
     }
 
-    func load(source: IPTVSource, headerValue: String?, now: Date = .now) async throws -> IPTVSourceLineup {
+    /// The playlist and explicit guide a source loads from. A server login
+    /// builds both from server, username and password; nothing else changes.
+    static func endpoints(for source: IPTVSource, password: String?) throws -> (playlist: URL, guide: URL?) {
+        guard let username = source.serverUsername else { return (source.playlistURL, source.guideURL) }
+        guard let password, !password.isEmpty else { throw IPTVServerLogin.LoginError.missingPassword }
+        let server = source.playlistURL
+        guard let playlist = IPTVServerLogin.playlistURL(server: server, username: username, password: password) else {
+            throw IPTVServerLogin.LoginError.notALoginServer
+        }
+        return (playlist, IPTVServerLogin.guideURL(server: server, username: username, password: password))
+    }
+
+    func load(source: IPTVSource, headerValue: String?, password: String? = nil, now: Date = .now) async throws -> IPTVSourceLineup {
         let headers = Self.headers(for: source, headerValue: headerValue)
+        let endpoints = try Self.endpoints(for: source, password: password)
         let started = Date.now
-        let playlist = try await fetchPlaylist(source.playlistURL, headers: headers)
+        if let username = source.serverUsername, let password {
+            // A login can expire or be disabled; this says so in Settings
+            // instead of a bare HTTP error from the playlist.
+            _ = try await IPTVServerLogin.verify(
+                server: source.playlistURL,
+                username: username,
+                password: password,
+                session: session,
+                now: now
+            )
+        }
+        let playlist: IPTVPlaylist
+        do {
+            playlist = try await fetchPlaylist(endpoints.playlist, headers: headers)
+        } catch IPTVLoadError.httpStatus(let status, _) where source.isServerLogin && (status == 401 || status == 403) {
+            // The account check passed, so the server blocks its channel
+            // list for this login (some providers serve only their API).
+            throw IPTVLoadError.loginPlaylistRefused(status)
+        }
         let playlistSeconds = Date.now.timeIntervalSince(started)
 
         var guide = IPTVGuide.empty
         var guideError: String?
-        if let guideURL = source.guideURL ?? playlist.guideURLs.first {
+        if let guideURL = endpoints.guide ?? playlist.guideURLs.first {
             let filter = IPTVLineupBuilder.guideChannelFilter(for: playlist)
             do {
                 guide = try await fetchGuide(
@@ -228,7 +273,8 @@ struct IPTVSourceLoader: Sendable {
             source: source,
             playlist: playlist,
             guide: guide,
-            sourceHeaders: headers
+            sourceHeaders: headers,
+            playlistURL: endpoints.playlist
         )
         iptvLogger.notice("""
             IPTV source loaded: \(playlist.entries.count, privacy: .public) channels, \
@@ -313,6 +359,7 @@ enum IPTVLoadError: LocalizedError {
     case emptyPlaylist
     case onlyMoviesAndSeries
     case httpStatus(Int, what: String)
+    case loginPlaylistRefused(Int)
 
     var errorDescription: String? {
         switch self {
@@ -320,6 +367,8 @@ enum IPTVLoadError: LocalizedError {
             "The playlist has no channels."
         case .onlyMoviesAndSeries:
             "The playlist has only movies and series, no live channels."
+        case .loginPlaylistRefused(let status):
+            "The server accepted the login but refused its channel list (HTTP \(status))."
         case .httpStatus(let status, let what):
             switch status {
             case 401, 403: "The \(what) was refused (HTTP \(status)). Check the source’s header."

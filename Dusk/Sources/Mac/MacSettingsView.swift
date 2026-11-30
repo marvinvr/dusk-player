@@ -388,7 +388,7 @@ private struct MacLibrariesSettingsPane: View {
                     title: "IPTV Sources",
                     summary: Self.join(
                         SettingsSupport.iptvSourcesSummary(iptvService.sources.count),
-                        "M3U playlists shown beside Plex Live TV."
+                        "IPTV channels shown beside Plex Live TV."
                     )
                 ) {
                     IPTVSourcesSettingsView()

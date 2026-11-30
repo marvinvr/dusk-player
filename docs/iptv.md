@@ -1,7 +1,8 @@
 # IPTV Sources
 
 Generic IPTV next to Plex Live TV: a user adds standard M3U playlists (with an
-optional XMLTV guide) and their channels appear in the Live TV guide after the
+optional XMLTV guide), or a server login (server URL, username, password; see
+Server Login), and their channels appear in the Live TV guide after the
 Plex channels. Nothing in Dusk is specific to any provider; any extended M3U +
 XMLTV works.
 
@@ -34,13 +35,16 @@ XMLTV works.
 - `IPTVService/IPTVService.swift`: `@Observable` per-profile state (sources,
   loaded lineups, errors), add/edit/delete/move, parallel loading (30 min
   refresh). `IPTVSourceLoader` is the network half.
+- `IPTVService/IPTVServerLogin.swift`: server login (see Server Login).
 - `IPTVService/IPTVSourceStore.swift`: sources in UserDefaults under
-  `IPTVSources.<profileID>`; header values in the Keychain
-  (`IPTVSourceHeaderValues`, keyed by source id). URLs are not treated as
+  `IPTVSources.<profileID>`; header values and login passwords in the Keychain
+  (`IPTVSourceHeaderValues` / `IPTVSourcePasswords`, keyed by source id). URLs are not treated as
   secrets — a token in a playlist URL query lives in UserDefaults.
 - `Features/Settings/IPTVSourcesSettingsView.swift`: Settings › Live TV ›
   IPTV Sources (list, Add IPTV Source, editor with name, M3U URL, XMLTV URL,
-  header name + value). tvOS uses `TVSettingsURLFieldRow` (generalized alert
+  header name + value; or, for a server login, server URL, username,
+  password). The kind is picked only when adding (segmented control on iOS,
+  a Type pop-up row on the Mac, a Type menu row on tvOS). tvOS uses `TVSettingsURLFieldRow` (generalized alert
   title/message/secure).
 - `Playback/FairPlay/`: `IPTVAsset` (AVURLAsset with headers/user agent),
   `FairPlayLicenseClient` (+ `FairPlayCertificateCache`),
@@ -76,6 +80,46 @@ XMLTV works.
 - **Headers**: the source header (+ entry referrer / pipe headers) go on the
   playlist and guide requests, the asset (`AVURLAssetHTTPHeaderFieldsKey`,
   undocumented but long-standing), and both FairPlay requests.
+
+## Server Login
+
+The de-facto standard IPTV panel API (Xtream Codes: `player_api.php`,
+`get.php`, `xmltv.php`). **The UI never names it, or any vendor**: it is
+"Server Login" with Server URL, Username, Password.
+
+- Stored: `IPTVSource.serverUsername` set, `playlistURL` = the normalized
+  server (`IPTVServerLogin.serverURL(from:)`: `http://` added, a pasted
+  `player_api.php`/`get.php`/`xmltv.php`, query and trailing slash dropped,
+  base path kept). The password is only in the Keychain; the playlist and
+  guide URLs that carry it are built at load time
+  (`IPTVSourceLoader.endpoints`) and never persisted. `guideURL` and the
+  request header are unused for a login.
+- Save (Settings) checks the login first (`player_api.php`, 30 s timeout) and
+  stays on the form with the reason: wrong username/password (`auth` 0, `[]`,
+  401/403), expired (status `Expired` or `exp_date` in the past, with the
+  date), disabled (`Banned`/`Disabled`), other inactive status, not a login
+  server (non-JSON, no `user_info`, 404). Only a name change skips the check.
+  Every load checks again, so an expiry shows as the source's status.
+- Load: `get.php?…&type=m3u_plus&output=m3u8` + `xmltv.php?…`, then the
+  normal M3U path (VOD rows skipped, live as HLS, guide filter, catch-up when
+  the list carries the standard attributes). Credentials are percent-encoded
+  strictly (`& + = #` in a password survive). The resume identity
+  (`IPTVResumeKey.sourceIdentity`) comes from the built `get.php` URL, so it
+  equals the same account added as an M3U URL.
+- A server that accepts the login but answers `get.php` with 401/403 (some
+  providers serve only the player API) fails with its own sentence; loading
+  live channels from `get_live_streams` instead is not done.
+- Not done: the panel's own catch-up (`tv_archive` from
+  `get_live_streams` + `/timeshift/…` URLs in the server's time zone) and the
+  movie / series catalogue.
+- Sim: `python3 scripts/iptv_login_test_panel.py` (47895; `dusk`/`test`
+  active, `late`/`test` expired, `off`/`test` disabled; channels 302 to
+  Apple's HLS samples, so use `-DuskScreenshotMute 1`). Seed with
+  `-DuskScreenshotIPTVServer http://127.0.0.1:47895
+  -DuskScreenshotIPTVUsername dusk -DuskScreenshotIPTVPassword test`.
+  Screens `iptvAddLogin` (`-DuskScreenshotIPTVFormKind playlist` for the
+  other side) and `iptvEditSource`; `-DuskScreenshotIPTVCheckLogin YES`
+  runs the check on open without saving (error captures).
 
 ## Xtream Codes and Large Playlists
 
@@ -240,7 +284,7 @@ once. Verified in the sim with a 6 s silent ENDLIST slate (re-requests at
 
 ## Verification
 
-- Unit tests: `M3UParserTests`, `XtreamPlaylistTests`, `XMLTVParserTests`, `IPTVLineupBuilderTests`,
+- Unit tests: `IPTVServerLoginTests`, `M3UParserTests`, `XtreamPlaylistTests`, `XMLTVParserTests`, `IPTVLineupBuilderTests`,
   `IPTVSourceStoreTests`, `FairPlayKeyExchangeTests` (fixtures in
   `DuskTests/IPTVFixtures.swift`).
 - Simulator: `python3 scripts/iptv_test_source.py 47880` (Apple's public
