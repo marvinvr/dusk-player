@@ -231,7 +231,12 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
 - Use `DuskPosterMetrics` for platform-sensitive poster widths, grid spacing,
   horizontal padding, and detail padding (iPhone: grid/chip and detail edges
   16 pt, level with the back button and large title; grid rows 12 apart; the
-  library grid starts 12 pt under the chips). Its `titleFont` / `subtitleFont` are thin
+  library grid starts 12 pt under the chips; iPad (`DuskPosterMetrics.isPad`):
+  one 20 pt page edge for Home rows, the Home hero and Search, card gap 16,
+  card → caption 8, ~131 pt grid posters 16 apart, a 24 pt A–Z lane with the
+  index 8 pt off the edge, grid 20 pt under the chips, detail edge 32; the
+  player HUD 40 pt in from the sides and 28 pt above the home indicator,
+  `PlayerOverlayLayout`). Its `titleFont` / `subtitleFont` are thin
   forwards to `DuskFont.cardTitle` / `DuskFont.cardSubtitle`, so card text is styled
   by the type scale, not by the metrics struct.
 - Use `DuskFont` (`Shared/DuskTypography.swift`) for **all** type. tvOS views go
@@ -1179,7 +1184,11 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   `detailHeroStretchesSecondaryButtons`, 8 pt apart via
   `detailHeroSecondaryRowSpacing`) share both edges. The episode synopsis sits
   4 pt under the hero and the movie's director/studio caption moves below the
-  synopsis. iPad fills the hero's left column; tvOS lays the icons out to the right
+  synopsis. iPad: a 348 pt column (`detailHeroRegularPrimaryWidth`, as wide as
+  six 48 pt icons 12 apart) with a 24 pt gutter to the synopsis, the first
+  section 40 pt under the actions, a taller hero (0.84 × the height, 520–900)
+  and bigger rows (season posters ~131, extras 248, cast 88 in a 96 pt card,
+  episode stills up to 384 × 216). tvOS lays the icons out to the right
   of the primary. Movie/Show/Season/Episode all expose a watched toggle; Show/Season
   toggle the whole show/season. Never fill or tint primary actions with a colour.
 - On tvOS, keep focusable detail rows in separate `.focusSection()` groups. Hero
@@ -1516,7 +1525,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   request. Plex groups publish first; external movies/shows are deduplicated and
   appended with request-state badges. A Seerr failure stays silent and never
   breaks Plex search.
-- Presentation is platform-adaptive so search feels native everywhere. tvOS and iPad
+- Presentation is platform-adaptive so search feels native everywhere. iPad puts
+  the `.searchable` field in the toolbar (`placement: .toolbar`, ~280 pt) instead
+  of a full-width drawer, with 30 pt between result rows. tvOS and iPad
   (`userInterfaceIdiom == .pad`) render each result group as a
   `MediaItemPosterCarouselSection` (the same poster carousels Home uses for hubs); iPhone
   renders each group as a titled `MediaItemPosterGrid` section (matching the library grid).
@@ -1616,6 +1627,13 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   Libraries, Live TV, Integrations (`SettingsIOSPage` / `TVSettingsPage`, which
   draws the page title on tvOS). On iPhone the sub-page rows lead with a 28 pt
   grey SF Symbol tile (`settingsPageLabel`); iPad and Mac keep plain titles.
+  On a regular-width iPad the Settings tab is a `NavigationSplitView`: the root
+  list is a 320 pt sidebar whose category rows select (neutral fill), and the
+  selected category's page sits in the detail column, whose stack owns the tab's
+  path. Category pages and their sub-pages (Seerr, Trakt, IPTV Sources, …) are
+  `NavigationLink(value: SettingsRoute…)` pushes, so emptying the path on a new
+  category returns to its root; keep new sub-page links value-based. iPhone,
+  compact width, the More tab and the Mac keep the pushed list.
   About, Privacy and Account stay inline at the
   bottom. There
   is no "Plex Server" section and no server picker: servers are managed in

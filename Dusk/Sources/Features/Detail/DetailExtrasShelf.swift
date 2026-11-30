@@ -111,7 +111,8 @@ struct DetailExtrasShelf: View {
                     title: title,
                     items: model.extras.map(\.item),
                     action: play,
-                    posterWidth: DuskPosterMetrics.videoCarouselWidth,
+                    // iPad: bigger extras on detail pages (248 pt).
+                    posterWidth: DuskPosterMetrics.isPad ? 248 : DuskPosterMetrics.videoCarouselWidth,
                     imageAspectRatio: 16.0 / 9.0,
                     horizontalPadding: DuskPosterMetrics.detailHorizontalPadding,
                     subtitle: { model.subtitle(for: $0) },

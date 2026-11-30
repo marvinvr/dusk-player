@@ -4,7 +4,8 @@ import UIKit
 #endif
 
 enum PlayerOverlayLayout {
-    static let controlsHorizontalPadding: CGFloat = 16
+    /// iPad: a 40 pt HUD inset; iPhone keeps 16.
+    static var controlsHorizontalPadding: CGFloat { DuskPosterMetrics.isPad ? 40 : 16 }
     // Bottom-trailing overlays (Skip Intro button, Up Next poster) have two
     // resting heights: low near the screen edge while the HUD is hidden, and
     // raised above the play bar while the controls are up. Keep the raised
