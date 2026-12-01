@@ -262,12 +262,12 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   column, which gets no leading wash). Black only, and the mask reaches zero alpha
   above the bottom edge, so the tvOS seam rule below holds. Per-platform values live
   in `DetailHeroScrim.Metrics`.
-  On tvOS the backdrop is top-anchored (`imageAlignment: .top`) and starts 100 pt
+  On tvOS the backdrop is top-anchored (`imageAlignment: .top`) and starts 85 pt
   below the hero's top (`imageTopInset`), so faces near the top of the art sit well
-  below the floating tab bar instead of behind it: a 16:9 backdrop lands 251 pt lower
+  below the floating tab bar instead of behind it: a 16:9 backdrop lands 236 pt lower
   than centred and the extra crop comes off the bottom, under the melt. The band
   above the art is the surface colour (dark, also on Light pages, whose hero is a
-  dark context) and the art's top edge melts into it over 90 pt. Art with baked-in
+  dark context) and the art's top edge melts into it over 240 pt on a smoothstep ramp (flat at both ends, no visible edge). Art with baked-in
   letterbox bars shows its top bar just under that band.
 - The Home hero uses `DetailHeroBackdrop` with `DuskHeroBackdropOverlay` for its
   full-bleed artwork, and always applies `duskHeroBackdropBottomFade()` to the
