@@ -94,7 +94,11 @@ struct SupporterView: View {
                 VStack(spacing: SupporterLayout.sectionSpacing) {
                     header
 
+                    // The Mac has no alternate icons, so its page never
+                    // mentions them: supporting there only supports Dusk.
+                    #if !os(macOS)
                     SupporterIconShowcase()
+                    #endif
 
                     purchaseSections
 
@@ -305,7 +309,7 @@ struct SupporterView: View {
                         product: product,
                         isHighlighted: false,
                         priceSuffix: priceSuffix(for: product),
-                        perk: SupporterProduct(rawValue: product.id)?.isIconTip == true ? Self.iconTipPerk : nil,
+                        perk: tipPerk(for: product),
                         isPurchasing: store.purchasingProductID == product.id
                     ) {
                         report(.supporterPurchaseTapped, ["product": .string(product.id)])
@@ -322,7 +326,7 @@ struct SupporterView: View {
 
     private var footer: some View {
         VStack(spacing: 16) {
-            Text("Everything in Dusk stays free either way — supporting just unlocks app icons, and keeps development going.")
+            Text(Self.footerText)
                 .font(.caption)
                 .foregroundStyle(Color.duskTextSecondary)
                 .multilineTextAlignment(.center)
@@ -750,15 +754,32 @@ struct SupporterView: View {
     /// Auto-renewal disclosure for the subscription offer (App Review 3.1.2).
     private static let renewalDisclosure = "Subscriptions renew automatically at the price shown until cancelled at least 24 hours before the end of the period. Payment is charged to your Apple Account."
 
+    #if os(macOS)
+    // The Mac has no alternate icons: no perk copy at all (App Review 5.6).
+    private static let footerText = "Everything in Dusk stays free either way — supporting just keeps development going."
+
+    private var subscriptionFootnote: String {
+        Self.renewalDisclosure + " Cancel anytime in your App Store settings."
+    }
+
+    private func tipPerk(for product: Product) -> String? { nil }
+    #else
     /// One-time tips from Generous up keep their icons; never say this about
     /// a subscription.
     private static let iconTipPerk = "Includes the six alternate icons, yours to keep"
 
     private static let subscriptionPerksNote = "Subscription perks are available while the subscription is active."
 
+    private static let footerText = "Everything in Dusk stays free either way — supporting just unlocks app icons, and keeps development going."
+
     private var subscriptionFootnote: String {
         Self.renewalDisclosure + " \(Self.subscriptionPerksNote) Cancel anytime in your App Store settings."
     }
+
+    private func tipPerk(for product: Product) -> String? {
+        SupporterProduct(rawValue: product.id)?.isIconTip == true ? Self.iconTipPerk : nil
+    }
+    #endif
 }
 
 // MARK: - iOS product row
@@ -882,8 +903,10 @@ private struct SupporterSubscriptionCard: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
+                #if !os(macOS)
                 perkRow("All ten alternate app icons")
                 exclusiveIconsPerk
+                #endif
                 perkRow("Keeps Dusk free, ad-free and independent")
             }
 
@@ -921,6 +944,7 @@ private struct SupporterSubscriptionCard: View {
             .frame(width: 14)
     }
 
+    #if !os(macOS)
     private var exclusiveIconsPerk: some View {
         HStack(alignment: .center, spacing: 10) {
             checkmark
@@ -945,6 +969,7 @@ private struct SupporterSubscriptionCard: View {
             }
         }
     }
+    #endif
 
     @ViewBuilder
     private var actions: some View {
@@ -1012,6 +1037,8 @@ private struct SupporterSubscriptionCard: View {
 
 // MARK: - Icon showcase
 
+// iOS and tvOS only: the Mac has no alternate icons and never advertises them.
+#if !os(macOS)
 /// Horizontal strip of every app icon variant: the supporter icons, then the
 /// subscriber exclusives after a hairline. Inside the supporter sheet it
 /// advertises the perks before purchase; unlocked tiles double as a quick
@@ -1193,12 +1220,6 @@ struct SupporterIconShowcase: View {
             tileName(for: icon)
                 .accessibilityHidden(true)
         }
-        #elseif os(macOS)
-        // The Mac app keeps its one icon, so the tiles only show the perk.
-        VStack(spacing: 6) {
-            iconArtwork(for: icon)
-            tileName(for: icon)
-        }
         #else
         VStack(spacing: 6) {
             iconArtwork(for: icon)
@@ -1249,11 +1270,6 @@ struct SupporterIconShowcase: View {
         return store.hasIconAccess
             ? "Select an icon to apply it. \(exclusives)."
             : "The subscription unlocks all ten icons. A Generous tip or bigger unlocks the six classic ones."
-        #elseif os(macOS)
-        if store.hasIconAccess {
-            return "Apply them in Dusk on iPhone, iPad and Apple TV."
-        }
-        return "The subscription unlocks all ten icons in Dusk on iPhone, iPad and Apple TV. A Generous tip or bigger unlocks the six classic ones."
         #else
         if store.hasActiveSubscription {
             return "Tap an icon to apply it."
@@ -1265,12 +1281,7 @@ struct SupporterIconShowcase: View {
     }
 
     private func isCurrent(_ icon: DuskAppIcon) -> Bool {
-        #if os(macOS)
-        // Nothing to mark: the Mac app has no alternate icons.
-        false
-        #else
         currentIcon == icon
-        #endif
     }
 
     private func apply(_ icon: DuskAppIcon) {
@@ -1280,6 +1291,7 @@ struct SupporterIconShowcase: View {
         }
     }
 }
+#endif
 
 // MARK: - Layout
 

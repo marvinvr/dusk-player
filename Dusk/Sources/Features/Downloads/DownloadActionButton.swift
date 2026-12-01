@@ -340,6 +340,13 @@ struct DownloadQualitySelectionSheet: View {
     /// 0 = every episode; otherwise Keep Next N Unwatched.
     @State private var keepNextCount = 0
 
+    #if os(macOS)
+    // Mac downloads use a foreground session and stop when Dusk quits.
+    private static let qualityFooter = "Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open until the download finishes."
+    #else
+    private static let qualityFooter = "Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open while Plex prepares it; the download then continues in the background."
+    #endif
+
     /// Shows get the Episodes choice (all, or keep the next N unwatched).
     var offersKeepNext = false
     /// The chosen quality, and the Keep Next count when one was picked.
@@ -381,7 +388,7 @@ struct DownloadQualitySelectionSheet: View {
                         Text("Quality")
                     }
                 } footer: {
-                    Text("Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open while Plex prepares it; the download then continues in the background.")
+                    Text(Self.qualityFooter)
                 }
             }
             #if os(macOS)
