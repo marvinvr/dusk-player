@@ -1664,8 +1664,10 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
     TrueHD treated as undecodable, i.e. the pre-Dusk-build policy. TrueHD
     cannot ride the lossless fMP4 remux, so letting it win there would turn a
     UHD remux with TrueHD Atmos + E-AC-3/AC-3 from HDR/Atmos on AVPlayer into
-    VLCKit without HDR. These files keep exactly their old remux; only when
-    no remux qualifies does direct play open on the TrueHD track.
+    VLCKit without HDR. Where the TrueHD track would take a converting remux (HDR picture
+    first, DV5, hev1), the TrueHD sibling is tried as FLAC first ("Lossless
+    audio on the HDR remux" → Track choice); only when no remux qualifies
+    does direct play open on the TrueHD track.
   - TrueHD/DTS on HDR (`StreamResolver.hdrAudioConversionRemuxBlocker`):
     any HDR/DV file takes the converted-audio remux up front to preserve the
     picture. `requestSpatialAudioRemux` makes the choice before its first

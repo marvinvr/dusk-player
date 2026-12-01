@@ -859,7 +859,8 @@ extension PlayerViewModel {
     /// E-AC-3/AC-3 pair from HDR/Atmos on AVPlayer into a VLCKit session
     /// without HDR. When no remux qualifies, direct play still opens on the
     /// TrueHD track (`preferredAudioStreamPosition`). Returns a TrueHD stream
-    /// only when nothing else is in scope.
+    /// only when nothing else is in scope. A remux that converts audio first
+    /// tries the lossless sibling as FLAC (`losslessRemuxAudioAlternative`).
     static func preferredRemuxAudioStream(
         inPart part: MediaPart?,
         preferredLanguage: String?

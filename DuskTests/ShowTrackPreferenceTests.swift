@@ -343,6 +343,28 @@ struct ShowTrackPreferenceTests {
         }
     }
 
+    @Test func declinedLosslessTryStillRestoresTheOriginalAudio() throws {
+        // Plex had TrueHD + a subtitle selected. The FLAC try writes TrueHD
+        // without the subtitle (pending: subtitle only); the declined try's
+        // fallback writes the AC-3 sibling, whose audio half must join.
+        let part = try episode(streams: #"""
+            {"id":2,"streamType":2,"languageCode":"eng","codec":"truehd","channels":8,"selected":true},
+            {"id":3,"streamType":2,"languageCode":"eng","codec":"ac3","channels":6},
+            {"id":9,"streamType":3,"languageCode":"eng","codec":"srt","selected":true}
+            """#).media[0].parts[0]
+        let playback = PlaybackCoordinator(media: MediaService())
+        playback.noteAutomaticServerSelectionWrite(
+            part: part, audioStreamID: "2", subtitleStreamID: nil, serverID: "server"
+        )
+        #expect(playback.automaticServerSelectionRestore?.audioStreamID == nil)
+        #expect(playback.automaticServerSelectionRestore?.subtitleStreamID == "9")
+        playback.noteAutomaticServerSelectionWrite(
+            part: part, audioStreamID: "3", subtitleStreamID: nil, serverID: "server"
+        )
+        #expect(playback.automaticServerSelectionRestore?.audioStreamID == "2")
+        #expect(playback.automaticServerSelectionRestore?.subtitleStreamID == "9")
+    }
+
     @Test func unspecifiedAndUnknownLanguagesDoNotGuess() throws {
         let details = try episode(streams: #"""
             {"id":1,"streamType":2},

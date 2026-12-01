@@ -75,7 +75,9 @@ extension PlaybackCoordinator {
     /// selected before (per half, only where the write changed it) so the
     /// session's end can put it back: an automatic pick must never replace a
     /// choice saved by another client or a bulk tool such as PASTA. The first
-    /// write for a part holds the original; later ones are rebuilds.
+    /// write for a part holds the original. A later startup write (the
+    /// lossy pick after a declined lossless FLAC try) only fills a half the
+    /// first one left alone: both compare against the same part snapshot.
     func noteAutomaticServerSelectionWrite(
         part: MediaPart,
         audioStreamID: String?,
@@ -85,11 +87,16 @@ extension PlaybackCoordinator {
         if let pending = automaticServerSelectionRestore, pending.partID != part.id {
             restoreAutomaticServerSelectionIfNeeded()
         }
-        guard automaticServerSelectionRestore == nil else { return }
         let restore = ServerStreamSelectionRestore(
             part: part, writtenAudioStreamID: audioStreamID,
             writtenSubtitleStreamID: subtitleStreamID, serverID: serverID
         )
+        if var pending = automaticServerSelectionRestore {
+            pending.audioStreamID = pending.audioStreamID ?? restore.audioStreamID
+            pending.subtitleStreamID = pending.subtitleStreamID ?? restore.subtitleStreamID
+            automaticServerSelectionRestore = pending
+            return
+        }
         automaticServerSelectionRestore = restore.isEmpty ? nil : restore
     }
 
