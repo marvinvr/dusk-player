@@ -348,6 +348,10 @@ struct MediaStream: Sendable, Identifiable {
     /// probing the file (`HEVCSampleEntryProbe`). AVPlayer shows no picture
     /// for `hev1` HEVC, see `StreamResolver.containsHEV1Video`.
     var codecID: String?
+    /// The video is coded as interlaced fields (Plex `scanType`, Jellyfin
+    /// `IsInterlaced`); nil when the server does not say. Apple's hardware
+    /// H.264 decoder refuses such streams, so they decode in software.
+    let isInterlaced: Bool?
 
     // Dolby Vision (video streams). Plex only sends these when the stream
     // carries a DV layer; profile 5 has no HDR10-compatible base layer, which
@@ -398,7 +402,8 @@ struct MediaStream: Sendable, Identifiable {
         isForced: Bool?,
         isHearingImpaired: Bool?,
         key: String?,
-        codecID: String? = nil
+        codecID: String? = nil,
+        isInterlaced: Bool? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -432,6 +437,7 @@ struct MediaStream: Sendable, Identifiable {
         self.isHearingImpaired = isHearingImpaired
         self.key = key
         self.codecID = codecID
+        self.isInterlaced = isInterlaced
     }
 }
 

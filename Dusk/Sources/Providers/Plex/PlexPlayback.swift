@@ -482,6 +482,15 @@ private extension PlexPlayback {
             }
         }
 
+        if case .stutterFallback = intent {
+            // Anything else would hand the player the same video again.
+            guard streams.video == .convert,
+                  streams.videoCodec?.lowercased() == "h264",
+                  streams.container?.lowercased() == "mpegts" else {
+                return stream(baseURL, .failed("Plex could not convert the video to H.264."))
+            }
+        }
+
         guard case .transcodeAvailable = outcome else {
             return stream(baseURL, outcome)
         }
@@ -503,7 +512,7 @@ private extension PlexPlayback {
 
     static func playMethod(for intent: StreamIntent) -> PlayMethod {
         switch intent {
-        case .quality, .av1Fallback: .transcode
+        case .quality, .av1Fallback, .stutterFallback: .transcode
         case .losslessRemux, .convertedAudioRemux, .videoCopyFallback, .airPlay, .live: .directStream
         }
     }
@@ -513,6 +522,7 @@ private extension PlexPlayback {
         case let .quality(preset): "manual transcode (\(preset.displayName))"
         case .videoCopyFallback, .live: "server direct-stream"
         case .av1Fallback: "AV1 decoder fallback transcode"
+        case .stutterFallback: "stutter fallback transcode"
         case .airPlay: "AirPlay stream"
         case .losslessRemux: "Atmos/spatial audio remux"
         case .convertedAudioRemux: "video remux with audio conversion"
@@ -532,6 +542,10 @@ extension PlexPlayback {
     ///   tracks into HLS when the profile allows (directStream=1,
     ///   directStreamAudio=1) and only re-encodes what it must. No caps.
     /// - `.av1Fallback`: AV1 converted to HEVC/H.264; no quality or resolution cap.
+    /// - `.stutterFallback`: the video converted to H.264 in MPEG-TS
+    ///   (directStream=0), no cap. Measured on PMS 1.43.5: a 1080i H.264
+    ///   source (TS and MKV) comes back as progressive 1080p H.264 with no
+    ///   extra parameter; the transcoder deinterlaces on its own.
     /// - `.airPlay`: the original packaged as HLS for native AVPlayer external
     ///   playback. Plex may copy compatible tracks, but the H.264/AAC target
     ///   lets it convert receiver-incompatible containers, video, audio, and
@@ -567,7 +581,7 @@ extension PlexPlayback {
         // lets the server copy the original tracks into HLS when it can.
         let allowsDirectStream: Bool
         switch intent {
-        case .quality, .av1Fallback: allowsDirectStream = false
+        case .quality, .av1Fallback, .stutterFallback: allowsDirectStream = false
         case .videoCopyFallback, .live, .airPlay, .losslessRemux, .convertedAudioRemux: allowsDirectStream = true
         }
         // Converting audio: with direct-stream audio on, Plex ignores the
@@ -748,7 +762,7 @@ private extension PlexPlayback {
         // engine rather than simply widening what we accept.
         let allowsSurroundAudioTargets: Bool
         switch intent {
-        case .quality, .videoCopyFallback, .live, .losslessRemux, .convertedAudioRemux, .av1Fallback:
+        case .quality, .videoCopyFallback, .live, .losslessRemux, .convertedAudioRemux, .av1Fallback, .stutterFallback:
             allowsSurroundAudioTargets = true
         case .airPlay:
             allowsSurroundAudioTargets = false

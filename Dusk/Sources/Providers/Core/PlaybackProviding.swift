@@ -82,6 +82,10 @@ enum StreamIntent: Sendable, Hashable {
     case quality(PlaybackQualityPreset)
     /// Decoder-driven AV1 fallback: the video is converted, uncapped.
     case av1Fallback
+    /// The picture stuttered on the device's software decoder (interlaced
+    /// video, or VideoToolbox lost for good): the video is converted to
+    /// progressive H.264, which the hardware decoder plays. Uncapped.
+    case stutterFallback
     /// A receiver-compatible stream for an AirPlay route the user picked.
     case airPlay
     case live(LiveTuneContext)
@@ -91,7 +95,7 @@ enum StreamIntent: Sendable, Hashable {
     var isRemux: Bool {
         switch self {
         case .losslessRemux, .convertedAudioRemux: true
-        case .videoCopyFallback, .quality, .av1Fallback, .airPlay, .live: false
+        case .videoCopyFallback, .quality, .av1Fallback, .stutterFallback, .airPlay, .live: false
         }
     }
 

@@ -244,6 +244,15 @@ enum StreamResolver {
         return decision
     }
 
+    // MARK: - Interlaced Video
+
+    /// Whether the server flags this part's video as interlaced. Apple's
+    /// hardware H.264 decoder refuses interlaced streams, so libvlc decodes
+    /// them in software (see `VLCStutterTranscodeFallback`).
+    static func containsInterlacedVideo(inPart part: MediaPart) -> Bool {
+        part.streams.contains { $0.kind == .video && $0.isInterlaced == true }
+    }
+
     // MARK: - HEVC Sample Entry (hev1)
 
     /// Whether `media` is an AVPlayer container whose HEVC video is known to

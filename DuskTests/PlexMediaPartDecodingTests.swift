@@ -85,4 +85,25 @@ struct PlexMediaPartDecodingTests {
         #expect(ratings == [Rating(image: "imdb://image.rating", value: 7.9, type: "audience")])
         #expect((try? JSONDecoder().decode([PlexRatingDTO].self, from: Data(#"[{"image":"imdb://image.rating"}]"#.utf8))) == nil)
     }
+
+    @Test("Plex scanType marks interlaced video, survives the offline snapshot and feeds the resolver")
+    func scanTypeMapsToInterlaced() throws {
+        let part = try part("""
+        {"id":1,"key":"/fixture.ts","Stream":[
+          {"id":1,"streamType":1,"codec":"h264","scanType":"interlaced"},
+          {"id":2,"streamType":1,"codec":"h264","scanType":"progressive"},
+          {"id":3,"streamType":1,"codec":"h264"},
+          {"id":4,"streamType":2,"codec":"aac","channels":2}
+        ]}
+        """)
+        #expect(part.streams.map(\.isInterlaced) == [true, false, nil, nil])
+        #expect(StreamResolver.containsInterlacedVideo(inPart: part))
+        let cached = try JSONEncoder().encode(part.streams[0])
+        #expect(try JSONDecoder().decode(MediaStream.self, from: cached).isInterlaced == true)
+
+        let progressive = try self.part("""
+        {"id":1,"key":"/fixture.mkv","Stream":[{"id":1,"streamType":1,"codec":"h264","scanType":"progressive"}]}
+        """)
+        #expect(!StreamResolver.containsInterlacedVideo(inPart: progressive))
+    }
 }

@@ -205,7 +205,8 @@ enum JellyfinMediaMapper {
             key: dto.isExternal == true
                 ? externalSubtitlePath(itemID: itemID, sourceID: sourceID, index: dto.index, codec: codec)
                 : nil,
-            codecID: isVideo ? dto.codecTag?.lowercased().nilIfEmpty : nil
+            codecID: isVideo ? dto.codecTag?.lowercased().nilIfEmpty : nil,
+            isInterlaced: isVideo ? dto.isInterlaced : nil
         )
     }
 

@@ -114,6 +114,35 @@ struct AV1RoutingTests {
         #expect(!StreamResolver.canCopyAV1Audio(source.parts[0].streams[1]))
     }
 
+    @Test func stutterFallbackConvertsToH264InMPEGTSWithoutQualityCap() {
+        let query = query(intent: .stutterFallback, capabilities: hardware)
+        let profile = query["X-Plex-Client-Profile-Extra"] ?? ""
+        #expect(profile.contains("container=mpegts&videoCodec=h264&audioCodec=aac"))
+        #expect(!profile.contains("container=mp4"))
+        #expect(!profile.contains("hevc"))
+        #expect(profile.contains("audioCodec=eac3"))
+        #expect(query["directStream"] == "0")
+        #expect(query["directStreamAudio"] == "0")
+        #expect(query["subtitles"] == "burn")
+        #expect(query["maxVideoBitrate"] == nil)
+        #expect(query["videoResolution"] == nil)
+    }
+
+    /// plex-demo (PMS 1.43.5) as duskcompare, "ATV Freeze Test 1" (1080i
+    /// H.264 TS), asked with the stutter fallback query. The transcoder ran
+    /// `yadif` on it and the segments came back as progressive H.264.
+    @Test func stutterFallbackDecisionFromPlexPassesTheProviderGuard() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/Plex/plex-decision-stutter-fallback-1080i.json")
+        let decision = try JSONDecoder().decode(PlexTranscodeDecisionDTO.self, from: Data(contentsOf: url))
+        let streams = decision.streamDecisions
+        // The guard in `PlexPlayback.openServerStream` and the coordinator's check.
+        #expect(decision.outcome == .transcodeAvailable)
+        #expect(streams.video == .convert)
+        #expect(streams.videoCodec?.lowercased() == "h264")
+        #expect(streams.container?.lowercased() == "mpegts")
+    }
+
     private func query(intent: StreamIntent, capabilities: AV1PlaybackCapabilities) -> [String: String] {
         Dictionary(uniqueKeysWithValues: MediaService().transcodeQueryItems(
             itemID: "1", mediaIndex: 0, sourcePath: nil, intent: intent,

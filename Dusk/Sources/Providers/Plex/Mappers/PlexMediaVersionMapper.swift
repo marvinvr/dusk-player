@@ -85,7 +85,14 @@ extension MediaStream {
             isForced: dto.forced,
             isHearingImpaired: dto.hearingImpaired,
             key: dto.key,
-            codecID: dto.codecID
+            codecID: dto.codecID,
+            isInterlaced: dto.scanType.flatMap { scan in
+                switch scan.lowercased() {
+                case "interlaced": true
+                case "progressive": false
+                default: nil
+                }
+            }
         )
     }
 }
@@ -187,6 +194,7 @@ extension MediaStream: Codable {
         try container.encodeIfPresent(profile, forKey: .profile)
         try container.encodeIfPresent(level, forKey: .level)
         try container.encodeIfPresent(codecID, forKey: .codecID)
+        try container.encodeIfPresent(isInterlaced.map { $0 ? "interlaced" : "progressive" }, forKey: .scanType)
         try container.encodeIfPresent(dolbyVision?.present, forKey: .doviPresent)
         try container.encodeIfPresent(dolbyVision?.profile, forKey: .doviProfile)
         try container.encodeIfPresent(dolbyVision?.level, forKey: .doviLevel)

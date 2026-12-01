@@ -154,6 +154,23 @@ struct JellyfinServerStreamTests {
         #expect(pgs.deviceProfile?.subtitleProfiles.isEmpty == true)
     }
 
+    @Test("a stutter fallback asks for re-encoded H.264 in MPEG-TS, SDR, uncapped")
+    func stutterFallbackProfile() throws {
+        let knives = try source("knives-out-remux")
+        let request = JellyfinStreamProfile.request(
+            intent: .stutterFallback, source: knives, tracks: tracks(knives, audio: 1),
+            dolbyVision: .none, av1HardwareDecode: true
+        )
+        let transcoding = try #require(request.deviceProfile?.transcodingProfiles.first)
+        #expect(transcoding.videoCodec == "h264")
+        #expect(transcoding.container == "ts")
+        #expect(transcoding.audioCodec == "eac3,ac3,aac")
+        #expect(request.allowVideoStreamCopy == false)
+        #expect(request.allowAudioStreamCopy == true)
+        #expect(request.maxStreamingBitrate == JellyfinStreamProfile.uncappedBitrate)
+        #expect(request.deviceProfile?.codecProfiles.first?.conditions.first?.value == "SDR")
+    }
+
     @Test("track ids map to indexes; no audio id takes the server's default; a burned-in \"0\" is off")
     func trackMapping() throws {
         let knives = try source("knives-out-remux")
@@ -175,6 +192,23 @@ struct JellyfinServerStreamTests {
     }
 
     // MARK: Answer
+
+    /// jellyfin-demo 12.4 as duskcompare, "ATV Freeze Test 1" (1080i H.264 TS),
+    /// asked with the stutter fallback profile. The server's ffmpeg ran
+    /// `yadif` on it and the segments came back as progressive H.264.
+    @Test("the real answer to a stutter fallback predicts a converted H.264 video in MPEG-TS")
+    func stutterFallbackPrediction() throws {
+        let answer = try answer("device-test-1080i-stutter-fallback")
+        let source = try #require(answer.mediaSources.first)
+        #expect(source.streams.first { $0.type == .video }?.isInterlaced == true)
+        let url = try #require(source.transcodingURL)
+        let decisions = JellyfinStreamProfile.predictedDecisions(
+            transcodingURL: url, source: source, tracks: tracks(source, audio: 1)
+        )
+        // What `performStutterTranscodeFallback` accepts.
+        #expect(decisions.video == .convert)
+        #expect(decisions.videoCodec == "h264")
+    }
 
     @Test("Knives Out remux predicts the lossless copy the coordinator accepts, Atmos kept")
     func knivesOutPrediction() throws {

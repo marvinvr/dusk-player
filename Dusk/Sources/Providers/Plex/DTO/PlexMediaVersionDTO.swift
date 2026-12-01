@@ -204,6 +204,8 @@ struct PlexMediaStreamDTO: Decodable, Sendable {
     let profile: String?
     let level: Int?
     let codecID: String?
+    /// `interlaced` or `progressive` (video streams).
+    let scanType: String?
 
     // Dolby Vision (video streams), each sent independently.
     let doviPresent: Bool?
@@ -231,7 +233,7 @@ struct PlexMediaStreamDTO: Decodable, Sendable {
         case isDefault = "default"
         case width, height, bitrate, frameRate, bitDepth
         case colorSpace, colorRange, colorPrimaries, colorTrc = "colorTrc"
-        case chromaSubsampling, profile, level, codecID
+        case chromaSubsampling, profile, level, codecID, scanType
         case doviPresent = "DOVIPresent"
         case doviProfile = "DOVIProfile"
         case doviLevel = "DOVILevel"
@@ -278,6 +280,7 @@ struct PlexMediaStreamDTO: Decodable, Sendable {
         profile = try container.decodeIfPresent(String.self, forKey: .profile)
         level = try container.decodeIfPresent(Int.self, forKey: .level)
         codecID = try? container.decodeIfPresent(String.self, forKey: .codecID)
+        scanType = try? container.decodeIfPresent(String.self, forKey: .scanType)
         doviPresent = try Self.decodeBoolish(container: container, key: .doviPresent)
         doviProfile = try container.decodeIfPresent(Int.self, forKey: .doviProfile)
         doviLevel = try container.decodeIfPresent(Int.self, forKey: .doviLevel)

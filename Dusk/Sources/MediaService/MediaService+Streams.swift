@@ -55,12 +55,13 @@ extension MediaService {
         audioStreamID: String? = nil,
         subtitleStreamID: String? = nil,
         forceVideoTranscode: Bool = false,
+        stutterFallback: Bool = false,
         serverID: String? = nil
     ) async throws -> ServerStream {
         try await openServerStream(
             itemID: itemID,
             mediaIndex: mediaIndex,
-            intent: forceVideoTranscode ? .av1Fallback : .videoCopyFallback,
+            intent: stutterFallback ? .stutterFallback : forceVideoTranscode ? .av1Fallback : .videoCopyFallback,
             sessionIdentifier: sessionIdentifier,
             transcodeSessionID: transcodeSessionID,
             audioStreamID: audioStreamID,

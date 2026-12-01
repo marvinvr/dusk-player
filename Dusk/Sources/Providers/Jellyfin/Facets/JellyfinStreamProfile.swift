@@ -95,6 +95,16 @@ enum JellyfinStreamProfile {
             videoCodecs = "hevc,h264"
             audioCodecs = "eac3,ac3,aac"
             copiesVideo = false
+        case .stutterFallback:
+            // H.264 in MPEG-TS, like a manual quality but uncapped. Measured
+            // on 12.4: a 1080i H.264 source (TS and MKV) comes back as
+            // progressive 1080p H.264; the encoder deinterlaces any source
+            // the server flags interlaced, no parameter needed.
+            videoCodecs = "h264"
+            audioCodecs = "eac3,ac3,aac"
+            container = "ts"
+            ranges = [.sdr]
+            copiesVideo = false
         case let .quality(preset):
             // H.264 in MPEG-TS, Plex's quality target too. Measured: the
             // server's fMP4 init segment for an H.264 re-encode of Knives Out
