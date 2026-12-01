@@ -359,6 +359,14 @@ struct DownloadQualitySelectionSheet: View {
 
     /// What the item's server can download; one choice hides the section.
     var qualities: [DownloadQuality] = DownloadQuality.allCases
+
+    #if os(macOS)
+    // Mac downloads use a foreground session and stop when Dusk quits.
+    private static let qualityFooter = "Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open until the download finishes."
+    #else
+    private static let qualityFooter = "Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open while Plex prepares it; the download then continues in the background."
+    #endif
+
     /// Shows get the Episodes choice (all, or keep the next N unwatched).
     var offersKeepNext = false
     /// How the server converts: a prepared file (wait first) or a stream.
@@ -405,7 +413,7 @@ struct DownloadQualitySelectionSheet: View {
                     } footer: {
                         switch conversionKind {
                         case .serverJob:
-                            Text("Original downloads the file as it is. Other qualities ask your Plex server to convert a smaller copy first, which may leave out embedded subtitles. Keep Dusk open while Plex prepares it; the download then continues in the background.")
+                            Text(Self.qualityFooter)
                         case .segmentedStream:
                             Text("Other qualities are converted while they download and leave out embedded subtitles.")
                         }

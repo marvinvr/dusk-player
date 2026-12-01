@@ -131,6 +131,15 @@ credentials — only call it from an explicit user action.
   Manage section are focus sections too; the header is not. `AppIconPickerView`
   groups the same way ("Supporter Icons" / "Subscriber Exclusives"); locked
   tiles open the supporter sheet.
+- **macOS never mentions app icons** (App Review 5.6 rejected Mac 1.9.2 for
+  advertising them; the Mac has no alternate icons). The Mac reuses the iOS
+  sheet without `SupporterIconShowcase` (compiled out), the icon perks, the
+  tip perk line and the "Subscription perks…" note: the subscription card
+  lists only "Keeps Dusk free, ad-free and independent" and the footer says
+  supporting just keeps development going. Settings › Support (Mac) has no
+  perk list. The App Store Connect product descriptions are shared with the
+  Mac and still name the icons (owner action). Keep new icon copy out of Mac
+  code paths.
 
 ## Prompt Schedule
 
