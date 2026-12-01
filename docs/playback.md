@@ -752,17 +752,28 @@ Same ladder, same acceptance rules; only the request differs
     `UnplayableRemuxAudio`, not as a conversion error.
   - `AVPlayerEngine` fails the attempt with `unplayableRemuxAudio` set.
   - `performDirectPlayServerStreamFallback` handles it before the DV7 and
-    HDR rungs: it sets `isLosslessRemuxAudioSuppressed` for the item and
-    rebuilds the same remux with E-AC-3 at the same position
-    (`retryRemuxWithoutLosslessAudio`, analytics
-    `lossless_audio_refused`). A refused lossless sibling goes back to the
-    lossy pick it replaced (`losslessSiblingReplacedAudioStreamID`). When
-    that rebuild is declined and the refusing engine is still in place, the
-    HDR rungs and direct play follow as for any failed remux.
+    HDR rungs: it sets `isFLACRemuxAudioRefused` for the item and rebuilds
+    the same remux at the same position (`retryRemuxWithoutFLAC`, analytics
+    `lossless_audio_refused`) with **ALAC** for a source of up to 5.1
+    (`AudioTarget.losslessALAC`), else E-AC-3. ffmpeg's ALAC encoder writes
+    `s32p` input as 24-bit, so Tenet stays lossless: Jellyfin's ALAC is
+    sample-identical to the source DTS-HD MA decode, and AVFoundation's
+    decode (`MPEG_5_1_D`, ALAC order) is bit-exact with ffmpeg's. No ALAC
+    for 7.1: its only 8-channel layout is 7.1 wide. A refused lossless
+    sibling wider than 5.1 goes back to the lossy pick it replaced
+    (`losslessSiblingReplacedAudioStreamID`); a 5.1 one stays and gets
+    ALAC. When that rebuild is declined and the refusing engine is still
+    in place, the HDR rungs (E-AC-3) and direct play follow as for any
+    failed remux.
+  - Jellyfin 12.4 ignores bit depth on this path: an `AudioBitDepth`
+    condition in a flac or dts `CodecProfile` or in the `TranscodingProfile`,
+    and `MaxAudioBitDepth`/`AudioBitDepth`/`flac-audiobitdepth` in the URL,
+    all leave `-codec:a:0 flac -ac 6`. `AudioChannels=0` drops the `-ac`
+    remap, and the output is still 32-bit.
+  - Sim, jellyfin-demo Tenet at 600 s, muted: refused, ALAC 6 ch 0.2 s
+    later, clock 10.0 s per 10 s over 50 s. The same file plays fine on Plex.
   - Cost: each start of such a file spends one FLAC ffmpeg start (~3 s);
     the suppression lasts for the item, not across items or launches.
-  - Sim, jellyfin-demo Tenet at 600 s, muted: refused, rebuilt 0.2 s later,
-    E-AC-3 6 ch, clock 10.0 s per 10 s. The same file plays fine on Plex.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
   spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the

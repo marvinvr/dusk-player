@@ -260,6 +260,7 @@ enum RemuxVariantCodecs {
         // FLAC in MP4 (`fLaC` sample entry + `dfLa`), the lossless target of
         // the HDR remux; Jellyfin writes exactly this string too.
         case "flac": "fLaC"
+        case "alac": "alac"
         default: nil
         }
     }

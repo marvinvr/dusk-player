@@ -111,10 +111,21 @@ extension PlaybackCoordinator {
         // A lossless source converts to FLAC first (the decoded PCM, bit for
         // bit); a declined or mismatching FLAC answer asks again for today's
         // E-AC-3. AV1 remuxes keep E-AC-3 (FLAC beside AV1 is unmeasured).
-        let convertsToFLAC = convertsAudio && !isAV1Remux && allowsLosslessAudio
-            && !isLosslessRemuxAudioSuppressed
+        // Once the server wrote FLAC AVFoundation cannot decode (32-bit,
+        // `UnplayableRemuxAudio`), a source of up to 5.1 asks for ALAC, which
+        // the server writes 24-bit; a wider one gets E-AC-3.
+        let convertsLosslessly = convertsAudio && !isAV1Remux && allowsLosslessAudio
             && audioStream.map(StreamResolver.isLosslessAudio) == true
-        if requiresLosslessAudio, !convertsToFLAC { return nil }
+        let losslessTarget: AudioTarget? = if !convertsLosslessly {
+            nil
+        } else if !isFLACRemuxAudioRefused {
+            .losslessFLAC
+        } else if let channels = audioStream?.channels, channels > 0, channels <= (AudioTarget.losslessALAC.channels ?? 6) {
+            .losslessALAC
+        } else {
+            nil
+        }
+        if requiresLosslessAudio, losslessTarget == nil { return nil }
         // Audio conversion serves picture preservation/decoder recovery, so
         // it does not depend on the spatial-audio preference.
         let considersSpatialAudio = preferences.spatialAudioRemuxEnabled || convertsAudio
@@ -221,9 +232,11 @@ extension PlaybackCoordinator {
             )
         }
 
-        let audioTargets: [AudioTarget] = requiresLosslessAudio
-            ? [.losslessFLAC]
-            : convertsToFLAC ? [.losslessFLAC, .surroundEAC3] : [.surroundEAC3]
+        let audioTargets: [AudioTarget] = if let losslessTarget {
+            requiresLosslessAudio ? [losslessTarget] : [losslessTarget, .surroundEAC3]
+        } else {
+            [.surroundEAC3]
+        }
 
         for audioTarget in audioTargets {
             guard !Task.isCancelled else { return nil }
@@ -397,13 +410,13 @@ extension PlaybackCoordinator {
         )
     }
 
-    /// The server wrote FLAC AVFoundation cannot decode (the caller has
-    /// suppressed lossless audio for this item): rebuilds the same remux with
-    /// E-AC-3, like the Dolby Vision 7 retry. Returns false only when no
-    /// rebuild could start.
-    func retryRemuxWithoutLosslessAudio(failureDescription: String) async -> Bool {
+    /// The server wrote FLAC AVFoundation cannot decode (the caller has set
+    /// `isFLACRemuxAudioRefused` for this item): rebuilds the same remux with
+    /// ALAC (up to 5.1) or E-AC-3, like the Dolby Vision 7 retry. Returns
+    /// false only when no rebuild could start.
+    func retryRemuxWithoutFLAC(failureDescription: String) async -> Bool {
         await retryFailedRemux(
-            transitionLabel: "rebuilding the remux with E-AC-3 (\(failureDescription))",
+            transitionLabel: "rebuilding the remux without FLAC (\(failureDescription))",
             declineReason: "Remux unavailable after the server's lossless audio was undecodable; direct play"
         )
     }
@@ -591,7 +604,7 @@ extension PlaybackCoordinator {
         // HDR rungs took over), rebuilds stay there; a live remux that keeps
         // failing stops asking for FLAC after the first fresh session.
         let staysOnEAC3 = keepsAudioConversion
-            && remuxAudioConversion?.codec != AudioTarget.losslessFLAC.codec
+            && !AudioTarget.isLosslessCodec(remuxAudioConversion?.codec)
         let allowsLosslessAudio = !staysOnEAC3 && liveRemuxRecoveryAttempts < 2
 
         let remux = await requestSpatialAudioRemux(

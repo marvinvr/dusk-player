@@ -778,7 +778,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             }
         case .failed:
             // The loader refused the init segment's audio: one failure, the
-            // coordinator rebuilds with E-AC-3.
+            // coordinator rebuilds with ALAC or E-AC-3.
             if let unplayable = remuxHLSLoader?.unplayableAudio,
                let attemptID = currentAttemptContext?.attemptID {
                 failUnplayableRemuxAudio(unplayable, attemptID: attemptID)

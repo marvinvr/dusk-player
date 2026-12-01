@@ -84,6 +84,40 @@ struct UnplayableRemuxAudioTests {
         return (playback, engine)
     }
 
+    /// Tenet: DTS-HD MA 5.1 → 32-bit FLAC refused → ALAC (24-bit, lossless).
+    @Test func refusedFLACOfAFiveOneSourceRebuildsWithALAC() async throws {
+        let (playback, _) = try failedFLACRemux(
+            streams: #"{"id":4,"streamType":2,"codec":"dca","profile":"ma","channels":6}"#,
+            activeAudioStreamID: "4"
+        )
+        defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
+        await playback.performDirectPlayServerStreamFallback()
+        #expect(playback.isFLACRemuxAudioRefused)
+        #expect(FLACDecisionProtocol.flacRequests == 0)
+        #expect(FLACDecisionProtocol.alacRequests > 0)
+        #expect(playback.remuxAudioConversion?.codec == "alac")
+        #expect(playback.debugInfo?.engine == .avPlayer)
+        #expect(playback.playbackSource?.startPosition == 123)
+        #expect(playback.activeTranscodeSessionID != "flac-remux")
+    }
+
+    @Test func aFiveOneLosslessSiblingStaysAndGetsALAC() async throws {
+        let (playback, _) = try failedFLACRemux(
+            streams: #"""
+                {"id":4,"streamType":2,"codec":"ac3","channels":2},
+                {"id":5,"streamType":2,"codec":"truehd","channels":6}
+                """#,
+            activeAudioStreamID: "5"
+        )
+        defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
+        playback.losslessSiblingReplacedAudioStreamID = "4"
+        await playback.performDirectPlayServerStreamFallback()
+        #expect(playback.activeAudioStreamID == "5")
+        #expect(playback.remuxAudioConversion?.codec == "alac")
+        #expect(FLACDecisionProtocol.flacRequests == 0)
+    }
+
+    /// 7.1 has no ALAC layout: E-AC-3.
     @Test func refusedFLACRebuildsTheRemuxWithEAC3() async throws {
         let (playback, _) = try failedFLACRemux(
             streams: #"{"id":4,"streamType":2,"codec":"truehd","channels":8}"#,
@@ -91,9 +125,10 @@ struct UnplayableRemuxAudioTests {
         )
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
         await playback.performDirectPlayServerStreamFallback()
-        #expect(playback.isLosslessRemuxAudioSuppressed)
+        #expect(playback.isFLACRemuxAudioRefused)
         #expect(FLACDecisionProtocol.flacRequests == 0)
         #expect(FLACDecisionProtocol.transcodeRequests > 0)
+        #expect(FLACDecisionProtocol.alacRequests == 0)
         #expect(playback.remuxAudioConversion?.codec == "eac3")
         #expect(playback.debugInfo?.decision.isSpatialAudio == true)
         #expect(playback.debugInfo?.engine == .avPlayer)
@@ -115,7 +150,7 @@ struct UnplayableRemuxAudioTests {
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
         playback.losslessSiblingReplacedAudioStreamID = "4"
         await playback.performDirectPlayServerStreamFallback()
-        #expect(playback.isLosslessRemuxAudioSuppressed)
+        #expect(playback.isFLACRemuxAudioRefused)
         #expect(playback.losslessSiblingReplacedAudioStreamID == nil)
         #expect(playback.activeAudioStreamID == "4")
         #expect(FLACDecisionProtocol.flacRequests == 0)
@@ -136,7 +171,7 @@ struct UnplayableRemuxAudioTests {
         )
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
         await playback.performDirectPlayServerStreamFallback()
-        #expect(playback.isLosslessRemuxAudioSuppressed)
+        #expect(playback.isFLACRemuxAudioRefused)
         #expect(FLACDecisionProtocol.flacRequests == 0)
         #expect(playback.debugInfo?.decision.isDirectPlay == true)
         #expect(playback.debugInfo?.engine == .vlcKit)
@@ -151,7 +186,7 @@ struct UnplayableRemuxAudioTests {
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
         engine.unplayableRemuxAudio = nil
         await playback.performDirectPlayServerStreamFallback()
-        #expect(!playback.isLosslessRemuxAudioSuppressed)
+        #expect(!playback.isFLACRemuxAudioRefused)
         #expect(playback.playbackSource?.hdrRemuxFallback != nil)
     }
 
@@ -269,7 +304,8 @@ enum UnplayableRemuxAudioFixtures {
 private final class FLACDecisionProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var flacRequests = 0
     nonisolated(unsafe) static var transcodeRequests = 0
-    static func reset() { flacRequests = 0; transcodeRequests = 0 }
+    nonisolated(unsafe) static var alacRequests = 0
+    static func reset() { flacRequests = 0; transcodeRequests = 0; alacRequests = 0 }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -279,13 +315,17 @@ private final class FLACDecisionProtocol: URLProtocol, @unchecked Sendable {
         let text = (url.absoluteString.removingPercentEncoding ?? url.absoluteString) + " " + headers
         let isDecision = url.path.contains("/transcode/")
         let asksFLAC = text.contains("audioCodec=flac")
+        let asksALAC = text.contains("audioCodec=alac")
         let refused = url.host == "refuse.plex.invalid"
         if isDecision { Self.transcodeRequests += 1 }
         if isDecision, asksFLAC { Self.flacRequests += 1 }
+        if isDecision, asksALAC { Self.alacRequests += 1 }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let convertsAudio = query.first { $0.name == "directStreamAudio" }?.value == "0"
         let audio = asksFLAC
             ? #"{"streamType":2,"codec":"flac","decision":"transcode","channels":8}"#
+            : asksALAC
+            ? #"{"streamType":2,"codec":"alac","decision":"transcode","channels":6}"#
             : #"{"streamType":2,"codec":"eac3","decision":"\#(convertsAudio ? "transcode" : "copy")","channels":6}"#
         let body = """
             {"MediaContainer":{"generalDecisionCode":\(refused ? 2000 : 1001),"Metadata":[{"Media":[{

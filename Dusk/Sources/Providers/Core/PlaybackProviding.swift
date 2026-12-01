@@ -120,8 +120,19 @@ struct AudioTarget: Sendable, Hashable {
     /// (docs/playback.md → "Lossless audio on the HDR remux").
     static let losslessFLAC = AudioTarget(codec: "flac", channels: 8)
 
+    /// ALAC, for a lossless source of up to 5.1 whose FLAC the server wrote
+    /// 32-bit (`FLACStreamInfo`): ffmpeg's ALAC encoder writes that as
+    /// 24-bit. Measured on Jellyfin 12.4, Tenet's DTS-HD MA 5.1: sample-identical
+    /// to the source decode, and AVFoundation's decode is bit-exact with ffmpeg's
+    /// (`MPEG_5_1_D`). Not for 7.1: ALAC's only 8-channel layout is 7.1 wide.
+    static let losslessALAC = AudioTarget(codec: "alac", channels: 6)
+
     /// The target re-encodes nothing: the output decodes to the source's PCM.
-    var isLossless: Bool { codec == "flac" }
+    var isLossless: Bool { Self.isLosslessCodec(codec) }
+
+    static func isLosslessCodec(_ codec: String?) -> Bool {
+        codec == "flac" || codec == "alac"
+    }
 }
 
 /// The channel a live stream plays.

@@ -353,7 +353,7 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
             )
             return url
         } catch let error as UnplayableRemuxAudio {
-            // Not a conversion failure: the engine asks for E-AC-3 instead.
+            // Not a conversion failure: the coordinator asks for ALAC or E-AC-3.
             stop()
             throw error
         } catch {
@@ -880,7 +880,7 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
             return .upstreamStatus(response.statusCode)
         }
         // Before the conversion: the engine reads this error as "ask for
-        // E-AC-3", not as a failed Dolby Vision 7 conversion.
+        // ALAC or E-AC-3", not as a failed Dolby Vision 7 conversion.
         if let unplayable = FLACStreamInfo.unplayableAudio(inInitSegment: data) {
             dolbyVision7Logger.error("Refused the init segment: \(unplayable.description, privacy: .public)")
             throw unplayable

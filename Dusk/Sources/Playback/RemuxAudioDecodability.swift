@@ -3,7 +3,8 @@ import Foundation
 /// The remux's audio, as the server actually wrote it, is something
 /// AVFoundation cannot decode. The session plays the picture in silence and
 /// stutters, with no item error (Tenet on Jellyfin), so the loader refuses
-/// the init segment instead and the coordinator asks for E-AC-3.
+/// the init segment instead and the coordinator asks for ALAC (up to 5.1)
+/// or E-AC-3.
 struct UnplayableRemuxAudio: Error, Equatable, Sendable, CustomStringConvertible {
     let description: String
 }

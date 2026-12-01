@@ -198,7 +198,7 @@ protocol PlaybackEngine: AnyObject {
     var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { get }
     /// Set when a remux failed because the server's audio is something the
     /// engine cannot decode (32-bit FLAC, `FLACStreamInfo`): the coordinator
-    /// rebuilds the remux with E-AC-3 instead of walking the HDR ladder.
+    /// rebuilds the remux with ALAC or E-AC-3 instead of walking the HDR ladder.
     /// AVPlayer only.
     var unplayableRemuxAudio: UnplayableRemuxAudio? { get }
 

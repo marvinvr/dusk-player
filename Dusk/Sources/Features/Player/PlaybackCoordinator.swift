@@ -73,11 +73,12 @@ final class PlaybackCoordinator {
     /// so its remux is rebuilt (and kept) without it. Reset for each new item.
     @ObservationIgnored var isDolbyVision7ConversionSuppressed = false
     /// The server's FLAC for the item now playing was undecodable
-    /// (`UnplayableRemuxAudio`), so its remuxes ask for E-AC-3 only. Reset
-    /// for each new item.
-    @ObservationIgnored var isLosslessRemuxAudioSuppressed = false
+    /// (`UnplayableRemuxAudio`), so its remuxes ask for ALAC (up to 5.1) or
+    /// E-AC-3 instead. Reset for each new item.
+    @ObservationIgnored var isFLACRemuxAudioRefused = false
     /// The startup lossy pick a lossless sibling replaced
-    /// (`requestStartupRemux`); a refused sibling FLAC goes back to it.
+    /// (`requestStartupRemux`); a sibling wider than 5.1 whose FLAC was
+    /// refused goes back to it (no ALAC for 7.1).
     /// Reset for each new item.
     @ObservationIgnored var losslessSiblingReplacedAudioStreamID: String?
     /// A remux of the item now playing has actually played, so a later failure
