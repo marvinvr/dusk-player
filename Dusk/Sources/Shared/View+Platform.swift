@@ -789,12 +789,7 @@ struct DetailHeroBackdrop: View {
             croppedImage(image, width: size.width, height: imageHeight)
                 .mask {
                     LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black.opacity(0.55), location: fade * 0.45),
-                            .init(color: .black, location: fade),
-                            .init(color: .black, location: 1),
-                        ],
+                        stops: Self.topInsetFadeStops(fade: fade),
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -816,7 +811,17 @@ struct DetailHeroBackdrop: View {
 
     /// How far the image's top edge melts into the band above it when
     /// `imageTopInset` is set.
-    private static let topInsetFade: CGFloat = 90
+    private static let topInsetFade: CGFloat = 240
+
+    /// A smoothstep ramp over `fade` (a fraction of the image's height): flat
+    /// at both ends, so neither the band nor the art shows where the melt
+    /// starts or stops.
+    private static func topInsetFadeStops(fade: CGFloat) -> [Gradient.Stop] {
+        let samples: [CGFloat] = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
+        return samples.map { t in
+            .init(color: .black.opacity(t * t * (3 - 2 * t)), location: fade * t)
+        } + [.init(color: .black, location: 1)]
+    }
 
     @MainActor
     private func loadRetainedImageIfNeeded() async {

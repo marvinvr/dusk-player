@@ -519,7 +519,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
 
     /// tvOS: the art hangs from its top edge, `backdropTopInset` below the
     /// hero's top, so faces near the top of the art land below the floating
-    /// tab bar (a 16:9 backdrop sits 251 pt lower than centred) and a dark
+    /// tab bar (a 16:9 backdrop sits 236 pt lower than centred) and a dark
     /// band sits behind the tab bar. The crop comes off the bottom, under the
     /// melt.
     private static var backdropAlignment: Alignment {
@@ -532,7 +532,7 @@ struct DetailHeroSection<Supertitle: View, Subtitle: View, Actions: View>: View 
 
     private static var backdropTopInset: CGFloat {
         #if os(tvOS)
-        100
+        85
         #else
         0
         #endif
