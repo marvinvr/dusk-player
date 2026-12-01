@@ -28,7 +28,12 @@ enum HubMerge {
         case home
         /// `GET /hubs/sections/{id}`, one list per library. A type tab exists to
         /// show every library of that type as one screen, so rows of the same
-        /// kind merge across libraries whether or not they share a server.
+        /// kind *and title* merge across libraries whether or not they share a
+        /// server. The title is part of it because Plex names some rows after
+        /// their library ("Recently Added in Anime TV"): such a row stays its
+        /// library's own, next to its siblings from the other libraries in
+        /// library order (#89). "Recently Released Movies" reads the same in
+        /// every library and still merges.
         case libraryType
     }
 
@@ -37,6 +42,7 @@ enum HubMerge {
     static func merge(_ lists: [[HomeRow]], mode: Mode = .home) -> MergedPlexHubs {
         var groups: [[HomeRow]] = []
         var identities: [String] = []
+        var kinds: [String] = []
         var groupsByKey: [String: [Int]] = [:]
         let typeWide = mode == .home ? typeWideRecentlyAddedKeys(in: lists) : [:]
         var foldedGroups = Set<Int>()
@@ -44,7 +50,10 @@ enum HubMerge {
         for list in lists {
             for hub in list {
                 let folded = foldedKey(for: hub, typeWide: typeWide)
-                let key = folded ?? mergeKey(for: hub, mode: mode)
+                let kind = folded ?? mergeKey(for: hub, mode: mode)
+                let key = folded == nil && mode == .libraryType
+                    ? "\(kind)|title:\(normalized(hub.title))"
+                    : kind
                 let existing = groupsByKey[key] ?? []
                 if let index = existing.first(where: { folded != nil || canMerge(hub, into: groups[$0], mode: mode) }) {
                     groups[index].append(hub)
@@ -56,6 +65,7 @@ enum HubMerge {
                 // Rows that could not join an existing group of the same key are
                 // still separate rows, so their identity has to differ too.
                 identities.append(existing.isEmpty ? key : "\(key)#\(existing.count)")
+                kinds.append(kind)
                 groupsByKey[key] = existing + [groups.count - 1]
             }
         }
@@ -63,7 +73,8 @@ enum HubMerge {
         var merged: [HomeRow] = []
         var alternates: [ContentKey: [MediaItemID]] = [:]
 
-        for (index, group) in groups.enumerated() {
+        for index in rowOrder(kinds: kinds, mode: mode) {
+            let group = groups[index]
             // A folded group is the type-wide row with other providers'
             // library rows in it: it keeps the type-wide row's title and place.
             let typeWideRow = foldedGroups.contains(index) ? group.first(where: isTypeWideRecentlyAdded) : nil
@@ -80,6 +91,21 @@ enum HubMerge {
         }
 
         return MergedPlexHubs(hubs: merged, alternates: alternates)
+    }
+
+    /// Group indices in the order the rows show. Home keeps first-seen order
+    /// (`HomeHubArrangement` places rows afterwards); a type tab puts rows of
+    /// the same kind that stayed apart by title — each library's "Recently
+    /// Added in …" — together where the first of them is, in library order.
+    private static func rowOrder(kinds: [String], mode: Mode) -> [Int] {
+        guard mode == .libraryType else { return Array(kinds.indices) }
+        var order: [String] = []
+        var indicesByKind: [String: [Int]] = [:]
+        for (index, kind) in kinds.enumerated() {
+            if indicesByKind[kind] == nil { order.append(kind) }
+            indicesByKind[kind, default: []].append(index)
+        }
+        return order.flatMap { indicesByKind[$0] ?? [] }
     }
 
     // MARK: - Type-wide Recently Added (mixed providers)

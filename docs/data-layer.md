@@ -587,7 +587,12 @@ order. This also governs movie Continue Watching representatives.
     say.
   - `.libraryType` (one list per library, `GET /hubs/sections/{id}`): a type tab
     exists to show every library of that type as one screen, so rows of the same
-    kind merge across libraries, same server or not.
+    kind merge across libraries, same server or not — but only when their
+    titles match too. Plex (and Jellyfin's mapper) name some rows after their
+    library ("Recently Added in Anime TV"); those stay one row per library with
+    only that library's items (#89), placed next to their siblings from the
+    other libraries in Library Order. Rows that read the same in every library
+    ("Recently Released Movies", "Top Rated TV") still merge.
   - Mixed providers (J-13): a provider without native ids sends one Recently
     Added row per library, while a Plex user a server is shared with gets one
     per library type ("Recently Added Movies", "Recently Added TV", the latter
