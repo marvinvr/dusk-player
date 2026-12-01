@@ -2,6 +2,8 @@ This is **Dusk**, a native Swift/SwiftUI Plex and Jellyfin client for Apple plat
 
 Mandatory for agents: read this local `AGENTS.md` before planning, editing, committing, or pushing in this repository. Treat it as the repo-local source of truth for workflow expectations, especially verification and multi-agent git hygiene.
 
+
+**GitHub issues:** every commit or PR that fixes or ships a GitHub issue ends its message with `Closes #<n>` (one line per issue) so GitHub closes it automatically. A bare `(#<n>)` in the title does not close anything.
 If `AGENTS.local.md` exists, read it immediately after this file. It contains checkout-specific verification and publishing constraints.
 
 `docs/codebase-map.md` is the quick map of the current source structure. Read it before doing discovery-heavy work.
