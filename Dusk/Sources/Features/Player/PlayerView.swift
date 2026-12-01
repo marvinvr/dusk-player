@@ -57,6 +57,19 @@ enum PlayerOverlayLayout {
         controlsVisible ? skipMarkerRaisedBottomInset : skipMarkerRestingBottomInset
     }
 
+    /// Where the picture sits on iOS. Fit keeps it inside the safe area, so a
+    /// wide film letterboxes clear of the Dynamic Island and the rounded
+    /// corners; zoom fills the whole screen. The insets are symmetric so the
+    /// picture stays centred. The home indicator's bottom inset is left out (a
+    /// full-height 16:9 picture would otherwise shrink for a thin bar), and so
+    /// is iPad's top inset, which is only the status bar and changes with the HUD.
+    static func videoInsets(safeArea: EdgeInsets, fillsScreen: Bool, isPad: Bool) -> EdgeInsets {
+        guard !fillsScreen else { return EdgeInsets() }
+        let horizontal = max(safeArea.leading, safeArea.trailing)
+        let vertical = isPad ? 0 : safeArea.top
+        return EdgeInsets(top: vertical, leading: horizontal, bottom: vertical, trailing: horizontal)
+    }
+
     /// iPad is the only place where hiding the status bar with the HUD actually
     /// changes the container's top safe-area inset (iPhone's inset comes from
     /// the sensor housing and does not move). Everything inside the player cover
@@ -539,6 +552,7 @@ private struct PlayerSessionView: View {
     @State private var scrubPreviewSource: ScrubPreviewFrameSet?
     @Environment(\.displayScale) private var displayScale
     @State private var playerContainerSize: CGSize = .zero
+    @State private var playerSafeAreaInsets = EdgeInsets()
     @State private var upNextPosterCoveredHeight: CGFloat?
     #if os(tvOS)
     /// Owns the tvOS HUD state machine for the whole session. Lives here, not
@@ -588,13 +602,33 @@ private struct PlayerSessionView: View {
         #if !os(tvOS)
         guard !playback.isAirPlayPlaybackActive else { return nil }
         #endif
+        // The picture's own area: inset in fit, and the poster's height is
+        // measured from the screen bottom, below the picture area's bottom.
+        #if os(iOS)
+        let insets = videoInsets
+        #else
+        let insets = EdgeInsets()
+        #endif
         return SubtitleClearance(
-            containerSize: playerContainerSize,
-            coveredHeight: upNextPosterCoveredHeight,
+            containerSize: CGSize(
+                width: max(playerContainerSize.width - insets.leading - insets.trailing, 0),
+                height: max(playerContainerSize.height - insets.top - insets.bottom, 0)
+            ),
+            coveredHeight: max(upNextPosterCoveredHeight - insets.bottom, 0),
             spacing: PlayerOverlayLayout.subtitleClearanceSpacing,
             displayScale: displayScale
         )
     }
+
+    #if os(iOS)
+    private var videoInsets: EdgeInsets {
+        PlayerOverlayLayout.videoInsets(
+            safeArea: playerSafeAreaInsets,
+            fillsScreen: viewModel.aspectFillEnabled,
+            isPad: PlayerOverlayLayout.reservesStatusBarTopInset
+        )
+    }
+    #endif
 
     var body: some View {
         @Bindable var vm = viewModel
@@ -603,6 +637,9 @@ private struct PlayerSessionView: View {
             Color.black.ignoresSafeArea()
 
             viewModel.engineView
+                #if os(iOS)
+                .padding(videoInsets)
+                #endif
                 .ignoresSafeArea()
 
             #if !os(tvOS)
@@ -721,11 +758,13 @@ private struct PlayerSessionView: View {
         // already ignores the same edge for the whole cover; this keeps the
         // session correct on its own terms.
         .ignoresSafeArea(.container, edges: PlayerOverlayLayout.ignoredStatusBarSafeAreaEdges)
-        // The picture fills the whole screen, safe areas included.
+        // Measured over the whole screen; on iOS the picture keeps to the
+        // safe area unless zoomed (`PlayerOverlayLayout.videoInsets`).
         .background {
             Color.clear
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGSize.self, of: { $0.size }) { playerContainerSize = $0 }
+                .onGeometryChange(for: EdgeInsets.self, of: { $0.safeAreaInsets }) { playerSafeAreaInsets = $0 }
         }
         .onChange(of: subtitleClearance, initial: true) { _, clearance in
             viewModel.engine.setSubtitleClearance(clearance)

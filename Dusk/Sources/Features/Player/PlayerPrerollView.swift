@@ -17,6 +17,7 @@ struct PlayerPrerollView: View {
     let presentationID: UUID
 
     @State private var engineView: AnyView
+    @State private var safeAreaInsets = EdgeInsets()
 
     init(engine: any PlaybackEngine, playbackSource: PlaybackSource, presentationID: UUID) {
         self.engine = engine
@@ -30,6 +31,14 @@ struct PlayerPrerollView: View {
             Color.black.ignoresSafeArea()
 
             engineView
+                #if os(iOS)
+                // Pre-rolls have no zoom control: always fit inside the safe area.
+                .padding(PlayerOverlayLayout.videoInsets(
+                    safeArea: safeAreaInsets,
+                    fillsScreen: false,
+                    isPad: PlayerOverlayLayout.reservesStatusBarTopInset
+                ))
+                #endif
                 .ignoresSafeArea()
 
             #if os(tvOS)
@@ -58,6 +67,13 @@ struct PlayerPrerollView: View {
             skipButton
         }
         .animation(.easeInOut(duration: 0.2), value: engine.state == .paused)
+        #if os(iOS)
+        .background {
+            Color.clear
+                .ignoresSafeArea()
+                .onGeometryChange(for: EdgeInsets.self, of: { $0.safeAreaInsets }) { safeAreaInsets = $0 }
+        }
+        #endif
         .onAppear {
             guard engine.state == .idle else { return }
             engine.load(source: playbackSource)

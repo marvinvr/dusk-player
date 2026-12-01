@@ -18,6 +18,8 @@ final class IOSVLCKitRenderingHost: NSObject, VLCKitRenderingHost, @unchecked Se
 
     private weak var mediaPlayer: VLCMediaPlayer?
     private var aspectFillEnabled = false
+    /// Whether libvlc's video output existed at the last playback tick.
+    private var hadVideoOutput = false
 
     @MainActor
     override init() {
@@ -35,6 +37,7 @@ final class IOSVLCKitRenderingHost: NSObject, VLCKitRenderingHost, @unchecked Se
 
     func attach(to player: VLCMediaPlayer, engine: VLCKitEngine) {
         mediaPlayer = player
+        hadVideoOutput = false
         player.drawable = playerView
         applyVideoCropGeometry()
     }
@@ -49,7 +52,18 @@ final class IOSVLCKitRenderingHost: NSObject, VLCKitRenderingHost, @unchecked Se
         durationMs: Int64,
         isPlaying: Bool,
         isSeekable: Bool
-    ) {}
+    ) {
+        // A crop set before the video output exists can be lost: the output
+        // starts with an older geometry (a portrait one when the cover rotated
+        // to landscape while opening). Re-apply it once the output is up.
+        MainActor.assumeIsolated {
+            let hasVideoOutput = mediaPlayer?.hasVideoOut == true
+            if hasVideoOutput, !hadVideoOutput, aspectFillEnabled {
+                applyVideoCropGeometry()
+            }
+            hadVideoOutput = hasVideoOutput
+        }
+    }
 
     func invalidatePlaybackState() {}
 
