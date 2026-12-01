@@ -472,10 +472,10 @@ extension PlaybackCoordinator {
                     // server stream. AV1 never falls back to a known-unplayable
                     // file when the server cannot prepare either path.
                     let mediaIndex = details.media.firstIndex { $0.id == media.id } ?? 0
-                    let audioStreamID = rememberedAudio?.id ?? PlayerViewModel.preferredRemuxAudioStream(
+                    let remuxAudioPick = rememberedAudio ?? PlayerViewModel.preferredRemuxAudioStream(
                         inPart: part,
                         preferredLanguage: preferences.defaultAudioLanguage
-                    )?.id
+                    )
                     // A bitmap subtitle would force a video re-encode; start
                     // without it rather than lose Dolby Vision.
                     let requestedSubtitleID = StreamResolver.containsAV1(media) ? startupSubtitleID : remuxSubtitleID
@@ -485,12 +485,13 @@ extension PlaybackCoordinator {
                         }
                         return StreamResolver.containsAV1(media) || StreamResolver.canRideRemux(subtitle: stream) ? id : nil
                     }
-                    let dolbyVisionRemux = await requestSpatialAudioRemux(
+                    let (dolbyVisionRemux, audioStreamID) = await requestStartupRemux(
                         itemID: itemID,
                         mediaIndex: mediaIndex,
                         media: media,
                         part: part,
-                        audioStreamID: audioStreamID,
+                        audioPick: remuxAudioPick,
+                        triesLosslessSibling: rememberedAudio == nil,
                         subtitleStreamID: subtitleStreamID,
                         convertsAudio: convertsRememberedAudio,
                         restoresServerSelection: !hasRememberedMatch,
@@ -571,17 +572,18 @@ extension PlaybackCoordinator {
                         inPart: part,
                         preferredLanguage: preferences.defaultAudioLanguage
                     )
-                    let audioStreamID = remuxAudioStream?.id
                     let subtitleStreamID = remuxSubtitleID
                     let mediaIndex = details.media.firstIndex { $0.id == media.id } ?? 0
                     // The request decides conversion before contacting Plex:
-                    // HDR/DV + TrueHD/DTS starts on AVPlayer with E-AC-3 audio.
-                    let remux = await requestSpatialAudioRemux(
+                    // HDR/DV + TrueHD/DTS starts on AVPlayer with FLAC (or
+                    // E-AC-3) audio.
+                    let (remux, audioStreamID) = await requestStartupRemux(
                         itemID: itemID,
                         mediaIndex: mediaIndex,
                         media: media,
                         part: part,
-                        audioStreamID: audioStreamID,
+                        audioPick: remuxAudioStream,
+                        triesLosslessSibling: rememberedAudio == nil,
                         subtitleStreamID: subtitleStreamID,
                         convertsAudio: convertsRememberedAudio,
                         restoresServerSelection: !hasRememberedMatch,

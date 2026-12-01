@@ -38,6 +38,91 @@ struct LosslessAudioRemuxTests {
         #expect(StreamResolver.isLosslessAudio(stream))
     }
 
+    // MARK: Track choice
+
+    @Test("Dune: TrueHD 7.1 is tried as FLAC before the AC-3 5.1 startup pick")
+    func losslessSiblingBeatsLossyPick() throws {
+        let part = try media(audio: """
+            { "id": 2, "streamType": 2, "codec": "truehd", "channels": 8, "languageCode": "eng", "default": true, "displayTitle": "English (TrueHD 7.1 Atmos)" },
+            { "id": 3, "streamType": 2, "codec": "ac3", "channels": 6, "languageCode": "eng", "displayTitle": "English (AC3 5.1)" }
+            """).parts[0]
+        let pick = PlayerViewModel.preferredRemuxAudioStream(inPart: part, preferredLanguage: nil)
+        #expect(pick?.id == "3")
+        #expect(PlayerViewModel.losslessRemuxAudioAlternative(to: pick, inPart: part)?.id == "2")
+    }
+
+    @Test("DTS-HD MA beside AC-3 and E-AC-3 picks is tried as FLAC")
+    func dtsHDMASibling() throws {
+        for lossy in ["ac3", "eac3"] {
+            let part = try media(audio: """
+                { "id": 2, "streamType": 2, "codec": "dca", "profile": "ma", "channels": 8, "languageCode": "eng", "displayTitle": "English (DTS-HD MA 7.1)" },
+                { "id": 3, "streamType": 2, "codec": "\(lossy)", "channels": 6, "languageCode": "eng", "default": true, "displayTitle": "English (5.1)" }
+                """).parts[0]
+            let pick = try #require(part.streams.first { $0.id == "3" })
+            #expect(PlayerViewModel.losslessRemuxAudioAlternative(to: pick, inPart: part)?.id == "2")
+        }
+    }
+
+    @Test("an E-AC-3 Atmos pick keeps Atmos: no lossless try")
+    func atmosPickStays() throws {
+        let part = try media(audio: """
+            { "id": 2, "streamType": 2, "codec": "truehd", "channels": 8, "languageCode": "eng", "default": true, "displayTitle": "English (TrueHD 7.1 Atmos)" },
+            { "id": 3, "streamType": 2, "codec": "eac3", "channels": 8, "languageCode": "eng", "profile": "dolby digital plus + dolby atmos", "displayTitle": "English (EAC3 7.1 Atmos)" }
+            """).parts[0]
+        let pick = PlayerViewModel.preferredRemuxAudioStream(inPart: part, preferredLanguage: nil)
+        #expect(pick?.id == "3")
+        #expect(PlayerViewModel.losslessRemuxAudioAlternative(to: pick, inPart: part) == nil)
+    }
+
+    @Test("no lossless try for a lossless pick, another language, fewer channels, commentary or lossy DTS")
+    func noLosslessTry() throws {
+        let truehdOnly = try media(audio: """
+            { "id": 2, "streamType": 2, "codec": "truehd", "channels": 8, "languageCode": "eng", "default": true }
+            """).parts[0]
+        let truehdPick = PlayerViewModel.preferredRemuxAudioStream(inPart: truehdOnly, preferredLanguage: nil)
+        #expect(truehdPick?.id == "2")
+        #expect(PlayerViewModel.losslessRemuxAudioAlternative(to: truehdPick, inPart: truehdOnly) == nil)
+
+        let cases: [String] = [
+            // German TrueHD beside the English pick.
+            #"{ "id": 2, "streamType": 2, "codec": "truehd", "channels": 8, "languageCode": "ger", "displayTitle": "Deutsch (TrueHD 7.1)" }"#,
+            // Lossless stereo beside a 5.1 pick.
+            #"{ "id": 2, "streamType": 2, "codec": "truehd", "channels": 2, "languageCode": "eng", "displayTitle": "English (TrueHD Stereo)" }"#,
+            // Commentary.
+            #"{ "id": 2, "streamType": 2, "codec": "truehd", "channels": 8, "languageCode": "eng", "displayTitle": "Director's Commentary (TrueHD 7.1)" }"#,
+            // Lossy DTS core.
+            #"{ "id": 2, "streamType": 2, "codec": "dca", "profile": "dts", "channels": 6, "languageCode": "eng", "displayTitle": "English (DTS 5.1)" }"#,
+        ]
+        for other in cases {
+            let part = try media(audio: """
+                \(other),
+                { "id": 3, "streamType": 2, "codec": "ac3", "channels": 6, "languageCode": "eng", "default": true, "displayTitle": "English (AC3 5.1)" }
+                """).parts[0]
+            let pick = try #require(part.streams.first { $0.id == "3" })
+            #expect(PlayerViewModel.losslessRemuxAudioAlternative(to: pick, inPart: part) == nil)
+        }
+    }
+
+    @Test("the richest lossless sibling wins")
+    func richestLosslessSibling() throws {
+        let part = try media(audio: """
+            { "id": 2, "streamType": 2, "codec": "dca", "profile": "ma", "channels": 6, "languageCode": "eng", "displayTitle": "English (DTS-HD MA 5.1)" },
+            { "id": 3, "streamType": 2, "codec": "truehd", "channels": 8, "languageCode": "eng", "displayTitle": "English (TrueHD 7.1)" },
+            { "id": 4, "streamType": 2, "codec": "ac3", "channels": 6, "languageCode": "eng", "default": true, "displayTitle": "English (AC3 5.1)" }
+            """).parts[0]
+        let pick = try #require(part.streams.first { $0.id == "4" })
+        #expect(PlayerViewModel.losslessRemuxAudioAlternative(to: pick, inPart: part)?.id == "3")
+    }
+
+    @Test("Plex's 5.1 FLAC from a 7.1 DTS-HD MA sibling is refused, so the lossy pick plays")
+    func plexDTSDownmixRefused() {
+        let decision = StreamDecisions(
+            container: "mp4", video: PlexTranscodeDecisionDTO.track("copy"), videoCodec: "hevc",
+            audio: PlexTranscodeDecisionDTO.track("transcode"), audioCodec: "flac", audioChannels: 6
+        )
+        #expect(!decision.isConvertedAudioRemux(sourceChannels: 8, target: .losslessFLAC))
+    }
+
     // MARK: Acceptance
 
     @Test("FLAC is accepted only as FLAC with every source channel")

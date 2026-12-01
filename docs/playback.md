@@ -741,10 +741,18 @@ Same ladder, same acceptance rules; only the request differs
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
   spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the
   in-app flow (only a CLI AVFoundation probe ran).
-- Owner decision pending: `preferredRemuxAudioStream` still prefers a
-  copyable AC-3/E-AC-3 sibling over TrueHD, so a UHD remux with TrueHD +
-  a lossy sibling starts on the sibling and FLAC applies to TrueHD/DTS-only
-  files or an explicit pick.
+- Track choice (owner decision 2026-12-01): a lossless sibling beats the
+  lossy startup pick when the server delivers it as FLAC.
+  `preferredRemuxAudioStream` still picks the copyable AC-3/E-AC-3 sibling;
+  `requestStartupRemux` then tries
+  `PlayerViewModel.losslessRemuxAudioAlternative` (TrueHD/DTS-HD MA in the
+  pick's language, at least its channels, not commentary/described) with
+  `requiresLosslessAudio` (FLAC only, no E-AC-3, no HDR rungs) and keeps
+  that stream on success. Otherwise the lossy pick runs the usual ladder
+  (Plex's 5.1 FLAC from 7.1 DTS-HD MA → the AC-3/E-AC-3 sibling). An
+  E-AC-3 Atmos pick never gets the try (FLAC drops Atmos). Remembered
+  tracks skip it. Only remuxes that convert audio ask (HDR picture first,
+  DV5, hev1); copy-only remuxes such as SDR Atmos are unchanged.
 
 ## HDR Video and Dolby Vision 8 (HDR Remux)
 
@@ -766,7 +774,8 @@ Same ladder, same acceptance rules; only the request differs
   first, E-AC-3 otherwise (see "Lossless audio on the HDR remux"). VLCKit 3 shows no HDR, so local
   lossless audio would cost the picture. SDR files keep local TrueHD/DTS
   decoding. FLAC, PCM, Opus & co. with HDR still keep VLCKit. TrueHD with a
-  copyable sibling remuxes the sibling (see "Dolby TrueHD decoding").
+  copyable sibling plays the TrueHD as FLAC when the server can, else
+  remuxes the sibling (see "Dolby TrueHD decoding").
 - Delivery and acceptance are the Atmos remux's
   (`requestSpatialAudioRemux`, session type `.spatialAudio`, initially lossless;
   failed requests/decoder startup use the HDR server-remux rungs above). A file

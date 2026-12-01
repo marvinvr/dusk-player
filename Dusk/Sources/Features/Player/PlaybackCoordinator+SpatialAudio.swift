@@ -58,6 +58,12 @@ extension PlaybackCoordinator {
     /// up front: picture wins over local decoding, and a lossless track stays
     /// lossless as FLAC where the server can (docs/playback.md → "Lossless
     /// audio on the HDR remux").
+    ///
+    /// `requiresLosslessAudio` asks only for FLAC and returns nil, without
+    /// touching the server selection, when this audio would not convert to
+    /// FLAC; a declined FLAC answer is not followed by E-AC-3 or HDR
+    /// recovery. Startup uses it to try a lossless sibling before the lossy
+    /// pick.
     func requestSpatialAudioRemux(
         itemID: String,
         mediaIndex: Int,
@@ -68,6 +74,7 @@ extension PlaybackCoordinator {
         convertsAudio: Bool = false,
         restoresServerSelection: Bool = false,
         allowsLosslessAudio: Bool = true,
+        requiresLosslessAudio: Bool = false,
         sessionIdentifier: String,
         serverID: String?
     ) async -> SpatialAudioRemux? {
@@ -101,6 +108,12 @@ extension PlaybackCoordinator {
         let convertsAV1Audio = isAV1Remux && audioStream.map { !StreamResolver.canCopyAV1Audio($0) } == true
         let convertsAudio = convertsAudio || convertsHDRAudio || convertsAV1Audio
             || ((isDolbyVisionRemux || isHEV1Remux) && audioStream.map { !StreamResolver.canCopyIntoRemux(audio: $0) } == true)
+        // A lossless source converts to FLAC first (the decoded PCM, bit for
+        // bit); a declined or mismatching FLAC answer asks again for today's
+        // E-AC-3. AV1 remuxes keep E-AC-3 (FLAC beside AV1 is unmeasured).
+        let convertsToFLAC = convertsAudio && !isAV1Remux && allowsLosslessAudio
+            && audioStream.map(StreamResolver.isLosslessAudio) == true
+        if requiresLosslessAudio, !convertsToFLAC { return nil }
         // Audio conversion serves picture preservation/decoder recovery, so
         // it does not depend on the spatial-audio preference.
         let considersSpatialAudio = preferences.spatialAudioRemuxEnabled || convertsAudio
@@ -207,13 +220,9 @@ extension PlaybackCoordinator {
             )
         }
 
-        // A lossless source converts to FLAC first (the decoded PCM, bit for
-        // bit); a declined or mismatching FLAC answer asks again for today's
-        // E-AC-3. AV1 remuxes keep E-AC-3 (FLAC beside AV1 is unmeasured).
-        let audioTargets: [AudioTarget] = convertsAudio && !isAV1Remux && allowsLosslessAudio
-            && audioStream.map(StreamResolver.isLosslessAudio) == true
-            ? [.losslessFLAC, .surroundEAC3]
-            : [.surroundEAC3]
+        let audioTargets: [AudioTarget] = requiresLosslessAudio
+            ? [.losslessFLAC]
+            : convertsToFLAC ? [.losslessFLAC, .surroundEAC3] : [.surroundEAC3]
 
         for audioTarget in audioTargets {
             guard !Task.isCancelled else { return nil }
@@ -252,7 +261,7 @@ extension PlaybackCoordinator {
                     spatialAudioLogger.notice(
                         "Plex declined a compatible spatial-audio remux for ratingKey \(itemID, privacy: .public) (outcome \(String(describing: result.outcome), privacy: .public), \(result.decisions.logDescription, privacy: .public)); \(isLastTarget ? "trying HDR server recovery where eligible" : "asking for \(audioTargets.last?.codec ?? "E-AC-3") instead of \(audioTarget.codec)", privacy: .public)"
                     )
-                    if isLastTarget { return await hdrFallback() }
+                    if isLastTarget { return requiresLosslessAudio ? nil : await hdrFallback() }
                     continue
                 }
 
@@ -307,10 +316,50 @@ extension PlaybackCoordinator {
                 spatialAudioLogger.error(
                     "Spatial-audio remux request failed for ratingKey \(itemID, privacy: .public): \(error.localizedDescription, privacy: .public); \(isLastTarget ? "trying HDR server recovery where eligible" : "asking for \(audioTargets.last?.codec ?? "E-AC-3") instead of \(audioTarget.codec)", privacy: .public)"
                 )
-                if isLastTarget { return await hdrFallback() }
+                if isLastTarget { return requiresLosslessAudio ? nil : await hdrFallback() }
             }
         }
         return nil
+    }
+
+    /// The startup remux and the audio stream it plays. A lossy pick with a
+    /// lossless sibling (Dune: AC-3 5.1 beside TrueHD 7.1) first asks for
+    /// the sibling as FLAC; when the server cannot deliver that (declined,
+    /// wrong codec, fewer channels — Plex downmixes 7.1 DTS-HD MA to 5.1),
+    /// the lossy pick goes through the usual ladder. Remembered tracks skip
+    /// the lossless try: the viewer chose them.
+    func requestStartupRemux(
+        itemID: String,
+        mediaIndex: Int,
+        media: MediaVersion,
+        part: MediaPart,
+        audioPick: MediaStream?,
+        triesLosslessSibling: Bool,
+        subtitleStreamID: String?,
+        convertsAudio: Bool,
+        restoresServerSelection: Bool,
+        sessionIdentifier: String,
+        serverID: String?
+    ) async -> (remux: SpatialAudioRemux?, audioStreamID: String?) {
+        if triesLosslessSibling,
+           let lossless = PlayerViewModel.losslessRemuxAudioAlternative(to: audioPick, inPart: part),
+           let remux = await requestSpatialAudioRemux(
+               itemID: itemID, mediaIndex: mediaIndex, media: media, part: part,
+               audioStreamID: lossless.id, subtitleStreamID: subtitleStreamID,
+               convertsAudio: convertsAudio, restoresServerSelection: restoresServerSelection,
+               requiresLosslessAudio: true,
+               sessionIdentifier: sessionIdentifier, serverID: serverID
+           ) {
+            return (remux, lossless.id)
+        }
+        guard !Task.isCancelled else { return (nil, audioPick?.id) }
+        let remux = await requestSpatialAudioRemux(
+            itemID: itemID, mediaIndex: mediaIndex, media: media, part: part,
+            audioStreamID: audioPick?.id, subtitleStreamID: subtitleStreamID,
+            convertsAudio: convertsAudio, restoresServerSelection: restoresServerSelection,
+            sessionIdentifier: sessionIdentifier, serverID: serverID
+        )
+        return (remux, audioPick?.id)
     }
 
     /// The viewer picked different tracks in a remux session: rebuild the

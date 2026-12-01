@@ -867,6 +867,44 @@ extension PlayerViewModel {
         preferredLocalAudioStream(inPart: part, preferredLanguage: preferredLanguage, decodesTrueHD: false)
     }
 
+    /// The lossless stream (TrueHD/MLP, DTS-HD MA / DTS:X) a converting
+    /// remux tries first, as FLAC, instead of the lossy startup pick
+    /// (`preferredRemuxAudioStream`): Dune's TrueHD 7.1 over its AC-3 5.1.
+    /// Only when the pick carries no Atmos (an E-AC-3 Atmos sibling copies
+    /// Atmos; FLAC would drop it), in the pick's language, with at least its
+    /// channels, never a commentary or described track. The caller keeps the
+    /// lossy pick when the server cannot deliver the stream as FLAC at its
+    /// source channel count (docs/playback.md → "Lossless audio on the HDR
+    /// remux").
+    static func losslessRemuxAudioAlternative(
+        to pick: MediaStream?,
+        inPart part: MediaPart?
+    ) -> MediaStream? {
+        guard let part, let pick, pick.kind == .audio,
+              !StreamResolver.isLosslessAudio(pick),
+              !StreamResolver.isDolbyAtmos(pick) else { return nil }
+        let language = normalizedLanguageCode(pick.languageCode ?? pick.languageTag)
+        let pickChannels = pick.channels ?? 0
+        return part.streams
+            .filter { $0.kind == .audio }
+            .enumerated()
+            .filter { _, stream in
+                let title = AudioTrack(stream: stream).displayTitle
+                return StreamResolver.isLosslessAudio(stream)
+                    && normalizedLanguageCode(stream.languageCode ?? stream.languageTag) == language
+                    && (stream.channels ?? 0) >= pickChannels
+                    && !containsCommentaryMarker(title)
+                    && !containsDescriptiveAudioMarker(title)
+            }
+            .max { lhs, rhs in
+                let lhsChannels = lhs.element.channels ?? 0
+                let rhsChannels = rhs.element.channels ?? 0
+                if lhsChannels != rhsChannels { return lhsChannels < rhsChannels }
+                return lhs.offset > rhs.offset
+            }?
+            .element
+    }
+
     /// Plex stream id matching the same pre-start audio policy used for VLCKit
     /// preselection. AirPlay HLS pins the server session to an id rather than a
     /// container-relative elementary-stream position.
