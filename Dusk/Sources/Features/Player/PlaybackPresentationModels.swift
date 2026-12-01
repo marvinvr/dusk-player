@@ -129,6 +129,15 @@ extension PlaybackPlaceholder {
 struct StutterTranscodeContext: Sendable, Equatable {
     /// The server flags the playing video as interlaced.
     var isInterlaced: Bool
+
+    /// The context for a session, or nil when a stutter transcode must not
+    /// happen: the setting is off, the session is not an online direct play,
+    /// or the video is HDR or Dolby Vision (the transcode is H.264 SDR and
+    /// would cost the HDR picture; such files play through AVPlayer anyway).
+    static func make(enabled: Bool, decision: PlaybackDecision, part: MediaPart) -> StutterTranscodeContext? {
+        guard enabled, decision.isDirectPlay, !StreamResolver.containsHDRVideo(inPart: part) else { return nil }
+        return StutterTranscodeContext(isInterlaced: StreamResolver.containsInterlacedVideo(inPart: part))
+    }
 }
 
 struct PlaybackSource: Sendable {

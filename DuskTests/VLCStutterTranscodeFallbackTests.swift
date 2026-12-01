@@ -162,6 +162,41 @@ struct VLCStutterTranscodeFallbackTests {
         }
     }
 
+    // MARK: Scope
+
+    private func part(_ video: String) throws -> MediaPart {
+        MediaPart(plex: try JSONDecoder().decode(PlexMediaPartDTO.self, from: Data("""
+        {"id":1,"key":"/fixture.mkv","Stream":[{"id":1,"streamType":1,"codec":"h264",\(video)}]}
+        """.utf8)))
+    }
+
+    @Test("Only an online SDR direct play with the setting on may leave for the transcode")
+    func contextScope() throws {
+        let interlaced = try part(#""scanType":"interlaced""#)
+        let progressive = try part(#""scanType":"progressive""#)
+        let make = StutterTranscodeContext.make
+        #expect(make(true, .directPlay, interlaced) == StutterTranscodeContext(isInterlaced: true))
+        #expect(make(true, .directPlay, progressive) == StutterTranscodeContext(isInterlaced: false))
+        #expect(make(false, .directPlay, interlaced) == nil)
+        for decision in [PlaybackDecision.localDownload, .serverStream, .spatialAudio, .liveTV, .airPlay] {
+            #expect(make(true, decision, interlaced) == nil)
+        }
+    }
+
+    @Test("HDR and Dolby Vision never get the H.264 SDR transcode")
+    func hdrIsNeverTranscoded() throws {
+        let make = StutterTranscodeContext.make
+        for video in [
+            #""colorTrc":"smpte2084","bitDepth":10"#,
+            #""colorTrc":"arib-std-b67","bitDepth":10"#,
+            #""DOVIPresent":true,"DOVIProfile":8,"bitDepth":10"#,
+            #""DOVIProfile":5"#,
+            #""scanType":"interlaced","colorTrc":"smpte2084""#,
+        ] {
+            #expect(make(true, .directPlay, try part(video)) == nil)
+        }
+    }
+
     // MARK: Seeks, start-up, buffering
 
     @Test("Nothing is asked for while playback is not steady, whatever the sample says")

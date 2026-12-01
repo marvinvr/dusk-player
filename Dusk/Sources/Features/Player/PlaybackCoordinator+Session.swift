@@ -1984,10 +1984,12 @@ extension PlaybackCoordinator {
     }
 
     /// What lets a direct play ask for a stutter transcode, or nil: the
-    /// setting is on and the session is an online library direct play.
+    /// setting is on, the session is an online library direct play and the
+    /// video is not HDR or Dolby Vision.
     func stutterTranscodeContext(decision: PlaybackDecision, part: MediaPart) -> StutterTranscodeContext? {
-        guard preferences.transcodesWhenPlaybackStutters, decision.isDirectPlay else { return nil }
-        return StutterTranscodeContext(isInterlaced: StreamResolver.containsInterlacedVideo(inPart: part))
+        StutterTranscodeContext.make(
+            enabled: preferences.transcodesWhenPlaybackStutters, decision: decision, part: part
+        )
     }
 
     /// The engine reported a picture it cannot keep smooth
@@ -2004,7 +2006,9 @@ extension PlaybackCoordinator {
               debugInfo.decision.isDirectPlay,
               let engine,
               let mediaIndex = details.media.firstIndex(where: { $0.id == debugInfo.media.id }),
-              let part = details.media[mediaIndex].parts.first else {
+              let part = details.media[mediaIndex].parts.first,
+              // Never HDR or Dolby Vision: the transcode is H.264 SDR.
+              !StreamResolver.containsHDRVideo(inPart: part) else {
             return
         }
         let media = details.media[mediaIndex]

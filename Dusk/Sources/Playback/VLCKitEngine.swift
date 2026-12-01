@@ -1819,17 +1819,17 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     private func checkVideoPipeline(now: Date) {
         guard let stats = mediaPlayer.media?.statistics else { return }
         lostFrameWindow.record(lost: max(0, Int(stats.lostPictures)), at: now)
-        let eligible = state == .playing
+        let steady = state == .playing
             && vlcReportedPlaying
             && pendingSeekTarget == nil
             && hasAppliedStartPosition
             && steadyPlaybackTicks >= 4
             && abs(mediaPlayer.rate - 1) < 0.01
-            && duration > 0
-            && mediaPlayer.isSeekable
             && mediaPlayer.hasVideoOut
             && coordinatedItemIdentifier == nil
             && currentSource?.isLiveStream == false
+        // The recoveries below seek, so they need an input libvlc can seek.
+        let eligible = steady && duration > 0 && mediaPlayer.isSeekable
         if checkHardwareDecoder(stats: stats, eligible: eligible) { return }
         updatePresentationPacing()
         if checkPresentationCadence(
@@ -1844,8 +1844,24 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         )
         // While software decoding plays out to a scheduled reopen, a re-seek
         // would only add a second interruption.
-        let watchdogEligible = eligible && hardwareDecoderRecovery.pendingReopenPosition == nil
-        let symptom = videoWatchdog.evaluate(sample, eligible: watchdogEligible)
+        // A stutter transcode needs no seek, so while one can still be asked
+        // for the picture is judged on steady playback alone. MPEG-TS over
+        // HTTP is the case that matters: libvlc reports no duration for it
+        // (its TS demuxer only measures a stream it can seek fast), and
+        // broadcast recordings are the interlaced files this is for.
+        let canAskForTranscode = currentSource?.stutterTranscode != nil && stutterTranscodeFallback.request == nil
+        let watchdogEligible = (canAskForTranscode ? steady : eligible)
+            && hardwareDecoderRecovery.pendingReopenPosition == nil
+        var symptom = videoWatchdog.evaluate(sample, eligible: watchdogEligible)
+        #if DEBUG
+        // `-DuskDebugForceStutter <seconds>`: fake the watchdog's verdict that
+        // long after the item opened, to exercise the stutter transcode
+        // hand-over where nothing stutters (the simulator).
+        if symptom == nil, watchdogEligible, let delay = Self.debugForcedStutterDelay,
+           let itemOpenedAt, Date().timeIntervalSince(itemOpenedAt) >= delay {
+            symptom = .lateFrames(dropped: 0)
+        }
+        #endif
         if currentSource?.stutterTranscode != nil,
            let reason = stutterTranscodeFallback.evaluate(VLCStutterTranscodeFallback.Input(
                interlaced: isPlayingInterlacedVideo,
@@ -1862,7 +1878,8 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             )
             return
         }
-        guard let symptom else { return }
+        // The re-seek needs a seekable input, as before.
+        guard let symptom, eligible else { return }
 
         let reason: AnalyticsErrorReason
         let dropped: Int?
@@ -2033,6 +2050,11 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         }
         return parts.joined(separator: " · ")
     }
+
+    #if DEBUG
+    private static let debugForcedStutterDelay: TimeInterval? = UserDefaults.standard
+        .string(forKey: "DuskDebugForceStutter").flatMap(TimeInterval.init)
+    #endif
 
     /// The server flags the video as interlaced, or libvlc found interlaced
     /// pictures on this item. Only asked while a stutter transcode is possible.

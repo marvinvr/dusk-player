@@ -1888,6 +1888,11 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   - The stutter signal is the watchdog's symptom, so start-up, seeks,
     pauses and a starving network never count. The request replaces that
     one re-seek.
+  - While a transcode can still be asked for, the watchdog judges on steady
+    playback alone and does not need a known duration or a seekable input
+    (the re-seek still does). libvlc reports no duration for MPEG-TS over
+    HTTP and cannot time-seek it (measured in the simulator and against
+    plex-demo directly), and broadcast recordings are exactly such files.
 - How: the engine sets `stutterTranscodeRequest`; the coordinator's
   direct-play watch calls `performStutterTranscodeFallback`, which asks for
   the stream while the direct play keeps running and swaps only when the
@@ -1904,9 +1909,13 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   Stutters" under Playback › Advanced on every platform). Off leaves
   `stutterTranscode` nil: the watchdog and the hardware decoder recovery
   behave exactly as before.
+- HDR and Dolby Vision never take it (`StutterTranscodeContext.make`, and
+  again in `performStutterTranscodeFallback`): the transcode is H.264 SDR.
 - Not covered: a file Plex reports as progressive that turns interlaced
-  mid-file is transcoded, but Plex may not deinterlace that part. The
-  transcode is H.264 SDR, so an HDR file that ends up here loses HDR.
+  mid-file is transcoded, but Plex may not deinterlace that part.
+- DEBUG: `-DuskDebugForceStutter <seconds>` fakes the watchdog's verdict
+  that long after the item opened, to exercise the hand-over in the
+  simulator, where nothing stutters.
 
 ### VLCKit vsync pacing (choppy for minutes, then fine again)
 - 2.0.0 (388/389) on Apple TV 4K: plain 1080p H.264 MKV (a fresh Bluray
