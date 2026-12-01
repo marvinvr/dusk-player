@@ -828,7 +828,7 @@ struct SettingsIOSView: View {
             Toggle("Hide Spoilers", isOn: $preferences.blursUnwatchedEpisodes)
                 .foregroundStyle(Color.duskTextPrimary)
 
-            // The Mac app ships only the default icon (no alternate-icon API).
+            // The Mac picks its Dock icon in Settings › General (MacAppIconPicker).
             #if !os(macOS)
             Button {
                 showsIconPicker = true
