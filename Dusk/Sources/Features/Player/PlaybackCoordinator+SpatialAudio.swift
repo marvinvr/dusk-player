@@ -112,6 +112,7 @@ extension PlaybackCoordinator {
         // bit); a declined or mismatching FLAC answer asks again for today's
         // E-AC-3. AV1 remuxes keep E-AC-3 (FLAC beside AV1 is unmeasured).
         let convertsToFLAC = convertsAudio && !isAV1Remux && allowsLosslessAudio
+            && !isLosslessRemuxAudioSuppressed
             && audioStream.map(StreamResolver.isLosslessAudio) == true
         if requiresLosslessAudio, !convertsToFLAC { return nil }
         // Audio conversion serves picture preservation/decoder recovery, so
@@ -350,8 +351,10 @@ extension PlaybackCoordinator {
                requiresLosslessAudio: true,
                sessionIdentifier: sessionIdentifier, serverID: serverID
            ) {
+            losslessSiblingReplacedAudioStreamID = audioPick?.id
             return (remux, lossless.id)
         }
+        losslessSiblingReplacedAudioStreamID = nil
         guard !Task.isCancelled else { return (nil, audioPick?.id) }
         let remux = await requestSpatialAudioRemux(
             itemID: itemID, mediaIndex: mediaIndex, media: media, part: part,
@@ -391,6 +394,17 @@ extension PlaybackCoordinator {
         await retryFailedRemux(
             transitionLabel: "retrying the remux without Dolby Vision 7 conversion (\(failureDescription))",
             declineReason: "Remux unavailable after Dolby Vision 7 conversion failed; direct play"
+        )
+    }
+
+    /// The server wrote FLAC AVFoundation cannot decode (the caller has
+    /// suppressed lossless audio for this item): rebuilds the same remux with
+    /// E-AC-3, like the Dolby Vision 7 retry. Returns false only when no
+    /// rebuild could start.
+    func retryRemuxWithoutLosslessAudio(failureDescription: String) async -> Bool {
+        await retryFailedRemux(
+            transitionLabel: "rebuilding the remux with E-AC-3 (\(failureDescription))",
+            declineReason: "Remux unavailable after the server's lossless audio was undecodable; direct play"
         )
     }
 

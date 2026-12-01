@@ -105,6 +105,9 @@ enum AnalyticsErrorReason: String, Sendable {
     // engine_fallback
     case av1ServerStream = "av1_server_stream"
     case dolbyVision7ConversionRetry = "dv7_conversion_retry"
+    /// The server's lossless audio was undecodable (32-bit FLAC); the remux
+    /// was rebuilt with E-AC-3 (`FLACStreamInfo`).
+    case losslessAudioRefused = "lossless_audio_refused"
     case hdrRemuxRecovery = "hdr_remux_recovery"
     case remuxToDirectPlay = "remux_to_direct_play"
     /// The display refused an HLS master (-11868); reloaded from its media playlist.

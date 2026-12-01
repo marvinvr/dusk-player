@@ -196,6 +196,11 @@ protocol PlaybackEngine: AnyObject {
     /// because the picture stutters (`VLCStutterTranscodeFallback`). The
     /// coordinator's direct-play watch acts on it. VLCKit only.
     var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { get }
+    /// Set when a remux failed because the server's audio is something the
+    /// engine cannot decode (32-bit FLAC, `FLACStreamInfo`): the coordinator
+    /// rebuilds the remux with E-AC-3 instead of walking the HDR ladder.
+    /// AVPlayer only.
+    var unplayableRemuxAudio: UnplayableRemuxAudio? { get }
 
     // MARK: - Track Selection
 
@@ -310,6 +315,7 @@ extension PlaybackEngine {
         )
     }
     var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { nil }
+    var unplayableRemuxAudio: UnplayableRemuxAudio? { nil }
     func setVideoFillEnabled(_ enabled: Bool) {}
 
     // Default: subtitle sizing is engine-specific; engines that render text

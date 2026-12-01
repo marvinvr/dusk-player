@@ -95,6 +95,15 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// asset's resource loader holds its delegate weakly, so the engine owns it
     /// for as long as the item plays.
     @ObservationIgnored private var remuxHLSLoader: RemuxHLSLoader?
+    /// Why the current attempt's remux audio was refused (see the protocol):
+    /// the Dolby Vision 7 proxy's preflight, or the loader's init segment.
+    @ObservationIgnored private var refusedRemuxAudio: UnplayableRemuxAudio?
+    /// Only for a failed attempt: until `finishValidatedLoad` replaces it,
+    /// the loader can still be the previous attempt's.
+    var unplayableRemuxAudio: UnplayableRemuxAudio? {
+        guard state == .error else { return nil }
+        return refusedRemuxAudio ?? remuxHLSLoader?.unplayableAudio
+    }
     /// The FairPlay key session of an IPTV item (`IPTVAsset`); nil otherwise.
     @ObservationIgnored private var contentKeyController: FairPlayContentKeyController?
     /// IPTV only: re-request the channel when its stream ends or drops.
@@ -282,6 +291,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
 
         currentAttemptContext = source.context
         currentSource = source
+        refusedRemuxAudio = nil
         state = .loading
         error = nil
         isBuffering = true
@@ -767,6 +777,13 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 await self?.prepareReadyItemForPlayback(item, attemptID: attemptID)
             }
         case .failed:
+            // The loader refused the init segment's audio: one failure, the
+            // coordinator rebuilds with E-AC-3.
+            if let unplayable = remuxHLSLoader?.unplayableAudio,
+               let attemptID = currentAttemptContext?.attemptID {
+                failUnplayableRemuxAudio(unplayable, attemptID: attemptID)
+                return
+            }
             // Live channels retune; a catch-up programme is a finite stream
             // and fails like any other.
             if let stream = currentSource?.iptvStream, !stream.isCatchUp {
@@ -911,6 +928,11 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 repairsKeyframeTimestamps: source.repairsKeyframeTimestamps,
                 startPosition: remuxStartPosition(for: source)
             )
+            loader.onUnplayableAudio = { [weak self] unplayable in
+                Task { @MainActor [weak self] in
+                    self?.failUnplayableRemuxAudio(unplayable, attemptID: attemptID)
+                }
+            }
             let url = playlistURL ?? source.url
             if let asset = RemuxHLSLoader.makeAsset(url: url, loader: loader) {
                 remuxHLSLoader = loader
@@ -1038,6 +1060,10 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 stopDolbyVision7Proxy()
             }
             guard isCurrentProxy, !Task.isCancelled else { return }
+            if let unplayable = error as? UnplayableRemuxAudio {
+                failUnplayableRemuxAudio(unplayable, attemptID: attemptID)
+                return
+            }
             failLoad(
                 .unknown("Dolby Vision 7 conversion is unavailable for this stream."),
                 cause: AnalyticsErrorCause(error: error, kind: .dolbyVision7Conversion),
@@ -1045,6 +1071,23 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 message: "Dolby Vision 7 proxy preflight failed (\(String(describing: error)))"
             )
         }
+    }
+
+    /// The remux's init segment carries audio AVFoundation cannot decode.
+    /// Fails the attempt right away (the item itself would play the picture
+    /// in silence); the coordinator's watch reads `unplayableRemuxAudio`.
+    private func failUnplayableRemuxAudio(_ unplayable: UnplayableRemuxAudio, attemptID: UUID) {
+        guard currentAttemptContext?.attemptID == attemptID else { return }
+        refusedRemuxAudio = unplayable
+        guard state != .error else { return }
+        avPlayerEngineLogger.error(
+            "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) remux audio refused: \(unplayable.description, privacy: .public)"
+        )
+        player.pause()
+        error = .unknown("This stream's audio cannot be played.")
+        state = .error
+        isBuffering = false
+        loadValidationTask = nil
     }
 
     /// The proxy hit something it cannot convert mid-session.

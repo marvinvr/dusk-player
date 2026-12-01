@@ -187,6 +187,8 @@ extension PlaybackCoordinator {
         // A new item gets the Dolby Vision 7 conversion back. Reset here, not
         // at the commit below: the remux request labels its session with it.
         isDolbyVision7ConversionSuppressed = false
+        isLosslessRemuxAudioSuppressed = false
+        losslessSiblingReplacedAudioStreamID = nil
         didRemuxReachPlayback = false
         liveRemuxRecoveryAttempts = 0
         // Any Up Next overlay stays visible as the loading state for the next
@@ -2125,6 +2127,27 @@ extension PlaybackCoordinator {
             reportFallback(.av1ServerStream)
             await rebuildServerStreamSession(reason: "AV1 local decode or remux failed")
             return
+        }
+
+        // The server's FLAC is undecodable (32-bit, Jellyfin from some
+        // DTS-HD MA): rebuild the same remux with E-AC-3 at the same position,
+        // or with the lossy track a lossless sibling replaced. Before the DV7
+        // and HDR rungs, which would blame the picture.
+        if debugInfo?.decision.isSpatialAudio == true,
+           let unplayable = engine?.unplayableRemuxAudio,
+           !isLosslessRemuxAudioSuppressed {
+            isLosslessRemuxAudioSuppressed = true
+            reportFallback(.losslessAudioRefused)
+            if let replaced = losslessSiblingReplacedAudioStreamID {
+                losslessSiblingReplacedAudioStreamID = nil
+                activeAudioStreamID = replaced
+            }
+            if await retryRemuxWithoutLosslessAudio(failureDescription: unplayable.description) {
+                return
+            }
+            playbackSessionLogger.error(
+                "Could not rebuild the remux with E-AC-3 for ratingKey \(self.itemID ?? "unknown", privacy: .public); continuing down the fallback ladder"
+            )
         }
 
         // A failed Dolby Vision 7 → 8.1 conversion first retries the same

@@ -737,6 +737,28 @@ Same ladder, same acceptance rules; only the request differs
   DTS:X demo to 5.1 for FLAC (6 ch, `audio.channels ≤ 8` ignored); the
   channel check refuses it and the session gets E-AC-3. Jellyfin delivers
   it as FLAC 7.1, sample-identical to the lossless decode.
+- 32-bit FLAC (Tenet, 2026-12-01): AVFoundation decodes 16/24-bit FLAC
+  only. 32-bit fails in `AVAssetReader` (-11855, `'!dat'`); `AVPlayer`
+  raises no item error, shows the picture in silence and loses about 1 s
+  of clock per 30 s. On a device that is a 100–200 ms chop every ~2 s.
+  jellyfin-ffmpeg 12.4 writes 32-bit FLAC from some DTS-HD MA tracks
+  (Tenet's 5.1(side), `s32p` with 24 significant bits) and 24-bit from
+  others (the Gravity DTS:X 7.1 demo); `MaxAudioBitDepth`/`AudioBitDepth`
+  do not change its ffmpeg line. So only the init segment tells:
+  `FLACStreamInfo` reads the `dfLa` STREAMINFO.
+  - `RemuxHLSLoader` refuses an init over 24 bits: `unplayableAudio`
+    records it first, then the load fails.
+  - The Dolby Vision 7 proxy refuses it in preflight with
+    `UnplayableRemuxAudio`, not as a conversion error.
+  - `AVPlayerEngine` fails the attempt with `unplayableRemuxAudio` set.
+  - `performDirectPlayServerStreamFallback` handles it before the DV7 and
+    HDR rungs: it sets `isLosslessRemuxAudioSuppressed` for the item and
+    rebuilds the same remux with E-AC-3 at the same position
+    (`retryRemuxWithoutLosslessAudio`, analytics
+    `lossless_audio_refused`). A refused lossless sibling goes back to the
+    lossy pick it replaced (`losslessSiblingReplacedAudioStreamID`).
+  - Sim, jellyfin-demo Tenet at 600 s, muted: refused, rebuilt 0.2 s later,
+    E-AC-3 6 ch, clock 10.0 s per 10 s. The same file plays fine on Plex.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
   spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the

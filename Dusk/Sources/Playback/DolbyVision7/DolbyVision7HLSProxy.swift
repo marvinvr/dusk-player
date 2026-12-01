@@ -352,6 +352,10 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
                 "Dolby Vision 7 → 8.1 proxy ready on loopback port \(port.rawValue, privacy: .public) (Atmos patch: \(self.restoresDolbyAtmos ? "yes" : "no", privacy: .public))"
             )
             return url
+        } catch let error as UnplayableRemuxAudio {
+            // Not a conversion failure: the engine asks for E-AC-3 instead.
+            stop()
+            throw error
         } catch {
             stop()
             throw Self.conversionError(error)
@@ -874,6 +878,12 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
         let (data, response) = try await fetchUpstream(upstream, maximumBytes: Self.maximumInitSegmentBytes, isVideo: true)
         guard (200..<300).contains(response.statusCode) else {
             return .upstreamStatus(response.statusCode)
+        }
+        // Before the conversion: the engine reads this error as "ask for
+        // E-AC-3", not as a failed Dolby Vision 7 conversion.
+        if let unplayable = FLACStreamInfo.unplayableAudio(inInitSegment: data) {
+            dolbyVision7Logger.error("Refused the init segment: \(unplayable.description, privacy: .public)")
+            throw unplayable
         }
         var converted = try DolbyVision7InitRewriter.rewrite(data, target: target)
         if restoresDolbyAtmos, let patched = EAC3JOCSignaling.patchedInitSegment(converted.data) {

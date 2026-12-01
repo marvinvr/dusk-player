@@ -763,6 +763,15 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
     private var startInitURL: URL?
     private var startSegmentURL: URL?
     private var startPriming: Task<Void, Never>?
+    /// Called (on the loader's queue) when the init segment carries audio
+    /// AVFoundation cannot decode (`FLACStreamInfo`); that load then fails.
+    /// Set before the asset loads.
+    var onUnplayableAudio: (@Sendable (UnplayableRemuxAudio) -> Void)?
+    /// The refusal behind a failed init load, recorded before the load fails
+    /// so the engine sees it whichever of the two reaches it first; guarded
+    /// by `relayLock`.
+    private var refusedAudio: UnplayableRemuxAudio?
+    var unplayableAudio: UnplayableRemuxAudio? { relayLock.withLock { refusedAudio } }
 
     /// - Parameters:
     ///   - session: nil fetches through `credentialPolicy.session`.
@@ -866,6 +875,14 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
             let (data, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw URLError(.badServerResponse)
+            }
+            if !Self.isPlaylist(data), let unplayable = FLACStreamInfo.unplayableAudio(inInitSegment: data) {
+                atmosSignalingLogger.error(
+                    "Refused the HLS init segment: \(unplayable.description, privacy: .public)"
+                )
+                relayLock.withLock { refusedAudio = unplayable }
+                onUnplayableAudio?(unplayable)
+                throw unplayable
             }
             let relay = await startedSegmentRelay(forPlaylist: data, serverURL: serverURL)
             let body = transformedBody(data, response: response, serverURL: serverURL, segmentRelay: relay)

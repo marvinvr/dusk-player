@@ -72,6 +72,14 @@ final class PlaybackCoordinator {
     /// The Dolby Vision 7 → 8.1 conversion failed for the item now playing,
     /// so its remux is rebuilt (and kept) without it. Reset for each new item.
     @ObservationIgnored var isDolbyVision7ConversionSuppressed = false
+    /// The server's FLAC for the item now playing was undecodable
+    /// (`UnplayableRemuxAudio`), so its remuxes ask for E-AC-3 only. Reset
+    /// for each new item.
+    @ObservationIgnored var isLosslessRemuxAudioSuppressed = false
+    /// The startup lossy pick a lossless sibling replaced
+    /// (`requestStartupRemux`); a refused sibling FLAC goes back to it.
+    /// Reset for each new item.
+    @ObservationIgnored var losslessSiblingReplacedAudioStreamID: String?
     /// A remux of the item now playing has actually played, so a later failure
     /// is a dropped session rather than a stream AVPlayer cannot open. Reset
     /// for each new item.
