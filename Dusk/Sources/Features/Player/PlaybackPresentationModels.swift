@@ -211,6 +211,10 @@ struct PlaybackSource: Sendable {
     /// (`PlaybackTraits.remuxNeedsVariantFilter`): never set for Plex.
     var filtersServerVariants = false
 
+    /// The item's duration from the server's metadata. VLCKit falls back to
+    /// it when libvlc cannot measure the input (MPEG-TS over HTTP), for the
+    /// play bar and to seek by position (`VLCPositionSeekEmulation`).
+    var expectedDuration: TimeInterval? = nil
     /// Set when this direct play may leave for a server transcode once the
     /// picture stutters (`VLCStutterTranscodeFallback`): the setting is on
     /// and the item is an online library file. Nil keeps the engine's

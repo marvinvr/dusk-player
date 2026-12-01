@@ -836,6 +836,7 @@ extension PlaybackCoordinator {
                 traits: self.media.playback(for: serverID).traits,
                 filtersServerVariants: playbackDecision.isServerHLSStream
                     && self.media.playback(for: serverID).traits.remuxNeedsVariantFilter,
+                expectedDuration: (media.duration ?? details.duration).map { TimeInterval($0) / 1000 },
                 stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part)
             )
             debugInfo = PlaybackDebugInfo(
@@ -1493,6 +1494,7 @@ extension PlaybackCoordinator {
             traits: self.media.playback(for: activePlaybackServerID).traits,
             filtersServerVariants: playbackDecision.isServerHLSStream
                 && self.media.playback(for: activePlaybackServerID).traits.remuxNeedsVariantFilter,
+            expectedDuration: (media.duration ?? details.duration).map { TimeInterval($0) / 1000 },
             stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part)
         )
         debugInfo = PlaybackDebugInfo(

@@ -1852,6 +1852,33 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   turns choppy on device, these two rows separate a VT loss from a throttled
   hardware path.
 
+### MPEG-TS over HTTP: no length, no time seek (position seek emulation)
+- libvlc 3's TS demuxer seeks by time, and measures a file's length, only on
+  a stream that can "fast seek" (`modules/demux/mpeg/ts.c`: `SeekToTime`,
+  `ProbeEnd`). Its HTTP access never reports that
+  (`modules/access/http/access.c`). So a TS file direct-played from Plex or
+  Jellyfin has length 0 and every time seek fails ("INPUT_CONTROL_SET_TIME …
+  failed or not possible"): a resume at 300 s played from the start, in the
+  simulator and against plex-demo directly. Local files are not affected.
+- A position seek still works there: the demuxer seeks to that fraction of
+  the file's bytes, and the clock is right afterwards. The clock origin is
+  the first PCR the demuxer reads, so a position seek issued before the
+  input reported a time makes the whole session count from zero (measured
+  both ways in the Mac harness).
+- `VLCKitEngine.applySeek`: when the input has no length and the source
+  carries the server's duration (`PlaybackSource.expectedDuration`), a seek
+  goes out as `mediaPlayer.position = target / duration`, deferred until the
+  input's first reported time. `VLCPositionSeekEmulation` (pure) checks the
+  landing and corrects it up to twice when it is more than 3 s off, which
+  an uneven bitrate can cause. The optimistic target is held meanwhile, like
+  a network refill. The engine's `duration` falls back to the server's, so
+  the watchdog, the hardware decoder reopen and the play bar work for such
+  files. The early seek at open stays a time seek (it works for every
+  other container); for TS the start position is applied on the first
+  `.playing`, so the first frames of the file can show for a moment.
+- Measured in the tvOS simulator with a 47 min 1080i TS, start at 300 s:
+  landed at 300.3 s on plex-demo and jellyfin-demo, no correction needed.
+
 ### Stutter transcode fallback (interlaced video, VideoToolbox lost for good)
 - Why: Apple's hardware H.264 decoder refuses interlaced streams. A
   VideoToolbox session that requires hardware fails at create with -12911

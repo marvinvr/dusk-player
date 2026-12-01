@@ -350,6 +350,15 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
 
     private var pendingStartPosition: TimeInterval?
     private var hasAppliedStartPosition = false
+    /// libvlc reported a length for the current input.
+    @ObservationIgnored private var inputHasLength = false
+    /// libvlc reported a time for the current input, so its demuxer has a
+    /// clock origin and a position seek keeps the clock right.
+    @ObservationIgnored private var inputHasReportedTime = false
+    /// A time seek waiting for the input's first reported time.
+    @ObservationIgnored private var deferredPositionSeekTarget: TimeInterval?
+    /// The position seek standing in for a time seek that is in flight.
+    @ObservationIgnored private var positionSeekEmulation: VLCPositionSeekEmulation?
     private var hasReportedPlaybackEnded = false
     private var suppressPlaybackEndedEvent = false
     private var ignoreNextStoppedEvent = false
@@ -625,6 +634,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         error = nil
         currentTime = 0
         duration = 0
+        resetPositionSeekEmulation()
         hasAppliedStartPosition = false
         hasReportedPlaybackEnded = false
         suppressPlaybackEndedEvent = false
@@ -1141,6 +1151,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         state = .loading
         isBuffering = true
         pendingStartPosition = recoveryPosition
+        resetPositionSeekEmulation()
         hasAppliedStartPosition = recoveryPosition <= 0
         steadyPlaybackTicks = 0
         hasReportedPlaybackEnded = false
@@ -2177,7 +2188,20 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         let updatedTime = max(0, TimeInterval(timeMs) / 1000.0)
         if lengthMs > 0 {
             duration = TimeInterval(lengthMs) / 1000.0
+            inputHasLength = true
+        } else if !inputHasLength, duration <= 0, let expected = emulatedSeekDuration {
+            // libvlc cannot measure this input (MPEG-TS over HTTP): the
+            // server's duration stands in.
+            duration = expected
         }
+        if timeMs > 0, !inputHasReportedTime {
+            inputHasReportedTime = true
+            if let target = deferredPositionSeekTarget {
+                deferredPositionSeekTarget = nil
+                applySeek(to: target)
+            }
+        }
+        advancePositionSeekEmulation(observed: updatedTime)
 
         if shouldAcceptUpdatedTime(updatedTime) {
             if vlcReportedPlaying, pendingSeekTarget == nil, updatedTime > currentTime {
@@ -2438,8 +2462,68 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         // the output has to survive. libvlc's input core already emulates a
         // time-seek with a position-seek internally when a demuxer cannot
         // seek by time, so the position pre-seek bought nothing.
+        if !inputHasLength, vlcReportedPlaying, let expected = emulatedSeekDuration {
+            // libvlc cannot seek this input by time: seek by position.
+            // See `VLCPositionSeekEmulation`.
+            guard inputHasReportedTime else {
+                deferredPositionSeekTarget = position
+                return
+            }
+            if positionSeekEmulation?.target == position { return }
+            let emulation = VLCPositionSeekEmulation(
+                target: position, duration: expected, origin: observedPlayerTime
+            )
+            positionSeekEmulation = emulation
+            vlcKitEngineLogger.notice(
+                "VLCKit seeking by position \(emulation.fraction, format: .fixed(precision: 4), privacy: .public) for \(position, format: .fixed(precision: 1), privacy: .public)s of \(expected, format: .fixed(precision: 0), privacy: .public)s: the input has no length"
+            )
+            mediaPlayer.position = Float(emulation.fraction)
+            return
+        }
         let targetMs = Int(position * 1000.0)
         mediaPlayer.time = VLCTime(int: Int32(clamping: targetMs))
+    }
+
+    /// The server's duration, when it may stand in for a length libvlc does
+    /// not report.
+    private var emulatedSeekDuration: TimeInterval? {
+        guard let source = currentSource, !source.isLiveStream,
+              let expected = source.expectedDuration, expected > 0 else { return nil }
+        return expected
+    }
+
+    private func resetPositionSeekEmulation() {
+        inputHasLength = false
+        inputHasReportedTime = false
+        deferredPositionSeekTarget = nil
+        positionSeekEmulation = nil
+    }
+
+    /// Checks where a position seek landed and corrects it once or twice
+    /// when the bitrate made the fraction miss.
+    private func advancePositionSeekEmulation(observed: TimeInterval) {
+        guard var emulation = positionSeekEmulation else { return }
+        guard pendingSeekTarget == emulation.target else {
+            positionSeekEmulation = nil
+            return
+        }
+        let elapsed = pendingSeekStartedAt.map { Date().timeIntervalSince($0) } ?? 0
+        switch emulation.observe(time: observed, elapsed: elapsed) {
+        case .waiting:
+            positionSeekEmulation = emulation
+        case .landed:
+            vlcKitEngineLogger.notice(
+                "VLCKit position seek for \(emulation.target, format: .fixed(precision: 1), privacy: .public)s landed at \(observed, format: .fixed(precision: 1), privacy: .public)s after \(emulation.corrections, privacy: .public) correction(s)"
+            )
+            positionSeekEmulation = nil
+            clearPendingSeek()
+        case let .correct(fraction):
+            positionSeekEmulation = emulation
+            vlcKitEngineLogger.notice(
+                "VLCKit position seek for \(emulation.target, format: .fixed(precision: 1), privacy: .public)s landed at \(observed, format: .fixed(precision: 1), privacy: .public)s; correcting to \(fraction, format: .fixed(precision: 4), privacy: .public)"
+            )
+            mediaPlayer.position = Float(fraction)
+        }
     }
 
     private func scheduleSeekVerification(target: TimeInterval) {
@@ -2488,6 +2572,15 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     private func shouldAcceptUpdatedTime(_ updatedTime: TimeInterval) -> Bool {
         guard pendingSeekTarget != nil else { return true }
 
+        // A position seek, or one waiting for the input's first time, keeps
+        // the optimistic target until it lands (bounded like a refill).
+        if positionSeekEmulation != nil || deferredPositionSeekTarget != nil {
+            let elapsed = pendingSeekStartedAt.map { Date().timeIntervalSince($0) } ?? .greatestFiniteMagnitude
+            if elapsed < Self.pendingSeekRefillHoldWindow { return false }
+            positionSeekEmulation = nil
+            deferredPositionSeekTarget = nil
+        }
+
         if hasReachedPendingSeekTarget(using: updatedTime) {
             clearPendingSeek()
             return true
@@ -2524,6 +2617,8 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     }
 
     private func clearPendingSeek() {
+        positionSeekEmulation = nil
+        deferredPositionSeekTarget = nil
         pendingSeekTarget = nil
         pendingSeekStartedAt = nil
         seekVerificationTask?.cancel()
