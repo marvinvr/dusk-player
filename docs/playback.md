@@ -756,7 +756,11 @@ Same ladder, same acceptance rules; only the request differs
     rebuilds the same remux with E-AC-3 at the same position
     (`retryRemuxWithoutLosslessAudio`, analytics
     `lossless_audio_refused`). A refused lossless sibling goes back to the
-    lossy pick it replaced (`losslessSiblingReplacedAudioStreamID`).
+    lossy pick it replaced (`losslessSiblingReplacedAudioStreamID`). When
+    that rebuild is declined and the refusing engine is still in place, the
+    HDR rungs and direct play follow as for any failed remux.
+  - Cost: each start of such a file spends one FLAC ffmpeg start (~3 s);
+    the suppression lasts for the item, not across items or launches.
   - Sim, jellyfin-demo Tenet at 600 s, muted: refused, rebuilt 0.2 s later,
     E-AC-3 6 ch, clock 10.0 s per 10 s. The same file plays fine on Plex.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master

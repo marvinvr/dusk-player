@@ -2142,7 +2142,11 @@ extension PlaybackCoordinator {
                 losslessSiblingReplacedAudioStreamID = nil
                 activeAudioStreamID = replaced
             }
-            if await retryRemuxWithoutLosslessAudio(failureDescription: unplayable.description) {
+            let refusingEngine = engine
+            let didRebuild = await retryRemuxWithoutLosslessAudio(failureDescription: unplayable.description)
+            // A declined rebuild leaves the refusing engine in place: the
+            // HDR rungs (E-AC-3 too) and direct play are still ahead.
+            if didRebuild, engine !== refusingEngine || playerPresentationID != failedPresentationID {
                 return
             }
             playbackSessionLogger.error(

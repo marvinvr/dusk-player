@@ -383,6 +383,23 @@ struct DolbyVision7ProxyTests {
         #expect(upstream.fetchCount(ofPathSuffix: ".m4s") == 0)
     }
 
+    /// 32-bit FLAC (Jellyfin's DTS-HD MA 5.1) fails preflight as audio the
+    /// engine answers with E-AC-3, not as a failed Dolby Vision 7 conversion.
+    @Test func undecodableFLACInitFailsPreflightAsAudio() async throws {
+        let upstream = ProxyFakeUpstream(
+            initSegment: UnplayableRemuxAudioFixtures.data(UnplayableRemuxAudioFixtures.jellyfinFLAC32Init)
+        )
+        let proxy = try makeProxy(upstream: upstream, rpusPerSample: 1)
+        do {
+            _ = try await proxy.start()
+            Issue.record("preflight accepted 32-bit FLAC")
+        } catch is UnplayableRemuxAudio {
+            // Expected.
+        } catch {
+            Issue.record("unexpected preflight error \(error)")
+        }
+    }
+
     @Test func playlistWithoutMapFailsPreflight() async throws {
         let upstream = ProxyFakeUpstream(mediaPlaylist: ProxyFakeUpstream.tsMediaPlaylist)
         let proxy = try makeProxy(upstream: upstream, rpusPerSample: 1)
@@ -753,17 +770,21 @@ private final class ProxyFakeUpstream: HLSUpstreamFetching, @unchecked Sendable 
     private let slowPathComponent: String?
     /// Thrown for these last path components, as the real fetcher would.
     private let failures: [String: HLSUpstreamFetchError]
+    /// Served in place of the DV7 init fixture.
+    private let initSegment: Data?
 
     init(
         masterPlaylist: String = ProxyFakeUpstream.masterPlaylist,
         mediaPlaylist: String = ProxyFakeUpstream.fmp4MediaPlaylist,
         slowPathComponent: String? = nil,
-        failures: [String: HLSUpstreamFetchError] = [:]
+        failures: [String: HLSUpstreamFetchError] = [:],
+        initSegment: Data? = nil
     ) {
         self.masterPlaylist = masterPlaylist
         self.mediaPlaylist = mediaPlaylist
         self.slowPathComponent = slowPathComponent
         self.failures = failures
+        self.initSegment = initSegment
     }
 
     var fetchedPaths: [String] { lock.withLock { fetched.map(\.url.path) } }
@@ -789,7 +810,7 @@ private final class ProxyFakeUpstream: HLSUpstreamFetching, @unchecked Sendable 
         case "start.m3u8": body = Data(masterPlaylist.utf8)
         case "index.m3u8": body = Data(mediaPlaylist.utf8)
         case "subs.m3u8": body = Data(Self.subtitlePlaylist.utf8)
-        case "header", "header2": body = ProxyFMP4Fixture.initSegment()
+        case "header", "header2": body = initSegment ?? ProxyFMP4Fixture.initSegment()
         case "00000.m4s", "00001.m4s", "00002.m4s": body = ProxyFMP4Fixture.mediaSegment()
         default: body = nil
         }

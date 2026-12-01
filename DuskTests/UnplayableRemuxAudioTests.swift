@@ -13,26 +13,26 @@ struct UnplayableRemuxAudioTests {
     // MARK: FLAC STREAMINFO
 
     @Test func jellyfin32BitFLACInitIsRefused() throws {
-        let data = try #require(Data(base64Encoded: Self.jellyfinFLAC32Init, options: .ignoreUnknownCharacters))
+        let data = try #require(Data(base64Encoded: UnplayableRemuxAudioFixtures.jellyfinFLAC32Init, options: .ignoreUnknownCharacters))
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: data) == 32)
         let refusal = try #require(FLACStreamInfo.unplayableAudio(inInitSegment: data))
         #expect(refusal.description.contains("32-bit FLAC"))
     }
 
     @Test func twentyFourBitFLACInitPlays() throws {
-        let data = try #require(Data(base64Encoded: Self.ffmpegFLAC24Init, options: .ignoreUnknownCharacters))
+        let data = try #require(Data(base64Encoded: UnplayableRemuxAudioFixtures.ffmpegFLAC24Init, options: .ignoreUnknownCharacters))
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: data) == 24)
         #expect(FLACStreamInfo.unplayableAudio(inInitSegment: data) == nil)
     }
 
     @Test func eac3InitHasNoFLAC() throws {
-        let data = try #require(Data(base64Encoded: Self.jellyfinEAC3Init, options: .ignoreUnknownCharacters))
+        let data = try #require(Data(base64Encoded: UnplayableRemuxAudioFixtures.jellyfinEAC3Init, options: .ignoreUnknownCharacters))
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: data) == nil)
         #expect(FLACStreamInfo.unplayableAudio(inInitSegment: data) == nil)
     }
 
     @Test func truncatedFLACBoxIsIgnored() throws {
-        var data = try #require(Data(base64Encoded: Self.jellyfinFLAC32Init, options: .ignoreUnknownCharacters))
+        var data = try #require(Data(base64Encoded: UnplayableRemuxAudioFixtures.jellyfinFLAC32Init, options: .ignoreUnknownCharacters))
         let tag = try #require(data.range(of: Data("dfLa".utf8)))
         data = data.prefix(tag.upperBound + 10)
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: data) == nil)
@@ -41,20 +41,23 @@ struct UnplayableRemuxAudioTests {
 
     // MARK: Coordinator
 
-    /// A failed HDR remux of a lossless track that was playing as FLAC,
-    /// against a Plex fake that answers FLAC whenever it is asked for it.
+    /// A failed remux of a lossless track that was playing as FLAC, against
+    /// a Plex fake that answers FLAC whenever it is asked for it. SDR video by
+    /// default: the simulator's display closes the HDR remux gate.
     private func failedFLACRemux(
-        streams: String, activeAudioStreamID: String
+        streams: String, activeAudioStreamID: String,
+        host: String = "plex.invalid",
+        videoFields: String = #""bitDepth":8,"colorTrc":"bt709""#
     ) throws -> (PlaybackCoordinator, RefusedAudioEngine) {
         FLACDecisionProtocol.reset()
         let service = MediaService(urlProtocolClasses: [FLACDecisionProtocol.self])
         let server = try JSONDecoder().decode(AccountServer.self, from: Data(#"{"name":"Test","clientIdentifier":"flac-server","connections":[]}"#.utf8))
-        service.pool.adopt(server: server, baseURL: URL(string: "https://plex.invalid")!, token: "test", connection: nil)
+        service.pool.adopt(server: server, baseURL: URL(string: "https://\(host)")!, token: "test", connection: nil)
         let playback = PlaybackCoordinator(media: service)
         let details = try JSONDecoder().decode(MediaDetails.self, from: Data("""
             {"ratingKey":"1","key":"/library/metadata/1","type":"movie","title":"HDR",
              "Media":[{"id":1,"container":"mkv","videoCodec":"hevc","Part":[{"id":2,"key":"/clip.mkv","Stream":[
-               {"id":3,"streamType":1,"codec":"hevc","bitDepth":10,"colorTrc":"smpte2084"},
+               {"id":3,"streamType":1,"codec":"hevc",\(videoFields)},
                \(streams)
              ]}]}]}
             """.utf8))
@@ -87,8 +90,6 @@ struct UnplayableRemuxAudioTests {
             activeAudioStreamID: "4"
         )
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
-        let restoreDisplay = Self.claimHDRDisplay()
-        defer { restoreDisplay() }
         await playback.performDirectPlayServerStreamFallback()
         #expect(playback.isLosslessRemuxAudioSuppressed)
         #expect(FLACDecisionProtocol.flacRequests == 0)
@@ -113,23 +114,39 @@ struct UnplayableRemuxAudioTests {
         )
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
         playback.losslessSiblingReplacedAudioStreamID = "4"
-        let restoreDisplay = Self.claimHDRDisplay()
-        defer { restoreDisplay() }
         await playback.performDirectPlayServerStreamFallback()
         #expect(playback.isLosslessRemuxAudioSuppressed)
         #expect(playback.losslessSiblingReplacedAudioStreamID == nil)
         #expect(playback.activeAudioStreamID == "4")
         #expect(FLACDecisionProtocol.flacRequests == 0)
-        #expect(FLACDecisionProtocol.transcodeRequests > 0)
+        // The pick plays as itself: an AC-3 copy remux (iOS spatial audio)
+        // or direct play (tvOS, SDR); never the sibling, never FLAC.
         #expect(playback.activeTranscodeSessionID != "flac-remux")
-        #expect(playback.debugInfo?.engine == .avPlayer)
-        #expect(playback.playbackSource?.hdrRemuxFallback == nil)
+        #expect(playback.remuxAudioConversion == nil)
+    }
+
+    /// No E-AC-3 remux either (the server refuses, or the SDR simulator
+    /// display closes the HDR gate): the HDR rungs and direct play follow.
+    @Test func aDeclinedRebuildContinuesDownTheLadder() async throws {
+        let (playback, _) = try failedFLACRemux(
+            streams: #"{"id":4,"streamType":2,"codec":"truehd","channels":8}"#,
+            activeAudioStreamID: "4",
+            host: "refuse.plex.invalid",
+            videoFields: #""bitDepth":10,"colorTrc":"smpte2084""#
+        )
+        defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
+        await playback.performDirectPlayServerStreamFallback()
+        #expect(playback.isLosslessRemuxAudioSuppressed)
+        #expect(FLACDecisionProtocol.flacRequests == 0)
+        #expect(playback.debugInfo?.decision.isDirectPlay == true)
+        #expect(playback.debugInfo?.engine == .vlcKit)
     }
 
     @Test func anOrdinaryFailureStillWalksTheHDRLadder() async throws {
         let (playback, engine) = try failedFLACRemux(
             streams: #"{"id":4,"streamType":2,"codec":"truehd","channels":8}"#,
-            activeAudioStreamID: "4"
+            activeAudioStreamID: "4",
+            videoFields: #""bitDepth":10,"colorTrc":"smpte2084""#
         )
         defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
         engine.unplayableRemuxAudio = nil
@@ -138,17 +155,10 @@ struct UnplayableRemuxAudioTests {
         #expect(playback.playbackSource?.hdrRemuxFallback != nil)
     }
 
-    /// The simulator's display is SDR, which closes the HDR remux gate; the
-    /// debug override opens it (`PlaybackCoordinator.remuxDisplaySupportsHDR`).
-    private static func claimHDRDisplay() -> () -> Void {
-        let key = "DuskScreenshotHDRDisplay"
-        let previous = UserDefaults.standard.object(forKey: key)
-        UserDefaults.standard.set("1", forKey: key)
-        return { UserDefaults.standard.set(previous, forKey: key) }
-    }
+}
 
-    // MARK: Fixtures (real init segments, 2-3 KB)
-
+/// Real init segments (2-3 KB), shared with `DolbyVision7ProxyTests`.
+enum UnplayableRemuxAudioFixtures {
     /// Jellyfin 12.4 HLS fMP4 remux of Tenet (HEVC DV 8.1 copy + DTS-HD MA
     /// 5.1 → FLAC): `dfLa` STREAMINFO 48 kHz, 6 ch, 32 bits per sample.
     static let jellyfinFLAC32Init = """
@@ -247,7 +257,12 @@ struct UnplayableRemuxAudioTests {
         AAAAAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAA
         HWRhdGEAAAABAAAAAExhdmY2Mi4xMi4xMDM=
         """
+
+    static func data(_ base64: String) -> Data {
+        Data(base64Encoded: base64, options: .ignoreUnknownCharacters) ?? Data()
+    }
 }
+
 
 /// Plex decisions: FLAC 8 ch when the profile asks for FLAC, else E-AC-3.
 /// Counts the transcode decision requests and those asking for FLAC.
@@ -264,6 +279,7 @@ private final class FLACDecisionProtocol: URLProtocol, @unchecked Sendable {
         let text = (url.absoluteString.removingPercentEncoding ?? url.absoluteString) + " " + headers
         let isDecision = url.path.contains("/transcode/")
         let asksFLAC = text.contains("audioCodec=flac")
+        let refused = url.host == "refuse.plex.invalid"
         if isDecision { Self.transcodeRequests += 1 }
         if isDecision, asksFLAC { Self.flacRequests += 1 }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -272,7 +288,7 @@ private final class FLACDecisionProtocol: URLProtocol, @unchecked Sendable {
             ? #"{"streamType":2,"codec":"flac","decision":"transcode","channels":8}"#
             : #"{"streamType":2,"codec":"eac3","decision":"\#(convertsAudio ? "transcode" : "copy")","channels":6}"#
         let body = """
-            {"MediaContainer":{"generalDecisionCode":1001,"Metadata":[{"Media":[{
+            {"MediaContainer":{"generalDecisionCode":\(refused ? 2000 : 1001),"Metadata":[{"Media":[{
             "container":"mp4","Part":[{"Stream":[
             {"streamType":1,"codec":"hevc","decision":"copy"},\(audio)
             ]}]}]}]}}
