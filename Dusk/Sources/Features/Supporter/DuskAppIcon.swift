@@ -10,6 +10,10 @@ import SwiftUI
 /// alternates come with an active subscription or a tip from Generous up, and
 /// Velvet/Emerald/Gilded/Sapphire only with an active subscription. `SupporterStore`
 /// switches back to the primary icon when a subscription lapses.
+///
+/// The Mac has no alternate-icon API: the choice is stored in UserDefaults
+/// and `MacDockIcon` draws it as the Dock icon while Dusk runs (Finder and a
+/// closed app keep the bundle icon). Same access rules as iOS.
 enum DuskAppIcon: String, CaseIterable, Identifiable {
     case dusk
     case dawn
@@ -59,7 +63,8 @@ enum DuskAppIcon: String, CaseIterable, Identifiable {
     }
 
     /// Bundled preview rendered by the icon generator; shown in the picker and
-    /// the supporter sheet's perk showcase on every platform.
+    /// the supporter sheet's perk showcase on every platform, and drawn as the
+    /// Dock icon on the Mac (`MacDockIcon`).
     var previewImageName: String {
         switch self {
         case .dusk: "IconPreviewDusk"
@@ -115,11 +120,26 @@ enum DuskAppIcon: String, CaseIterable, Identifiable {
         return !requiresSupporter || hasIconAccess
     }
 
+    /// The Mac's picked icon (raw value); absent means the default. Only the
+    /// Mac reads it; unconditional so the unit tests cover the decoding.
+    static let macSelectionDefaultsKey = "macAppIcon"
+
+    /// Reads a stored Mac selection; unknown or missing values are the default.
+    static func macSelection(from rawValue: String?) -> DuskAppIcon {
+        rawValue.flatMap(DuskAppIcon.init(rawValue:)) ?? .dusk
+    }
+
+    /// Mac launch: the icon the Dock shows before the first entitlement read.
+    /// A pick the cached entitlements no longer cover shows the default but
+    /// stays stored until a real read reverts it.
+    static func dockIconAtLaunch(stored: DuskAppIcon, shouldRevert: (DuskAppIcon) -> Bool) -> DuskAppIcon {
+        shouldRevert(stored) ? .dusk : stored
+    }
+
     @MainActor
     static var current: DuskAppIcon {
         #if os(macOS)
-        // The Mac ships only the default icon; there is no alternate-icon API.
-        return .dusk
+        return macSelection(from: UserDefaults.standard.string(forKey: macSelectionDefaultsKey))
         #else
         guard let activeName = UIApplication.shared.alternateIconName else { return .dusk }
         return allCases.first { $0.alternateIconName == activeName } ?? .dusk
@@ -128,7 +148,14 @@ enum DuskAppIcon: String, CaseIterable, Identifiable {
 
     @MainActor
     static func select(_ icon: DuskAppIcon) async throws {
-        #if !os(macOS)
+        #if os(macOS)
+        if icon == .dusk {
+            UserDefaults.standard.removeObject(forKey: macSelectionDefaultsKey)
+        } else {
+            UserDefaults.standard.set(icon.rawValue, forKey: macSelectionDefaultsKey)
+        }
+        MacDockIcon.show(icon)
+        #else
         guard UIApplication.shared.supportsAlternateIcons else { return }
         guard UIApplication.shared.alternateIconName != icon.alternateIconName else { return }
         try await UIApplication.shared.setAlternateIconName(icon.alternateIconName)
@@ -139,5 +166,54 @@ enum DuskAppIcon: String, CaseIterable, Identifiable {
 extension SupporterStore {
     func isUnlocked(_ icon: DuskAppIcon) -> Bool {
         icon.isUnlocked(hasIconAccess: hasIconAccess, hasActiveSubscription: hasActiveSubscription)
+    }
+}
+
+/// The App Icon picker's two groups, shared by the iOS sheet and the Mac
+/// Settings picker so both say the same thing about access.
+enum AppIconPickerGroup: CaseIterable, Identifiable {
+    case supporter
+    case exclusives
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .supporter: "Supporter Icons"
+        case .exclusives: "Subscriber Exclusives"
+        }
+    }
+
+    var icons: [DuskAppIcon] {
+        switch self {
+        case .supporter: DuskAppIcon.supporterIcons
+        case .exclusives: DuskAppIcon.subscriptionIcons
+        }
+    }
+
+    @MainActor
+    func footnote(for store: SupporterStore) -> String {
+        let subscribed = "Included with your subscription. If it ends, Dusk switches back to the default icon."
+        switch self {
+        case .supporter:
+            if store.hasIconTip {
+                return "Thanks for supporting Dusk — these came with your tip and are yours to keep."
+            }
+            if store.hasActiveSubscription { return subscribed }
+            return "Alternate icons come with an active subscription or a Generous tip or bigger. Everything else in Dusk stays free."
+        case .exclusives:
+            return store.hasActiveSubscription
+                ? subscribed
+                : "Velvet, Emerald, Gilded and Sapphire unlock while a Dusk Supporter subscription is active. Tips don't include them."
+        }
+    }
+
+    /// Applies an unlocked icon from a picker and records it.
+    @MainActor
+    static func apply(_ icon: DuskAppIcon, analytics: AnalyticsClient?) async {
+        analytics?.record(AnalyticsEvent(.supporterIconApplied, [
+            "icon": .string(icon.rawValue)
+        ]))
+        try? await DuskAppIcon.select(icon)
     }
 }

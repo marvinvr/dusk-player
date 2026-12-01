@@ -122,7 +122,7 @@ credentials — only call it from an explicit user action.
 - `SupporterIconShowcase` (in `SupporterView.swift`) previews all icons inside
   the sheet — the classic set, a hairline, then the subscriber exclusives
   (locked unless the subscription is active); unlocked tiles apply directly
-  (tap on iOS, select on tvOS). tvOS shows the exclusives as a second labeled
+  (tap on iOS, click on the Mac, select on tvOS). tvOS shows the exclusives as a second labeled
   row. Each row is a `.focusSection()` of `.card` buttons; a locked one moves
   focus to the first subscription plan (`onSelectLocked`), and the focused
   tile's name turns `TextPrimary` so it reads through the card's lift shadow in
@@ -131,15 +131,24 @@ credentials — only call it from an explicit user action.
   Manage section are focus sections too; the header is not. `AppIconPickerView`
   groups the same way ("Supporter Icons" / "Subscriber Exclusives"); locked
   tiles open the supporter sheet.
-- **macOS never mentions app icons** (App Review 5.6 rejected Mac 1.9.2 for
-  advertising them; the Mac has no alternate icons). The Mac reuses the iOS
-  sheet without `SupporterIconShowcase` (compiled out), the icon perks, the
-  tip perk line and the "Subscription perks…" note: the subscription card
-  lists only "Keeps Dusk free, ad-free and independent" and the footer says
-  supporting just keeps development going. Settings › Support (Mac) has no
-  perk list. The App Store Connect product descriptions are shared with the
-  Mac and still name the icons (owner action). Keep new icon copy out of Mac
-  code paths.
+- **macOS: Dock-only icons.** There is no Mac alternate-icon API. The pick is
+  stored in UserDefaults (`DuskAppIcon.macSelectionDefaultsKey`) and
+  `MacDockIcon` draws it as `NSApplication.applicationIconImage` from the
+  `IconPreview*` artwork in the macOS icon shape (824/1024 body, 185.4
+  continuous corners, soft low shadow, measured from the compiled
+  `DuskIcon.icns`); the default icon sets nil so the bundle icon returns.
+  Finder and the Dock after quitting keep the bundle icon, so every Mac icon
+  perk carries one line: "On the Mac, the icon shows in the Dock while Dusk is
+  open." (`MacAppIconPicker.dockNote`; Supporter showcase caption, Settings ›
+  Support footer, the picker). `SupporterStore.start()` shows the stored pick
+  from the cached entitlements before the first read (`dockIconAtLaunch`;
+  never clears it), and `enforceIconAccess` reverts a lapsed pick or shows a
+  confirmed one after every read. Picker: Settings › General › App Icon
+  (`MacAppIconPicker`, a sheet; groups and copy from `AppIconPickerGroup`,
+  shared with `AppIconPickerView`); selection is the system accent ring, no
+  brand tint. App Review 5.6 rejected Mac 1.9.2 for advertising icons the Mac
+  didn't have; release/1.9 stays icon-free on the Mac. Do not add a Dock tile
+  plugin. No Mac launch was used to verify the Dock rendering.
 
 ## Prompt Schedule
 

@@ -131,6 +131,13 @@ final class SupporterStore {
     func start() async {
         guard !started else { return }
         started = true
+        #if os(macOS)
+        // The Dock icon is the app's own drawing, gone on every quit: show
+        // the stored pick right away from the cached entitlements. Only the
+        // read below may clear the pick (a renewal made while Dusk was closed
+        // must not lose it).
+        MacDockIcon.show(DuskAppIcon.dockIconAtLaunch(stored: DuskAppIcon.current, shouldRevert: { shouldRevertIcon($0) }))
+        #endif
 
         startTransactionListener()
         await finishUnfinishedTransactions()
@@ -298,7 +305,15 @@ final class SupporterStore {
     /// which would stall every entitlement refresh behind it. If the app isn't
     /// active the switch fails and is retried on the next activation.
     private func enforceIconAccess() {
-        guard shouldRevertIcon(DuskAppIcon.current) else { return }
+        let icon = DuskAppIcon.current
+        guard shouldRevertIcon(icon) else {
+            #if os(macOS)
+            // A pick held back at launch on a stale cache comes back once
+            // the read confirms it.
+            MacDockIcon.show(icon)
+            #endif
+            return
+        }
         Task { try? await DuskAppIcon.select(.dusk) }
     }
 

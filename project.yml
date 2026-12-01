@@ -148,7 +148,8 @@ targets:
           - LaunchScreen-tvOS.storyboard
           - LaunchScreen.storyboard
           - AppIconsTV.xcassets
-          # Alternate icons are iOS/tvOS only; the Mac ships the default icon.
+          # The Mac's alternate icons are Dock-only, drawn at runtime from the
+          # IconPreview* images (MacDockIcon), so the .icon bundles stay out.
           - DuskIconDawn.icon
           - DuskIconMidnight.icon
           - DuskIconNeon.icon

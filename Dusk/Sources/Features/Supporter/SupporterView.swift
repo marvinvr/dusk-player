@@ -94,11 +94,7 @@ struct SupporterView: View {
                 VStack(spacing: SupporterLayout.sectionSpacing) {
                     header
 
-                    // The Mac has no alternate icons, so its page never
-                    // mentions them: supporting there only supports Dusk.
-                    #if !os(macOS)
                     SupporterIconShowcase()
-                    #endif
 
                     purchaseSections
 
@@ -754,16 +750,6 @@ struct SupporterView: View {
     /// Auto-renewal disclosure for the subscription offer (App Review 3.1.2).
     private static let renewalDisclosure = "Subscriptions renew automatically at the price shown until cancelled at least 24 hours before the end of the period. Payment is charged to your Apple Account."
 
-    #if os(macOS)
-    // The Mac has no alternate icons: no perk copy at all (App Review 5.6).
-    private static let footerText = "Everything in Dusk stays free either way — supporting just keeps development going."
-
-    private var subscriptionFootnote: String {
-        Self.renewalDisclosure + " Cancel anytime in your App Store settings."
-    }
-
-    private func tipPerk(for product: Product) -> String? { nil }
-    #else
     /// One-time tips from Generous up keep their icons; never say this about
     /// a subscription.
     private static let iconTipPerk = "Includes the six alternate icons, yours to keep"
@@ -779,7 +765,6 @@ struct SupporterView: View {
     private func tipPerk(for product: Product) -> String? {
         SupporterProduct(rawValue: product.id)?.isIconTip == true ? Self.iconTipPerk : nil
     }
-    #endif
 }
 
 // MARK: - iOS product row
@@ -903,10 +888,8 @@ private struct SupporterSubscriptionCard: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                #if !os(macOS)
                 perkRow("All ten alternate app icons")
                 exclusiveIconsPerk
-                #endif
                 perkRow("Keeps Dusk free, ad-free and independent")
             }
 
@@ -944,7 +927,6 @@ private struct SupporterSubscriptionCard: View {
             .frame(width: 14)
     }
 
-    #if !os(macOS)
     private var exclusiveIconsPerk: some View {
         HStack(alignment: .center, spacing: 10) {
             checkmark
@@ -969,7 +951,6 @@ private struct SupporterSubscriptionCard: View {
             }
         }
     }
-    #endif
 
     @ViewBuilder
     private var actions: some View {
@@ -1037,12 +1018,10 @@ private struct SupporterSubscriptionCard: View {
 
 // MARK: - Icon showcase
 
-// iOS and tvOS only: the Mac has no alternate icons and never advertises them.
-#if !os(macOS)
 /// Horizontal strip of every app icon variant: the supporter icons, then the
 /// subscriber exclusives after a hairline. Inside the supporter sheet it
 /// advertises the perks before purchase; unlocked tiles double as a quick
-/// picker (tap, or select on Apple TV, to apply).
+/// picker (tap, click on the Mac, or select on Apple TV, to apply).
 struct SupporterIconShowcase: View {
     @Environment(SupporterStore.self) private var store
     @State private var currentIcon: DuskAppIcon = .dusk
@@ -1270,6 +1249,16 @@ struct SupporterIconShowcase: View {
         return store.hasIconAccess
             ? "Select an icon to apply it. \(exclusives)."
             : "The subscription unlocks all ten icons. A Generous tip or bigger unlocks the six classic ones."
+        #elseif os(macOS)
+        let caption: String
+        if store.hasActiveSubscription {
+            caption = "Click an icon to apply it."
+        } else {
+            caption = store.hasIconAccess
+                ? "Click an icon to apply it. \(exclusives)."
+                : "The subscription unlocks all ten icons. A Generous tip or bigger unlocks the six classic ones."
+        }
+        return caption + " " + MacAppIconPicker.dockNote
         #else
         if store.hasActiveSubscription {
             return "Tap an icon to apply it."
@@ -1291,7 +1280,6 @@ struct SupporterIconShowcase: View {
         }
     }
 }
-#endif
 
 // MARK: - Layout
 

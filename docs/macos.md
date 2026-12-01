@@ -203,7 +203,7 @@ Shared UI / features
 - [x] Home, library grids, detail pages, search, playlists, watchlist, Live TV, photos, downloads compile and look Mac-native
 - [x] Hover effects and right-click context menus on posters
 - [x] Settings pages inside the Settings scene
-- [x] Supporter (StoreKit) on Mac without any icon mention; App icon picker hidden
+- [x] Supporter (StoreKit) on Mac; alternate icons as the running Dock icon (Settings › General › App Icon, `MacDockIcon`)
 
 Player
 - [x] AVPlayer engine on macOS (direct play, HDR/DV remux, DV7 proxy)
@@ -239,8 +239,10 @@ TestFlight build are still ahead.
   when you come back).
 - **Downloads** use a foreground `URLSession` on macOS: a download stops when
   the app quits.
-- **Compiled out on macOS:** alternate app icons (no Mac API; the Supporter
-  page and Settings › Support never mention them, App Review 5.6), in-app Safari (links open
+- **Alternate app icons are Dock-only** (no Mac API): `NSApplication.applicationIconImage`
+  while Dusk runs; Finder and the Dock after quitting show the default. See
+  `docs/supporter.md`.
+- **Compiled out on macOS:** in-app Safari (links open
   in the browser), AirPlay route picker, iOS touch/keyboard bridges,
   orientation, Always Play in Landscape, VLC PiP, AVAudioSession handling,
   the launch splash, the tab shells/More, Top Shelf.

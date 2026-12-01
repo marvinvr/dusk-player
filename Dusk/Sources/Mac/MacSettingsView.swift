@@ -132,6 +132,7 @@ struct MacSettingsSheet<Content: View>: View {
 private struct MacGeneralSettingsPane: View {
     @Environment(UserPreferences.self) private var preferences
     @Environment(MediaService.self) private var media
+    @AppStorage(DuskAppIcon.macSelectionDefaultsKey) private var storedIcon: String?
 
     var body: some View {
         @Bindable var preferences = preferences
@@ -145,6 +146,13 @@ private struct MacGeneralSettingsPane: View {
                 } label: {
                     Text("Appearance")
                     Text("System follows your Mac. Light and Dark override it for Dusk.")
+                }
+                MacSettingsSheetRow(
+                    title: "App Icon",
+                    summary: "\(DuskAppIcon.macSelection(from: storedIcon).displayName). Shows in the Dock while Dusk is open.",
+                    buttonTitle: "Choose…"
+                ) {
+                    MacAppIconPicker()
                 }
             }
 
@@ -722,7 +730,7 @@ private struct MacSupportSettingsPane: View {
     @State private var showsSupporter = false
 
     var body: some View {
-        MacSettingsPane(height: 160) {
+        MacSettingsPane(height: 340) {
             Section {
                 LabeledContent {
                     Button(supporterStore.isSupporter ? "Manage…" : "Learn More…") {
@@ -740,14 +748,31 @@ private struct MacSupportSettingsPane: View {
                 if let since = supporterStore.supporterSince {
                     LabeledContent("Supporter Since", value: since.formatted(date: .long, time: .omitted))
                 }
+            }
+
+            Section {
+                perk("app.gift", "Alternate App Icons", "Tips of Generous or more unlock six classic app icons.")
+                perk("sparkles", "Subscriber Exclusives", "The subscription adds four more: Velvet, Emerald, Gilded and Sapphire.")
+                perk("hammer", "Keeps Dusk Going", "Everything in Dusk stays free either way. Supporting pays for its development.")
+            } header: {
+                Text("What You Get")
             } footer: {
-                // The Mac has no alternate icons, so supporting unlocks
-                // nothing here; never advertise them (App Review 5.6, 1.9.2).
-                MacSettingsFooter("Supporting doesn’t unlock anything. It pays for Dusk’s development.")
+                MacSettingsFooter(MacAppIconPicker.dockNote)
             }
         }
         .sheet(isPresented: $showsSupporter) {
             SupporterView(context: .settings)
+        }
+    }
+
+    private func perk(_ systemImage: String, _ title: String, _ detail: String) -> some View {
+        Label {
+            Text(title)
+            Text(detail)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
         }
     }
 

@@ -226,6 +226,39 @@ struct SupporterEntitlementsTests {
         #expect(DuskAppIcon.sapphire.requiresSubscription)
     }
 
+    /// The Mac stores its pick as the raw value; anything else is the default.
+    @Test func macSelectionDecoding() {
+        #expect(DuskAppIcon.macSelection(from: nil) == .dusk)
+        #expect(DuskAppIcon.macSelection(from: "sapphire") == .sapphire)
+        #expect(DuskAppIcon.macSelection(from: "DuskIconSapphire") == .dusk)
+        for icon in DuskAppIcon.allCases {
+            #expect(DuskAppIcon.macSelection(from: icon.rawValue) == icon)
+        }
+    }
+
+    /// Mac launch shows the stored pick unless the cached entitlements no
+    /// longer cover it; the pick itself is only cleared by a real read.
+    @Test func macDockIconAtLaunch() {
+        let past = Date(timeIntervalSinceNow: -60)
+        let future = Date(timeIntervalSinceNow: 3600)
+        func atLaunch(_ icon: DuskAppIcon, tip: Bool, expiration: Date?) -> DuskAppIcon {
+            DuskAppIcon.dockIconAtLaunch(stored: icon) {
+                SupporterEntitlements.shouldRevertIcon(
+                    $0,
+                    hasActiveSubscription: false,
+                    hasIconTip: tip,
+                    lastKnownSubscriptionExpiration: expiration
+                )
+            }
+        }
+        #expect(atLaunch(.dusk, tip: false, expiration: nil) == .dusk)
+        #expect(atLaunch(.dawn, tip: true, expiration: nil) == .dawn)
+        #expect(atLaunch(.dawn, tip: false, expiration: past) == .dusk)
+        #expect(atLaunch(.velvet, tip: true, expiration: past) == .dusk)
+        // Not yet refreshed, but the cached period hasn't ended.
+        #expect(atLaunch(.velvet, tip: false, expiration: future) == .velvet)
+    }
+
     /// Every icon ships its picker preview and launch splash logo in the app.
     @Test func iconArtworkIsBundled() {
         for icon in DuskAppIcon.allCases {
