@@ -2397,8 +2397,18 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   drawable (cropping the overflow) instead of letterboxing it. Each rendering
   path applies it natively: AVPlayer flips `AVPlayerLayer.videoGravity`, VLCKit
   sets a crop ratio matching the drawable's aspect ratio (re-applied on layout
-  so rotation stays correct), and the Video Enhancement Metal renderer switches
-  its viewport from aspect-fit to aspect-fill. tvOS does not expose the control.
+  so rotation stays correct, and once more when libvlc's video output comes up,
+  because a crop set before the output exists can be replaced by an older one),
+  and the Video Enhancement Metal renderer switches its viewport from
+  aspect-fit to aspect-fill. tvOS does not expose the control.
+- Fit keeps the picture inside the safe area (#90): `PlayerSessionView` pads the
+  engine view by `PlayerOverlayLayout.videoInsets(safeArea:fillsScreen:isPad:)`,
+  so a 2.39:1 film letterboxes clear of the Dynamic Island and the rounded
+  corners. The insets are symmetric (the larger of leading/trailing, the top on
+  iPhone) so the picture stays centred; the home indicator's bottom inset and
+  iPad's status-bar top inset are left out. Zoom uses no insets and fills the
+  whole screen. Subtitle clearance measures the inset picture area. Cinema
+  pre-rolls (`PlayerPrerollView`) have no zoom control and always fit this way.
 - The choice is persisted **per orientation** and remembered across sessions via
   `UserPreferences.playerAspectFill(isLandscape:)` /
   `setPlayerAspectFill(_:isLandscape:)` (keys `playerAspectFillPortrait` /
