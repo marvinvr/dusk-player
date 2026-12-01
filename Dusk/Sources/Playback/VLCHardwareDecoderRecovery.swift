@@ -28,6 +28,8 @@ struct VLCHardwareDecoderRecovery {
     static let maximumRecoveries = 2
 
     private(set) var recoveries = 0
+    /// Every reopen this item gets has been used.
+    var isSpent: Bool { recoveries >= Self.maximumRecoveries }
     /// Mid-play failures seen on this item, reopened or not.
     private(set) var failures = 0
     /// Failures counted by the log bridge that are already accounted for.
@@ -61,19 +63,24 @@ struct VLCHardwareDecoderRecovery {
     /// Feed it every couple of seconds while the input is playing.
     /// `bridgeFailures` is the log bridge's never-reset failure count,
     /// `displayed` libvlc's displayed pictures for the current input.
+    /// `allowsReopen` false (interlaced video with the stutter transcode on,
+    /// see `VLCStutterTranscodeFallback`) counts failures but never reopens,
+    /// and drops a reopen that was already scheduled.
     mutating func evaluate(
         bridgeFailures: Int,
         displayed: Int,
         position: TimeInterval,
-        eligible: Bool
+        eligible: Bool,
+        allowsReopen: Bool = true
     ) -> Event? {
+        if !allowsReopen { pendingReopenPosition = nil }
         var event: Event?
         if bridgeFailures > failureBaseline {
             failureBaseline = bridgeFailures
             if inputHadPictures {
                 failures += 1
                 event = .failed
-                if recoveries < Self.maximumRecoveries {
+                if allowsReopen, recoveries < Self.maximumRecoveries {
                     pendingReopenPosition = position + Self.margin
                 }
             }

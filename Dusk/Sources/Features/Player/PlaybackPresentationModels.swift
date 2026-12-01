@@ -125,6 +125,12 @@ extension PlaybackPlaceholder {
     }
 }
 
+/// What the engine needs to know to ask for a stutter transcode.
+struct StutterTranscodeContext: Sendable, Equatable {
+    /// The server flags the playing video as interlaced.
+    var isInterlaced: Bool
+}
+
 struct PlaybackSource: Sendable {
     let url: URL
     let startPosition: TimeInterval?
@@ -195,6 +201,12 @@ struct PlaybackSource: Sendable {
     /// A server HLS stream whose master must be cut to its first variant
     /// (`PlaybackTraits.remuxNeedsVariantFilter`): never set for Plex.
     var filtersServerVariants = false
+
+    /// Set when this direct play may leave for a server transcode once the
+    /// picture stutters (`VLCStutterTranscodeFallback`): the setting is on
+    /// and the item is an online library file. Nil keeps the engine's
+    /// recoveries exactly as they are without it.
+    var stutterTranscode: StutterTranscodeContext? = nil
 
     /// Route the HLS playlists and init segment through `RemuxHLSLoader`.
     var usesRemuxHLSLoader: Bool {

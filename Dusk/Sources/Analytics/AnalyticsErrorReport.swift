@@ -112,6 +112,12 @@ enum AnalyticsErrorReason: String, Sendable {
     case directPlayToServerStream = "direct_play_to_server_stream"
     case liveTVTranscode = "live_tv_transcode"
     case remoteRefusalToLocal = "remote_refusal_to_local"
+    /// A stuttering direct play moved to a server transcode
+    /// (`VLCStutterTranscodeFallback`); with `engine_fallback_failed`, the
+    /// server could not deliver one.
+    case interlacedStutterTranscode = "interlaced_stutter_transcode"
+    case interlacedThermalTranscode = "interlaced_thermal_transcode"
+    case decoderStutterTranscode = "decoder_stutter_transcode"
     // engine_fallback_failed / transcode_failed
     case serverStreamUnavailable = "server_stream_unavailable"
     case serverStreamRequestFailed = "server_stream_request_failed"

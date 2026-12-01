@@ -146,6 +146,12 @@ final class PlaybackCoordinator {
     /// True after an attempt fails while its replacement is being prepared.
     /// Drives the continuous loading presentation.
     var isAutomaticDirectPlayFallbackActive = false
+    /// The item whose direct play asked for a stutter transcode. One attempt
+    /// per item, whether or not the server delivered.
+    @ObservationIgnored var stutterTranscodeItemID: String?
+    /// The stutter transcode attempt that is playing, so a track change
+    /// rebuilds it as a video conversion again and not as a video copy.
+    @ObservationIgnored var stutterTranscodeAttemptID: UUID?
     var isAutomaticDirectPlayFallbackPending: Bool {
         isAutomaticDirectPlayFallbackAvailable || isAutomaticDirectPlayFallbackActive
     }

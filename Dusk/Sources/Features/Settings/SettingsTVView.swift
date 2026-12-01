@@ -473,6 +473,13 @@ struct SettingsTVView: View {
 
             tvRowDivider
 
+            TVSettingsToggleRow(
+                title: "Transcode When Playback Stutters",
+                isOn: $preferences.transcodesWhenPlaybackStutters
+            )
+
+            tvRowDivider
+
             TVSettingsToggleRow(title: "Force AVPlayer", isOn: $preferences.forceAVPlayer)
 
             tvRowDivider

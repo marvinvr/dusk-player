@@ -43,6 +43,7 @@ final class UserPreferences {
         static let forceAVPlayer = "forceAVPlayer"
         static let forceVLCKit = "forceVLCKit"
         static let spatialAudioRemuxEnabled = "spatialAudioRemuxEnabled"
+        static let transcodesWhenPlaybackStutters = "transcodesWhenPlaybackStutters"
         static let hdrVideoRemuxEnabled = "hdrVideoRemuxEnabled"
         static let dolbyVision7ConversionEnabled = "dolbyVision7ConversionEnabled"
         static let appearanceMode = "appearanceMode"
@@ -246,6 +247,14 @@ final class UserPreferences {
     /// AVPlayer, so Atmos reaches HDMI and AirPods get spatial audio.
     var spatialAudioRemuxEnabled: Bool {
         didSet { UserDefaults.standard.set(spatialAudioRemuxEnabled, forKey: Keys.spatialAudioRemuxEnabled) }
+    }
+
+    /// Move a direct play to a server transcode (progressive H.264) when the
+    /// picture stutters on the device's software decoder: interlaced video,
+    /// or VideoToolbox lost for good. Off keeps the engine's own recoveries
+    /// only. See `VLCStutterTranscodeFallback`.
+    var transcodesWhenPlaybackStutters: Bool {
+        didSet { UserDefaults.standard.set(transcodesWhenPlaybackStutters, forKey: Keys.transcodesWhenPlaybackStutters) }
     }
 
     /// Play HDR files only VLCKit could direct play (HDR10, HDR10+, HLG,
@@ -598,6 +607,7 @@ final class UserPreferences {
         self.forceAVPlayer = forceAVPlayer
         self.forceVLCKit = forceVLCKit
         self.spatialAudioRemuxEnabled = defaults.object(forKey: Keys.spatialAudioRemuxEnabled) as? Bool ?? true
+        self.transcodesWhenPlaybackStutters = defaults.object(forKey: Keys.transcodesWhenPlaybackStutters) as? Bool ?? true
         self.hdrVideoRemuxEnabled = defaults.object(forKey: Keys.hdrVideoRemuxEnabled) as? Bool ?? true
         self.dolbyVision7ConversionEnabled = defaults.object(forKey: Keys.dolbyVision7ConversionEnabled) as? Bool ?? true
         self.appearanceMode = appearanceMode

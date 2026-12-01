@@ -295,6 +295,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     /// Reopens in place when VideoToolbox gave up mid-play. Per item: a reopen
     /// keeps its budget (`playbackDiagnostics` resets do not touch it).
     @ObservationIgnored private var hardwareDecoderRecovery = VLCHardwareDecoderRecovery()
+    /// Asks for a server transcode when the picture stutters on an item the
+    /// source allows it for (`PlaybackSource.stutterTranscode`).
+    @ObservationIgnored private var stutterTranscodeFallback = VLCStutterTranscodeFallback()
+    var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { stutterTranscodeFallback.request }
     private(set) var currentVideoQuality: PlaybackVideoQuality?
     @ObservationIgnored private var lastVideoQualityRefresh: Date?
     @ObservationIgnored private var smoothedVideoBitrate: Double?
@@ -651,6 +655,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         trueHDDecoderFailureBaseline = VLCLibraryLogBridge.shared.trueHDDecoderFailures
         hardwareDecoderRecovery.reset(failureBaseline: VLCLibraryLogBridge.shared.hardwareVideoDecoderFailures)
         interlacedDetectionBaseline = VLCLibraryLogBridge.shared.interlacedVideoDetections
+        stutterTranscodeFallback.reset()
         itemOpenedAt = Date()
         lostFrameWindow.reset()
         failedAudioDecoderTrackID = nil
@@ -1840,7 +1845,24 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         // While software decoding plays out to a scheduled reopen, a re-seek
         // would only add a second interruption.
         let watchdogEligible = eligible && hardwareDecoderRecovery.pendingReopenPosition == nil
-        guard let symptom = videoWatchdog.evaluate(sample, eligible: watchdogEligible) else { return }
+        let symptom = videoWatchdog.evaluate(sample, eligible: watchdogEligible)
+        if currentSource?.stutterTranscode != nil,
+           let reason = stutterTranscodeFallback.evaluate(VLCStutterTranscodeFallback.Input(
+               interlaced: isPlayingInterlacedVideo,
+               hardwareRecoverySpent: hardwareDecoderRecovery.isSpent,
+               symptom: symptom,
+               thermalState: ProcessInfo.processInfo.thermalState,
+               eligible: watchdogEligible
+           )) {
+            // The coordinator's direct-play watch picks the request up and
+            // reopens on a server transcode; a re-seek now would only add a
+            // second interruption.
+            vlcKitEngineLogger.notice(
+                "VLCKit asking for a server transcode (\(reason.rawValue, privacy: .public)) at \(sample.position, format: .fixed(precision: 1), privacy: .public)s: displayed \(stats.displayedPictures, privacy: .public), lost \(stats.lostPictures, privacy: .public), decoder \(VLCLibraryLogBridge.shared.currentVideoDecoderModule ?? "unknown", privacy: .public)"
+            )
+            return
+        }
+        guard let symptom else { return }
 
         let reason: AnalyticsErrorReason
         let dropped: Int?
@@ -2012,6 +2034,13 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         return parts.joined(separator: " · ")
     }
 
+    /// The server flags the video as interlaced, or libvlc found interlaced
+    /// pictures on this item. Only asked while a stutter transcode is possible.
+    private var isPlayingInterlacedVideo: Bool {
+        currentSource?.stutterTranscode?.isInterlaced == true
+            || VLCLibraryLogBridge.shared.interlacedVideoDetections > interlacedDetectionBaseline
+    }
+
     /// VideoToolbox gave up mid-play: libvlc decodes in software for the rest
     /// of the input and no seek brings the hardware decoder back. Returns true
     /// when it reopened the input. See `VLCHardwareDecoderRecovery`.
@@ -2025,7 +2054,9 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             bridgeFailures: bridge.hardwareVideoDecoderFailures,
             displayed: max(0, Int(stats.displayedPictures)),
             position: position,
-            eligible: eligible
+            eligible: eligible,
+            allowsReopen: currentSource?.stutterTranscode == nil
+                || VLCStutterTranscodeFallback.allowsHardwareDecoderReopen(interlaced: isPlayingInterlacedVideo)
         )
         updateVideoDecoderDiagnostics()
         switch event {

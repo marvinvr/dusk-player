@@ -871,6 +871,9 @@ struct SettingsIOSView: View {
                 .foregroundStyle(Color.duskTextPrimary)
                 .disabled(!preferences.hdrVideoRemuxEnabled)
 
+            Toggle("Transcode When Playback Stutters", isOn: $preferences.transcodesWhenPlaybackStutters)
+                .foregroundStyle(Color.duskTextPrimary)
+
             Toggle("Force AVPlayer", isOn: $preferences.forceAVPlayer)
                 .foregroundStyle(Color.duskTextPrimary)
 

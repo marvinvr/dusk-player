@@ -34,6 +34,8 @@ extension PlaybackCoordinator {
         let wasPlaying = engine?.state != .paused
         let playbackDecision: PlaybackDecision = isPlexServerStreamSession ? debugInfo.decision : .serverStream
         let engineType: PlaybackEngineType = isPlexServerStreamSession ? debugInfo.engine : .avPlayer
+        // A stutter transcode stays one when a track change rebuilds it.
+        let isStutterTranscode = stutterTranscodeAttemptID == debugInfo.attemptID
         do {
             try await media.selectStreams(
                 partID: debugInfo.part.id, audioStreamID: activeAudioStreamID,
@@ -53,7 +55,9 @@ extension PlaybackCoordinator {
                     sessionIdentifier: activePlaybackSessionIdentifier ?? UUID().uuidString,
                     transcodeSessionID: sessionID, audioStreamID: activeAudioStreamID,
                     subtitleStreamID: activeSubtitleStreamID,
-                    forceVideoTranscode: StreamResolver.containsAV1(debugInfo.media), serverID: serverID
+                    forceVideoTranscode: StreamResolver.containsAV1(debugInfo.media),
+                    stutterFallback: isStutterTranscode,
+                    serverID: serverID
                 )
             }
             guard !Task.isCancelled, !didFinalizeCurrentSession,
@@ -76,8 +80,10 @@ extension PlaybackCoordinator {
             activeTranscodeSessionID = sessionID
             confirmServerStreamOnFirstFrame(result, serverID: serverID)
             remuxAudioConversion = nil
+            let attemptID = UUID()
+            if isStutterTranscode { stutterTranscodeAttemptID = attemptID }
             activateReplacementAttempt(
-                transitionLabel: reason, attemptID: UUID(), details: details, itemID: itemID,
+                transitionLabel: reason, attemptID: attemptID, details: details, itemID: itemID,
                 media: debugInfo.media, part: debugInfo.part, playbackURL: result.url,
                 sanitizedURL: media.sanitizedPlaybackURLString(for: result.url),
                 playbackDecision: playbackDecision, engineType: engineType, resolverReason: reason,

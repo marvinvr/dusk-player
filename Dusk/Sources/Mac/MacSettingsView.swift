@@ -323,6 +323,10 @@ private struct MacPlaybackSettingsPane: View {
                     Text("Plays profile 7 (UHD Blu-ray) video as Dolby Vision. Turn off if those titles misbehave.")
                 }
                 .disabled(!preferences.hdrVideoRemuxEnabled)
+                Toggle(isOn: $preferences.transcodesWhenPlaybackStutters) {
+                    Text("Transcode When Playback Stutters")
+                    Text("Has the server re-encode a video that doesn’t play smoothly here.")
+                }
                 Toggle(isOn: $preferences.forceAVPlayer) {
                     Text("Force AVPlayer")
                     Text("Skips automatic engine selection. May fail on formats it can’t play.")
@@ -334,7 +338,7 @@ private struct MacPlaybackSettingsPane: View {
             } header: {
                 Text("Advanced")
             } footer: {
-                MacSettingsFooter("Your Plex server repackages the file without re-encoding it, so quality stays the original’s.")
+                MacSettingsFooter("For Dolby and HDR titles your server repackages the file without re-encoding it, so quality stays the original’s.")
             }
         }
     }

@@ -192,6 +192,10 @@ protocol PlaybackEngine: AnyObject {
     /// The engine's own state for error reports (decoder, thermal state,
     /// lost pictures…). See `AnalyticsPlaybackDiagnostics`.
     var errorReportingDiagnostics: AnalyticsPlaybackDiagnostics { get }
+    /// Set once when the engine wants the item moved to a server transcode
+    /// because the picture stutters (`VLCStutterTranscodeFallback`). The
+    /// coordinator's direct-play watch acts on it. VLCKit only.
+    var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { get }
 
     // MARK: - Track Selection
 
@@ -305,6 +309,7 @@ extension PlaybackEngine {
             frameRate: currentVideoQuality?.frameRate
         )
     }
+    var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { nil }
     func setVideoFillEnabled(_ enabled: Bool) {}
 
     // Default: subtitle sizing is engine-specific; engines that render text

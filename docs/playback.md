@@ -1852,6 +1852,62 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   turns choppy on device, these two rows separate a VT loss from a throttled
   hardware path.
 
+### Stutter transcode fallback (interlaced video, VideoToolbox lost for good)
+- Why: Apple's hardware H.264 decoder refuses interlaced streams. A
+  VideoToolbox session that requires hardware fails at create with -12911
+  (`kVTVideoDecoderMalfunctionErr`) for field pictures (PAFF) and MBAFF
+  alike (Apple Silicon Mac, 1080i encodes and the H.264 conformance streams;
+  the M1 iPad logs the same error through libvlc, which asks for hardware
+  only). AVPlayer plays such a file through Apple's software decoder, so no
+  client route puts interlaced H.264 on hardware. libvlc decodes it with
+  avcodec plus a deinterlacer: about 50 % of a core against 5 % for
+  progressive on the iPad. That ran 47 minutes clean there; an Apple TV is
+  unmeasured, and the field symptom (choppy picture, audio fine) fits a
+  device that cannot keep up.
+- What: the server deinterlaces and re-encodes to progressive H.264, which
+  every device decodes in hardware (`StreamIntent.stutterFallback`).
+  Measured on PMS 1.43.5 and Jellyfin 12.4 with the 1080i test files (TS and
+  MKV), as `duskcompare`: both answer with progressive 1080p H.264 in
+  MPEG-TS HLS and need no deinterlace parameter; both servers' ffmpeg
+  command lines show `yadif` on the interlaced source. The real answers are
+  fixtures (`plex-decision-stutter-fallback-1080i`,
+  `jellyfin-playback-info-device-test-1080i-stutter-fallback`). Plex: `directStream=0` with the H.264/MPEG-TS
+  target; the provider refuses an answer whose video is not converted to
+  H.264. Jellyfin: `AllowVideoStreamCopy=false`, H.264 in `ts`, SDR.
+- When (`VLCStutterTranscodeFallback`, pure, fed from
+  `VLCKitEngine.checkVideoPipeline`):
+  - Interlaced video (the stream's `isInterlaced`, from Plex `scanType` or
+    Jellyfin `IsInterlaced`, or libvlc's own "Detected interlaced video" /
+    VideoToolbox interlace abort): the hardware decoder recovery never
+    reopens (`allowsReopen: false` also drops a reopen scheduled before
+    libvlc found the interlacing). The first watchdog symptom, or the
+    thermal state rising to `serious` for three steady samples, asks for
+    the transcode. A device already hot when the item started is not a rise.
+  - Progressive video: the hardware decoder recovery keeps its two reopens.
+    Once they are spent, the next watchdog symptom asks for the transcode.
+  - The stutter signal is the watchdog's symptom, so start-up, seeks,
+    pauses and a starving network never count. The request replaces that
+    one re-seek.
+- How: the engine sets `stutterTranscodeRequest`; the coordinator's
+  direct-play watch calls `performStutterTranscodeFallback`, which asks for
+  the stream while the direct play keeps running and swaps only when the
+  server confirms a converted video (`.serverStream` on AVPlayer, same
+  position, play/pause state kept). One attempt per item
+  (`stutterTranscodeItemID`); a declined or failed request leaves the direct
+  play and the engine's usual re-seeks in place. A track change on that
+  stream rebuilds it as a stutter transcode again, not as a video copy.
+- Scope: online library direct play on VLCKit only
+  (`PlaybackSource.stutterTranscode`). Never at startup, never for
+  downloads, Live TV, IPTV or SharePlay (the watchdog does not run there).
+  Interlaced files still start as direct play.
+- `transcodesWhenPlaybackStutters` (default on, "Transcode When Playback
+  Stutters" under Playback › Advanced on every platform). Off leaves
+  `stutterTranscode` nil: the watchdog and the hardware decoder recovery
+  behave exactly as before.
+- Not covered: a file Plex reports as progressive that turns interlaced
+  mid-file is transcoded, but Plex may not deinterlace that part. The
+  transcode is H.264 SDR, so an HDR file that ends up here loses HDR.
+
 ### VLCKit vsync pacing (choppy for minutes, then fine again)
 - 2.0.0 (388/389) on Apple TV 4K: plain 1080p H.264 MKV (a fresh Bluray
   remux, then also B99 S08E08) goes choppy after ~8–30 min while the audio
@@ -3350,6 +3406,9 @@ Plex clients do. There is no app setting: the server decides.
   also disables both. `dolbyVision7ConversionEnabled` (default on; "Dolby
   Vision 7 → 8.1" on both, disabled while HDR is off) gates the on-device
   profile 7 conversion.
+- `transcodesWhenPlaybackStutters` (default on; "Transcode When Playback
+  Stutters" under Playback Advanced on every platform) gates the stutter
+  transcode fallback.
 - Settings UI is split by platform; shared labels/options live in
   `SettingsSupport`.
 - Adding a playback preference usually requires edits in `UserPreferences`,

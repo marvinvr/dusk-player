@@ -717,6 +717,8 @@ extension PlaybackCoordinator {
             hiddenUpNextAdvance = nil
             // A new item gets its own one-shot auto-skips.
             spentAutoSkipMarkerIDs = []
+            stutterTranscodeItemID = nil
+            stutterTranscodeAttemptID = nil
             manuallySelectedAudioStreamID = nil
             manuallySelectedSubtitleStreamID = nil
             didFinalizeCurrentSession = false
@@ -833,7 +835,8 @@ extension PlaybackCoordinator {
                 credentialPolicy: self.media.playback(for: serverID).credentialPolicy,
                 traits: self.media.playback(for: serverID).traits,
                 filtersServerVariants: playbackDecision.isServerHLSStream
-                    && self.media.playback(for: serverID).traits.remuxNeedsVariantFilter
+                    && self.media.playback(for: serverID).traits.remuxNeedsVariantFilter,
+                stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part)
             )
             debugInfo = PlaybackDebugInfo(
                 title: details.title,
@@ -1489,7 +1492,8 @@ extension PlaybackCoordinator {
             credentialPolicy: self.media.playback(for: activePlaybackServerID).credentialPolicy,
             traits: self.media.playback(for: activePlaybackServerID).traits,
             filtersServerVariants: playbackDecision.isServerHLSStream
-                && self.media.playback(for: activePlaybackServerID).traits.remuxNeedsVariantFilter
+                && self.media.playback(for: activePlaybackServerID).traits.remuxNeedsVariantFilter,
+            stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part)
         )
         debugInfo = PlaybackDebugInfo(
             title: details.title,
@@ -1912,6 +1916,16 @@ extension PlaybackCoordinator {
                       let engine = self.engine else {
                     return
                 }
+                if let reason = engine.stutterTranscodeRequest,
+                   self.debugInfo?.decision.isDirectPlay == true,
+                   let itemID = self.itemID, self.stutterTranscodeItemID != itemID {
+                    // One attempt per item. The watch stays armed: a declined
+                    // transcode leaves the direct play running.
+                    self.stutterTranscodeItemID = itemID
+                    await self.performStutterTranscodeFallback(reason: reason)
+                    if Task.isCancelled { return }
+                    continue
+                }
                 guard engine.state == .error || engine.error != nil else { continue }
 
                 // One-shot: consume the watch before attempting the swap so a
@@ -1966,6 +1980,116 @@ extension PlaybackCoordinator {
                 )
                 return
             }
+        }
+    }
+
+    /// What lets a direct play ask for a stutter transcode, or nil: the
+    /// setting is on and the session is an online library direct play.
+    func stutterTranscodeContext(decision: PlaybackDecision, part: MediaPart) -> StutterTranscodeContext? {
+        guard preferences.transcodesWhenPlaybackStutters, decision.isDirectPlay else { return nil }
+        return StutterTranscodeContext(isInterlaced: StreamResolver.containsInterlacedVideo(inPart: part))
+    }
+
+    /// The engine reported a picture it cannot keep smooth
+    /// (`VLCStutterTranscodeFallback`): reopen at the same position on a
+    /// server transcode to progressive H.264. The direct play keeps running
+    /// until the server has answered; when it declines, nothing changes.
+    func performStutterTranscodeFallback(reason: VLCStutterTranscodeFallback.Reason) async {
+        guard !didFinalizeCurrentSession,
+              !activePlaybackUsesLocalDownload,
+              !isSwitchingQuality,
+              let details = activeItemDetails,
+              let itemID,
+              let debugInfo,
+              debugInfo.decision.isDirectPlay,
+              let engine,
+              let mediaIndex = details.media.firstIndex(where: { $0.id == debugInfo.media.id }),
+              let part = details.media[mediaIndex].parts.first else {
+            return
+        }
+        let media = details.media[mediaIndex]
+        let analyticsReason: AnalyticsErrorReason = switch reason {
+        case .interlacedStutter: .interlacedStutterTranscode
+        case .interlacedThermal: .interlacedThermalTranscode
+        case .stutterAfterDecoderRecovery: .decoderStutterTranscode
+        }
+        let playbackSessionID = activePlaybackSessionIdentifier ?? UUID().uuidString
+        activePlaybackSessionIdentifier = playbackSessionID
+        let transcodeSessionID = UUID().uuidString
+        let expectedPresentationID = playerPresentationID
+        let serverID = activePlaybackServerID
+
+        playbackSessionLogger.notice(
+            "Playback attempt \(debugInfo.attemptLabel, privacy: .public) stutters on direct play for ratingKey \(itemID, privacy: .public) (\(reason.rawValue, privacy: .public)); asking for a server transcode"
+        )
+
+        do {
+            let result = try await self.media.serverStreamURL(
+                itemID: itemID,
+                mediaIndex: mediaIndex,
+                sessionIdentifier: playbackSessionID,
+                transcodeSessionID: transcodeSessionID,
+                audioStreamID: activeAudioStreamID,
+                subtitleStreamID: activeSubtitleStreamID,
+                stutterFallback: true,
+                serverID: serverID
+            )
+
+            guard !didFinalizeCurrentSession,
+                  playerPresentationID == expectedPresentationID,
+                  self.itemID == itemID,
+                  self.debugInfo?.decision.isDirectPlay == true,
+                  !isSwitchingQuality else {
+                stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
+                return
+            }
+
+            // Only a converted video helps: a copy is the same stream again.
+            guard case .transcodeAvailable = result.outcome, result.decisions.video == .convert else {
+                stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
+                ErrorReporter.report(.engineFallbackFailed, reason: analyticsReason, position: engine.currentTime)
+                playbackSessionLogger.error(
+                    "Stutter transcode unavailable for ratingKey \(itemID, privacy: .public) (outcome \(String(describing: result.outcome), privacy: .public), \(result.decisions.logDescription, privacy: .public)); staying on direct play"
+                )
+                return
+            }
+
+            let resumePosition = max(0, engine.currentTime)
+            let wasPlaying = engine.state != .paused
+            // Reported before the swap so it carries the stuttering engine's
+            // decoder, thermal state and lost frames.
+            ErrorReporter.report(.engineFallback, reason: analyticsReason, engine: .vlcKit, position: resumePosition)
+            activeTranscodeSessionID = transcodeSessionID
+            confirmServerStreamOnFirstFrame(result, serverID: serverID)
+            let cause = switch reason {
+            case .interlacedStutter: "interlaced video stuttered in software decode"
+            case .interlacedThermal: "interlaced video heated the device"
+            case .stutterAfterDecoderRecovery: "video stuttered after the hardware decoder was lost"
+            }
+            let attemptID = UUID()
+            stutterTranscodeAttemptID = attemptID
+            activateReplacementAttempt(
+                transitionLabel: "moving to a server transcode after stutter",
+                attemptID: attemptID,
+                details: details,
+                itemID: itemID,
+                media: media,
+                part: part,
+                playbackURL: result.url,
+                sanitizedURL: self.media.sanitizedPlaybackURLString(for: result.url),
+                playbackDecision: .serverStream,
+                engineType: preferences.forceVLCKit ? .vlcKit : .avPlayer,
+                resolverReason: "Server transcode to progressive H.264: \(cause)",
+                videoEnhancementRequest: .disabled,
+                startPosition: resumePosition,
+                shouldAutoPlay: wasPlaying
+            )
+        } catch {
+            stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
+            ErrorReporter.report(.engineFallbackFailed, reason: analyticsReason, error: error)
+            playbackSessionLogger.error(
+                "Stutter transcode request failed for ratingKey \(itemID, privacy: .public): \(error.localizedDescription, privacy: .public); staying on direct play"
+            )
         }
     }
 
