@@ -119,6 +119,12 @@ final class PlayerViewModel {
     /// bottom-right Up Next poster.
     var upNextPosterHandler: (@MainActor (PlexMarker?) -> Void)?
     @ObservationIgnored var lastNotifiedCreditsMarkerID: Int?
+    /// Counts the seeks this player asked the engine for: the viewer's skips
+    /// and scrubs, marker skips. Once the poster is up, only one of these (or
+    /// a jump far before the credits) takes it down again (#92).
+    @ObservationIgnored var requestedSeekCount = 0
+    /// `requestedSeekCount` when the current credits marker was reported.
+    @ObservationIgnored var requestedSeekCountAtCreditsReached = 0
     /// The reached credits marker when it gets a Skip Credits chip instead of
     /// the poster: nothing plays after this item, or Up Next During Credits is
     /// off while Auto-Skip Credits would have advanced through the card.

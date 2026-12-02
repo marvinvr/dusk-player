@@ -2761,7 +2761,14 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   `presentUpNextPosterIfPossible`, which resolves the next episode and raises the
   poster. `reachedCreditsMarker` stays set from the marker start through the end
   of the episode (based on actual playback time), and clears if the user seeks
-  back before the credits, which dismisses the poster. The poster's `mode` is
+  back before the credits, which dismisses the poster. Once raised, only a seek
+  the player asked for (`PlayerViewModel.seek` / `commitScrub`, counted in
+  `requestedSeekCount`) or a position more than `creditsExitTolerance` (10 s)
+  before the marker takes it down (#92): the engine landing a little before the
+  credits on its own (a keyframe snap after a reopen or re-seek in place, a
+  reload reading duration 0) used to dismiss it, replay the seconds, cross the
+  marker and raise it again, in an endless loop. Tests:
+  `DuskTests/UpNextCreditsLatchTests.swift`. The poster's `mode` is
   computed once from preferences:
   - `timedAutoplay` (continuous play + auto-skip credits on): a pause-aware
     countdown of `continuousPlayCountdown` runs; on expiry the next episode plays

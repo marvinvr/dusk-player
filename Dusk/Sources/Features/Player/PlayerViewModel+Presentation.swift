@@ -152,7 +152,7 @@ extension PlayerViewModel {
     /// Synthesized credits marker for items Plex has no marker for. Spans
     /// `duration − clamp(4% of duration, 45 s, 2 min)` to the end. Never added
     /// to `markers`, so it can't surface a "Skip" button (which only intros do).
-    private var estimatedCreditsMarker: PlexMarker? {
+    var estimatedCreditsMarker: PlexMarker? {
         guard duration > 0 else { return nil }
         let durationMs = duration * 1000
         let leadMs = min(
