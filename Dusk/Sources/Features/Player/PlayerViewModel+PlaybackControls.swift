@@ -107,15 +107,44 @@ extension PlayerViewModel {
     /// can raise or dismiss the bottom-right Up Next poster. Debounced by marker
     /// id so it only fires on genuine transitions, and skipped while scrubbing so
     /// a preview drag doesn't flap the poster.
+    ///
+    /// Once raised, the poster stays through anything the engine does on its
+    /// own (#92). The engine can land a little before the credits by itself:
+    /// a reopen or re-seek in place resumes from the keyframe before the
+    /// position, and a reload reads duration 0 for a moment. Dismissing on
+    /// that replayed the same seconds, crossed the marker again and raised
+    /// the poster again, in a loop the viewer could only leave by skipping
+    /// forward. Only a seek this player asked for, or a position well before
+    /// the credits (a system remote seek), leaves them.
     private func updateUpNextPosterNotification() {
         guard !isScrubbing else { return }
 
-        let markerID = reachedCreditsMarker?.id
-        guard markerID != lastNotifiedCreditsMarkerID else { return }
+        let marker = reachedCreditsMarker
+        guard marker?.id != lastNotifiedCreditsMarkerID else { return }
+        if marker == nil, let latchedID = lastNotifiedCreditsMarkerID,
+           !hasLeftCredits(markerID: latchedID) {
+            return
+        }
 
-        lastNotifiedCreditsMarkerID = markerID
+        lastNotifiedCreditsMarkerID = marker?.id
+        requestedSeekCountAtCreditsReached = requestedSeekCount
         creditsMarkerWithoutUpNextID = nil
-        upNextPosterHandler?(reachedCreditsMarker)
+        upNextPosterHandler?(marker)
+    }
+
+    /// How far before the credits the engine may land on its own (a keyframe
+    /// snap) without the poster going away.
+    static let creditsExitTolerance: TimeInterval = 10
+
+    private func hasLeftCredits(markerID: String) -> Bool {
+        if requestedSeekCount != requestedSeekCountAtCreditsReached { return true }
+        guard duration > 0 else { return false }
+        let startMs = markerID == Marker.estimatedCreditsID
+            ? estimatedCreditsMarker?.startTimeOffset
+            : markers.first { $0.id == markerID }?.startTimeOffset
+        // The marker itself is gone: nothing left to hold on to.
+        guard let startMs else { return true }
+        return currentTime < TimeInterval(startMs) / 1000 - Self.creditsExitTolerance
     }
 
     func togglePlayPause() {
@@ -293,6 +322,7 @@ extension PlayerViewModel {
         userInteractionHandler?()
         let targetPosition = scrubPosition
         // Final position the user deliberately chose — seek frame-accurately.
+        requestedSeekCount += 1
         engine.seek(to: targetPosition, precise: true)
         isScrubbing = false
 
@@ -397,6 +427,7 @@ extension PlayerViewModel {
         if userInitiated { userInteractionHandler?() }
         let clampedPosition = clampedSeekPosition(position)
 
+        requestedSeekCount += 1
         engine.seek(to: clampedPosition, precise: precise)
 
         if revealControls {
