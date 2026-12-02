@@ -426,6 +426,9 @@ private struct MacPlayerSessionView: View {
         .sheet(isPresented: $vm.showAudioPicker) {
             MacPlayerAudioOffsetSheet(onDone: { viewModel.showAudioPicker = false })
         }
+        .sheet(isPresented: $vm.showSubtitleDelay) {
+            MacPlayerSubtitleDelaySheet(onDone: { viewModel.showSubtitleDelay = false })
+        }
     }
 
     // MARK: - Layers
@@ -588,7 +591,8 @@ private struct MacPlayerSessionView: View {
     private var isKeyboardEnabled: Bool {
         !viewModel.showSubtitleSearch &&
             !viewModel.showPlaybackInfo &&
-            !viewModel.showAudioPicker
+            !viewModel.showAudioPicker &&
+            !viewModel.showSubtitleDelay
     }
 
     /// See `PlayerSessionView.hasVisiblePlaybackError`.

@@ -3075,6 +3075,46 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   the sheet/panel; `reopensAudioOptionsAfterEngineSwitch` reopens it once the
   new player's tracks are in.
 
+## Subtitle Delay
+
+- One "Subtitle Delay" control in the existing subtitle UI, only while a
+  subtitle the device renders is selected (`PlaybackCoordinator.canAdjustSubtitleDelay`
+  → `SubtitleDelayPolicy.isAvailable`): iOS a `Stepper` section under the
+  Subtitles sheet's tracks (`PlayerSubtitleDelaySection`), tvOS −/value/+/Reset
+  after the panel's subtitle tracks, Mac a "Subtitle Delay…" item in the
+  Subtitles menu opening `MacPlayerSubtitleDelaySheet`. 0.1 s steps, ±10 s,
+  positive = later, shown as "+0.5 s"/"−1.2 s" (whole milliseconds, no drift).
+- Per item: `SubtitleDelayStore` (UserDefaults `subtitleDelays`, keyed server +
+  item, capped at 100, oldest dropped, zero not stored). The new item's value is
+  restored where its session commits (`restoreSubtitleDelay`), other items start
+  at 0; replacements of the same item (track/remux rebuilds, fallbacks, the
+  VLCKit switches) push `subtitleDelayMilliseconds` into the new engine. Live
+  TV/IPTV get a session-only value.
+- VLCKit: `currentVideoSubTitleDelay` (µs), re-applied on `.playing` like the
+  audio delay (a new input starts at 0). Works for every subtitle libvlc
+  renders (embedded, sidecar, PGS/ASS), so `canDelaySelectedSubtitle` is true.
+- AVPlayer (direct play mov_text/tx3g, remux and Jellyfin WebVTT renditions):
+  `canDelaySelectedSubtitle` = a legible option is selected. A non-zero delay
+  adds a second `AVPlayerItemLegibleOutput` with
+  `advanceIntervalForDelegateInvocation` = range + 0.5 s (negative delays need
+  cues early) and `suppressesPlayerRendering`; its cues go into
+  `SubtitleCueTimeline` and a 20 Hz tick draws the shifted cue through
+  `LiftedCueOverlay` (which measures the picture itself when no Up Next
+  clearance did). Flushed on seek, `outputSequenceWasFlushed` and track change.
+  The output stays for the rest of the item, also back at 0: removing a legible
+  output mid-item stalled the other output's cues and stranded the overlay in
+  the simulator.
+- Hidden, not dimmed, where it cannot work: Off, Plex server streams/transcodes
+  (subtitle burned in, no legible option), AirPlay. Limits: right after a seek a
+  positive delay shows nothing until the first cue after the seek point plus the
+  delay; in Picture in Picture an AVPlayer session with a non-zero delay shows
+  no subtitles (the overlay is not in the PiP window).
+- Verification: `SubtitleDelayTests` (policy, timeline, store). Sim recipe: a
+  wrapper around the dusk-screenshots mock serving a clip with a burned-in
+  timecode and cues that read their own start time, so one screenshot shows the
+  shift; ffmpeg here has no `drawtext`, render the timecode frames with
+  ImageMagick.
+
 ## Timeline, Scrobble, and Up Next
 - `PlaybackCoordinator.startTimelineReporting` sends progress every 10 seconds,
   carrying `X-Plex-Session-Identifier` (the per-session UUID) so the server can

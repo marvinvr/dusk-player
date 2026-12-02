@@ -421,6 +421,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     /// Manual audio sync (#67). libvlc keeps the delay on the input, so a new
     /// or reopened input starts at zero; `.playing` re-applies it.
     private var audioDelayMilliseconds = 0
+    private var subtitleDelayMilliseconds = 0
     /// The user's subtitle look, pushed in by the coordinator before load.
     private var subtitleStyle: SubtitleStyle = .default
     private let subtitleLiftAnimator = SubtitleLiftAnimator()
@@ -1601,6 +1602,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
             suppressPlaybackEndedEvent = false
             configureAudioOutputPolicy(reason: "entered-playing-state")
             applyAudioDelayIfNeeded()
+            applySubtitleDelayIfNeeded()
 
             if !hasAppliedStartPosition, let start = pendingStartPosition, start > 0 {
                 hasAppliedStartPosition = true
@@ -2305,6 +2307,28 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         mediaPlayer.currentAudioPlaybackDelay = microseconds
         vlcKitEngineLogger.notice(
             "Audio delay set to \(self.audioDelayMilliseconds, privacy: .public) ms"
+        )
+    }
+
+    /// libvlc delays every subtitle it renders itself, embedded, sidecar or
+    /// bitmap; the controls only show it while a track is selected.
+    var canDelaySelectedSubtitle: Bool { true }
+
+    func setSubtitleDelay(milliseconds: Int) {
+        subtitleDelayMilliseconds = milliseconds
+        applySubtitleDelayIfNeeded()
+    }
+
+    /// The input's `spu-delay`: it keeps across subtitle track switches and
+    /// sidecar slaves, but a new input (style reopen, recovery) starts at
+    /// zero, so it is re-applied on every `.playing` like the audio delay.
+    private func applySubtitleDelayIfNeeded() {
+        guard mediaPlayer.media != nil else { return }
+        let microseconds = subtitleDelayMilliseconds * 1000
+        guard mediaPlayer.currentVideoSubTitleDelay != microseconds else { return }
+        mediaPlayer.currentVideoSubTitleDelay = microseconds
+        vlcKitEngineLogger.notice(
+            "Subtitle delay set to \(self.subtitleDelayMilliseconds, privacy: .public) ms"
         )
     }
 

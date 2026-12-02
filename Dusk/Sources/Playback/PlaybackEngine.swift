@@ -169,6 +169,17 @@ protocol PlaybackEngine: AnyObject {
     /// media) and live during playback.
     func setAudioDelay(milliseconds: Int)
 
+    /// Whether `setSubtitleDelay(milliseconds:)` moves the subtitle selected
+    /// now: true when the engine draws it on the device (VLCKit always;
+    /// AVPlayer while a legible option is selected), false for subtitles
+    /// burned into the picture. Observable, for the player controls.
+    var canDelaySelectedSubtitle: Bool { get }
+
+    /// Subtitle timing offset: positive shows subtitles later, negative
+    /// earlier. Callable before `load(source:)` and live; it survives track
+    /// switches and in-place reopens of the same item.
+    func setSubtitleDelay(milliseconds: Int)
+
     // MARK: - State
 
     var state: PlaybackState { get }
@@ -326,6 +337,9 @@ extension PlaybackEngine {
 
     var supportsAudioDelay: Bool { false }
     func setAudioDelay(milliseconds: Int) {}
+
+    var canDelaySelectedSubtitle: Bool { false }
+    func setSubtitleDelay(milliseconds: Int) {}
 
     // Bumped when the engine replaces its rendering view mid-session (VLCKit
     // entering Picture in Picture support mode); `PlayerViewModel` re-calls

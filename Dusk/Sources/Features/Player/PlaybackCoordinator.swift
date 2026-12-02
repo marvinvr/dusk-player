@@ -98,6 +98,12 @@ final class PlaybackCoordinator {
     /// The offset switch rebuilt the player under the open audio options;
     /// the new player opens them again once its tracks are in.
     @ObservationIgnored var reopensAudioOptionsAfterEngineSwitch = false
+    /// Subtitle timing offset for the item now playing (positive = later).
+    /// Restored per item from `SubtitleDelayStore` when its session commits;
+    /// replacements of the same item (track rebuilds, fallbacks) keep it.
+    var subtitleDelayMilliseconds = 0
+    /// Where `subtitleDelayMilliseconds` is remembered; nil for live TV/IPTV.
+    @ObservationIgnored var subtitleDelayItemKey: String?
     var isSwitchingQuality = false
     var qualitySwitchError: String?
     /// System AirPlay route state shared by playback preparation and the iOS
@@ -568,6 +574,7 @@ final class PlaybackCoordinator {
             activeItemDetails = nil
             activeLiveTVContext = liveContext
             resetAudioOffset()
+            resetSubtitleDelay()
             engine = newEngine
             playbackSource = PlaybackSource(
                 url: tune.playbackURL,
@@ -723,6 +730,7 @@ final class PlaybackCoordinator {
         isPlayingIPTVCatchUp = isCatchUp
         activeIPTVResumeKey = isCatchUp ? program.flatMap { IPTVResumeKey(channel: channel, program: $0) } : nil
         iptvResumeLastSavedAt = nil
+        resetSubtitleDelay()
         engine = newEngine
         var source = PlaybackSource(
             url: stream.streamURL,

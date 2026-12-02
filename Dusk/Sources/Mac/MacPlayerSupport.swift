@@ -154,6 +154,59 @@ struct MacPlayerAudioOffsetSheet: View {
         .frame(width: 360)
     }
 }
+/// Subtitle timing offset as a small Mac sheet, opened from the Subtitles
+/// menu: a 0.1 s stepper, the value and Reset, like the audio offset sheet.
+struct MacPlayerSubtitleDelaySheet: View {
+    @Environment(PlaybackCoordinator.self) private var playback
+
+    let onDone: () -> Void
+
+    var body: some View {
+        let delay = playback.subtitleDelayMilliseconds
+
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Subtitle Delay")
+                .font(.headline)
+
+            HStack {
+                Stepper(
+                    value: Binding(
+                        get: { playback.subtitleDelayMilliseconds },
+                        set: { playback.setSubtitleDelay(milliseconds: $0) }
+                    ),
+                    in: SubtitleDelayPolicy.range,
+                    step: SubtitleDelayPolicy.stepMilliseconds
+                ) {
+                    Text(SubtitleDelayPolicy.title(for: delay))
+                        .monospacedDigit()
+                        .frame(minWidth: 80, alignment: .leading)
+                }
+                .accessibilityValue(SubtitleDelayPolicy.title(for: delay))
+
+                Spacer()
+
+                Button("Reset") {
+                    playback.setSubtitleDelay(milliseconds: 0)
+                }
+                .disabled(delay == 0)
+            }
+
+            Text(SubtitleDelayPolicy.timingDescription)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Spacer()
+                Button("Done", action: onDone)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 360)
+    }
+}
+
 /// The player's failure state: a compact card in the shape of
 /// `ContentUnavailableView` ("Can't Play …", one line of reason, the raw
 /// message quietly below it) with Close (Esc) and an optional default action.

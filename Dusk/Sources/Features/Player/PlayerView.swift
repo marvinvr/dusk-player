@@ -986,6 +986,9 @@ private struct PlayerSessionView: View {
                 },
                 onDismiss: {
                     viewModel.showSubtitlePicker = false
+                },
+                footer: {
+                    PlayerSubtitleDelaySection(hasSelectedSubtitle: viewModel.selectedSubtitleTrack != nil)
                 }
             )
         }

@@ -352,6 +352,8 @@ struct PlayerTVInfoPanel: View {
             }
         }
 
+        subtitleDelayRows
+
         if canResizeSubtitles {
             sectionHeader("Size")
 
@@ -376,6 +378,58 @@ struct PlayerTVInfoPanel: View {
                 onClose()
                 viewModel.showSubtitleSearch = true
             }
+        }
+    }
+
+    /// Subtitle timing offset: −/+ in 0.1 s steps and Reset, the same shape
+    /// as the audio offset. Only present while a subtitle the device renders
+    /// is selected (not burned in, not AirPlay).
+    @ViewBuilder
+    private var subtitleDelayRows: some View {
+        if playback.canAdjustSubtitleDelay(hasSelectedSubtitle: viewModel.selectedSubtitleTrack != nil) {
+            let delay = playback.subtitleDelayMilliseconds
+
+            sectionHeader("Subtitle Delay")
+
+            HStack(spacing: 16) {
+                compactPanelButton(
+                    id: "subtitleDelay.earlier",
+                    systemImage: "minus",
+                    accessibilityLabel: "Subtitles Earlier",
+                    isDisabled: delay <= SubtitleDelayPolicy.range.lowerBound
+                ) {
+                    playback.stepSubtitleDelay(by: -1)
+                }
+
+                Text(SubtitleDelayPolicy.title(for: delay))
+                    .font(DuskFont.TV.rowTitle)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.duskTextPrimary)
+                    .frame(minWidth: 170)
+
+                compactPanelButton(
+                    id: "subtitleDelay.later",
+                    systemImage: "plus",
+                    accessibilityLabel: "Subtitles Later",
+                    isDisabled: delay >= SubtitleDelayPolicy.range.upperBound
+                ) {
+                    playback.stepSubtitleDelay(by: 1)
+                }
+
+                if delay != 0 {
+                    compactPanelButton(id: "subtitleDelay.reset", title: "Reset") {
+                        playback.setSubtitleDelay(milliseconds: 0)
+                    }
+                }
+
+                Spacer(minLength: 0)
+            }
+            .focusSection()
+
+            Text(SubtitleDelayPolicy.timingDescription)
+                .font(DuskFont.TV.caption)
+                .foregroundStyle(Color.duskTextSecondary)
+                .padding(.top, 2)
         }
     }
 

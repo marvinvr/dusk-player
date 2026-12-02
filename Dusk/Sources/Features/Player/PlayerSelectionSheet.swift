@@ -207,4 +207,50 @@ struct PlayerAudioOffsetSection: View {
         }
     }
 }
+
+/// Subtitle timing offset below the Subtitles sheet's tracks: a native
+/// stepper in 0.1 s steps, the current value, and Reset. Only present while a
+/// subtitle the device renders is selected.
+struct PlayerSubtitleDelaySection: View {
+    @Environment(PlaybackCoordinator.self) private var playback
+    let hasSelectedSubtitle: Bool
+
+    var body: some View {
+        if playback.canAdjustSubtitleDelay(hasSelectedSubtitle: hasSelectedSubtitle) {
+            let delay = playback.subtitleDelayMilliseconds
+
+            Section {
+                Stepper(
+                    value: Binding(
+                        get: { playback.subtitleDelayMilliseconds },
+                        set: { playback.setSubtitleDelay(milliseconds: $0) }
+                    ),
+                    in: SubtitleDelayPolicy.range,
+                    step: SubtitleDelayPolicy.stepMilliseconds
+                ) {
+                    HStack {
+                        Text("Subtitle Delay")
+                            .foregroundStyle(Color.duskTextPrimary)
+                        Spacer()
+                        Text(SubtitleDelayPolicy.title(for: delay))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.duskTextSecondary)
+                    }
+                }
+                .accessibilityValue(SubtitleDelayPolicy.title(for: delay))
+                .listRowBackground(Color.duskSurface)
+
+                if delay != 0 {
+                    Button("Reset") {
+                        playback.setSubtitleDelay(milliseconds: 0)
+                    }
+                    .listRowBackground(Color.duskSurface)
+                }
+            } footer: {
+                Text(SubtitleDelayPolicy.timingDescription)
+                    .foregroundStyle(Color.duskTextSecondary)
+            }
+        }
+    }
+}
 #endif

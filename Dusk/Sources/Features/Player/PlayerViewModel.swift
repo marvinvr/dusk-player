@@ -48,6 +48,8 @@ final class PlayerViewModel {
     var aspectFillEnabled = false
     var showSubtitlePicker = false
     var showSubtitleSizePicker = false
+    /// The Mac's Subtitle Delay sheet (iOS/tvOS fold it into the Subtitles UI).
+    var showSubtitleDelay = false
     var showSubtitleSearch = false
     var showAudioPicker = false
     var showQualityPicker = false

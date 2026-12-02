@@ -453,6 +453,14 @@ struct MacPlayerHUD: View {
             }
 
             items.append(.separator)
+            if playback.canAdjustSubtitleDelay(hasSelectedSubtitle: viewModel.selectedSubtitleTrack != nil) {
+                items.append(.action(
+                    "Subtitle Delay…",
+                    subtitle: SubtitleDelayPolicy.title(for: playback.subtitleDelayMilliseconds)
+                ) {
+                    viewModel.showSubtitleDelay = true
+                })
+            }
             // Server-rendered (AirPlay/burned-in) subtitles have no local size.
             if !viewModel.subtitleTracks.isEmpty, !viewModel.usesServerTrackSelection {
                 items.append(.submenu(

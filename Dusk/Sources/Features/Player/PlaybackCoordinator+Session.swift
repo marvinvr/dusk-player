@@ -789,6 +789,7 @@ extension PlaybackCoordinator {
                 dolbyVision: dolbyVision7Conversion ?? dolbyVisionRemux
             )
             resetAudioOffset()
+            restoreSubtitleDelay(serverID: serverID, itemID: itemID, on: newEngine)
             engine = newEngine
             let preferredAudioTrackPosition: Int? = switch playbackDecision {
             case .directPlay, .localDownload:
@@ -1413,6 +1414,8 @@ extension PlaybackCoordinator {
             // AirPlay / live TV land on AVPlayer, which cannot delay audio.
             audioOffsetMilliseconds = 0
         }
+        // Same item: the subtitle delay carries over to the new engine.
+        newEngine.setSubtitleDelay(milliseconds: subtitleDelayMilliseconds)
         newEngine.onPlaybackEnded = { [weak self] in
             Task { @MainActor [weak self] in
                 await self?.handlePlaybackEnded()
@@ -2572,6 +2575,7 @@ extension PlaybackCoordinator {
         activeSubtitleStreamID = nil
         remuxTrackSelection = nil
         resetAudioOffset()
+        resetSubtitleDelay()
         pendingExternalSubtitleStreamID = nil
         activeShowTrackScope = nil
         pendingExplicitTrackSelection = nil
