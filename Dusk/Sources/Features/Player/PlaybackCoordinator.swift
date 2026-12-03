@@ -261,6 +261,10 @@ final class PlaybackCoordinator {
         let sharePlayController = PlaybackSharePlayController()
         self.airPlayController = airPlayController
         self.sharePlayController = sharePlayController
+        airPlayController.currentEngine = { [weak self] in self?.engine }
+        airPlayController.isPlaybackPresented = { [weak self] in
+            self.map { $0.showPlayer || $0.engine != nil } ?? false
+        }
         airPlayController.routeSelectionDidChange = { [weak self] selected in
             self?.airPlayRouteSelectionDidChange(selected)
         }
@@ -386,10 +390,10 @@ final class PlaybackCoordinator {
         await sharePlayController.retryPendingActivityIfPossible()
     }
 
-    /// Drives the phone's remote presentation. Route selection becomes true
-    /// before AVPlayer finishes the handoff; AVPlayer's state covers the brief
-    /// period where the system route is active but the audio-session snapshot
-    /// has not refreshed yet.
+    /// Drives the phone's remote presentation: the video is on a receiver. An
+    /// audio-only route (HomePod) never counts. Route selection holds through
+    /// the handoff's engine swap; AVPlayer's state covers the moment before the
+    /// route is classified.
     var isAirPlayPlaybackActive: Bool {
         airPlayController.isAirPlayRouteSelected || engine?.isExternalPlaybackActive == true
     }
@@ -484,6 +488,8 @@ final class PlaybackCoordinator {
         )
 
         do {
+            let wantsAirPlay = await airPlayController.resolveVideoReceiver()
+            guard currentPlaybackAttemptID == attemptID else { return }
             let tune = try await plexService.tuneLiveTV(
                 provider: lineup.provider,
                 channel: channel,
@@ -496,11 +502,10 @@ final class PlaybackCoordinator {
                 forceAVPlayer: preferences.forceAVPlayer,
                 forceVLCKit: preferences.forceVLCKit
             )
-            airPlayController.refreshRoute(notify: false)
-            let engineType: PlaybackEngineType = airPlayController.isAirPlayRouteSelected
+            let engineType: PlaybackEngineType = wantsAirPlay
                 ? .avPlayer
                 : resolver.engine
-            let resolverReason = airPlayController.isAirPlayRouteSelected
+            let resolverReason = wantsAirPlay
                 ? "AirPlay route selected; Plex Live HLS through AVPlayer"
                 : resolver.reason
             let newEngine = PlaybackEngineFactory.makeEngine(type: engineType)
@@ -650,6 +655,7 @@ final class PlaybackCoordinator {
             return
         }
 
+        airPlayController.refreshRoute()
         let sessionID = "iptv-\(attemptID.uuidString)"
         let newEngine = PlaybackEngineFactory.makeEngine(type: .avPlayer)
         newEngine.configureVideoEnhancement(.disabled)

@@ -213,7 +213,8 @@ Player:
 - `PlaybackSharePlayController` owns Group Activities lifecycle and attaches the
   active AVPlayer or VLCKit engine to coordinated playback; Up Next republishes
   the server-scoped Plex item through `DuskWatchTogetherActivity`.
-- `PlaybackAirPlayController` observes the iOS system route; AirPlay handoffs
+- `PlaybackAirPlayController` observes the iOS system route and
+  `AirPlayReceiverClassifier` tells video receivers from HomePods; AirPlay handoffs
   stay in the coordinator and use Plex HLS plus AVPlayer, so receivers do not
   need Dusk installed.
 - `PlayerView` and `PlayerViewModel` own on-screen player interaction.
