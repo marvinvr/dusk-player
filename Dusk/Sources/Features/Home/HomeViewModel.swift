@@ -884,9 +884,14 @@ final class HomeViewModel {
     /// is the sum across servers — otherwise a row merged from two servers of
     /// six items each would never offer "Show All".
     func shouldShowAll(for hub: PlexHub, maxRecentlyAddedItems: Int) -> Bool {
-        guard isRecentlyAddedHub(hub), hub.isPageable else { return false }
+        guard hub.isPageable else { return false }
 
         let visibleCount = visibleItems(in: hub).count
+        // Any other row (a collection, "Top Rated") shows all its server sent,
+        // which is only the first few of what it holds (#88).
+        if !hub.title.lowercased().contains("recently added") { return hub.hasMore(than: visibleCount) }
+        guard isRecentlyAddedHub(hub) else { return false }
+
         return visibleCount > maxRecentlyAddedItems ||
             hub.hasMoreOnAnySource ||
             hub.totalSourceSize > maxRecentlyAddedItems

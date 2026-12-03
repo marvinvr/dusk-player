@@ -567,7 +567,7 @@ final class LibraryRecommendationsViewModel {
                 totalSize > maxRecentlyAddedItems
         }
 
-        return hub.hasMoreOnAnySource || max(totalSize, visibleCount) > visibleCount
+        return hub.hasMore(than: visibleCount)
     }
 
     func normalizedTitle(for hub: PlexHub) -> String {

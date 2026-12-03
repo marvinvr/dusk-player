@@ -242,4 +242,9 @@ extension PlexHub {
     var totalSourceSize: Int {
         sources.reduce(0) { $0 + ($1.size ?? 0) }
     }
+
+    /// True when the row holds more than the `visibleCount` items on screen.
+    func hasMore(than visibleCount: Int) -> Bool {
+        hasMoreOnAnySource || totalSourceSize > visibleCount
+    }
 }
