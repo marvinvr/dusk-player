@@ -274,6 +274,10 @@ protocol PlaybackEngine: AnyObject {
     /// Whether the engine is currently rendering video on an external route.
     var isExternalPlaybackActive: Bool { get }
 
+    /// Playback stays on this device while its audio goes to an AirPlay speaker
+    /// picked mid-session. Called repeatedly; a no-op once the buffer fits.
+    func adaptBufferingToAudioRoute()
+
     // MARK: - Rendering
 
     /// Returns a platform-specific view that renders the video content.
@@ -370,6 +374,7 @@ extension PlaybackEngine {
     // Native external video playback is AVPlayer-only. Engines opt in.
     var supportsExternalPlayback: Bool { false }
     var isExternalPlaybackActive: Bool { false }
+    func adaptBufferingToAudioRoute() {}
 
     // Picture in Picture is iOS-only and opt-in per engine; tvOS engines and
     // the Metal video-enhancement render path fall back to these no-ops.

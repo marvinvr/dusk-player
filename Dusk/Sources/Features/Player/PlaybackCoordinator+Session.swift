@@ -234,8 +234,8 @@ extension PlaybackCoordinator {
             // metadata fetch; bail before building any playback state.
             guard !Task.isCancelled, currentPlaybackAttemptID == attemptID, profileSession == self.media.serverSessionToken else { return .superseded }
 
-            airPlayController.refreshRoute(notify: false)
-            let wantsAirPlay = airPlayController.isAirPlayRouteSelected
+            let wantsAirPlay = await airPlayController.resolveVideoReceiver()
+            guard !Task.isCancelled, currentPlaybackAttemptID == attemptID, profileSession == self.media.serverSessionToken else { return .superseded }
             let downloadedURL = downloadManager?.localPlaybackURL(
                 for: id,
                 selectedMediaID: selectedMediaID
@@ -1177,8 +1177,8 @@ extension PlaybackCoordinator {
 
     // MARK: - AirPlay delivery
 
-    /// Called by the route observer when the system picker connects or removes
-    /// an AirPlay destination. Disconnecting intentionally keeps the prepared
+    /// Called when the route turns out to be an AirPlay receiver that shows
+    /// video, or stops being one. Never called for a HomePod. Disconnecting intentionally keeps the prepared
     /// HLS source for the rest of the item; reconnecting a direct/local source
     /// replaces it with receiver-compatible HLS at the same position.
     func airPlayRouteSelectionDidChange(_ isSelected: Bool) {

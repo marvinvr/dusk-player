@@ -1090,6 +1090,23 @@ Same ladder, same acceptance rules; only the request differs
   receiver needs AirPlay support but never needs Dusk installed. This is native
   AVPlayer external playback, not screen mirroring and not a Dusk-to-Dusk sync
   protocol.
+- **Only a receiver that shows video counts as AirPlay** (Apple TV, AirPlay
+  TVs). With a HomePod or AirPlay speaker the system routes the audio there and
+  the video stays on the device: direct play, VLCKit, downloads and the idle
+  timer behave as on local output, with no remote screen and no HLS handoff.
+- The audio session reports both kinds as the same `.airPlay` port and no public
+  API exposes video capability. `AirPlayReceiverClassifier` goes by the only
+  signal there is: whether a playing AVPlayer goes external
+  (`isExternalPlaybackActive`). An AVPlayer session answers itself; a VLCKit
+  session, or a start with no engine yet, plays the silent black
+  `AirPlayProbe.mp4` on a player of its own. External for 1 s = video, 5 s
+  without = audio only (later evidence for video still wins). The verdict holds
+  through engine swaps and resets when the port changes. A start on an
+  unclassified route waits up to 3 s, then plays locally and hands off if the
+  receiver answers later.
+- A HomePod picked mid-session keeps VLCKit playing, so
+  `adaptBufferingToAudioRoute` reopens the input in place once when its caching
+  is below what the route needs (see `PlaybackBufferPolicy`).
 - `PlaybackAirPlayController` observes the system-owned long-form-video route.
   `PlayerAirPlayRoutePicker` wraps `AVRoutePickerView` and prioritizes video
   receivers. `Info-iOS.plist` declares `AVInitialRouteSharingPolicy =
@@ -1116,7 +1133,7 @@ Same ladder, same acceptance rules; only the request differs
   (portrait lost the play bar entirely, landscape clipped the top bar).
   `PlayerLoadingView` and `PlayerUpNextOverlayView` clamp their washes the same
   way.
-- Local output remains direct-play first. When an AirPlay route is selected for
+- Local output remains direct-play first. When a video receiver is selected for
   a direct-play or downloaded source, the coordinator snapshots position/state
   and asks `MediaService.airPlayStreamURL` for uncapped HLS. Plex may direct-stream
   compatible tracks but has an H.264/AAC target for receiver-incompatible media;

@@ -2442,6 +2442,38 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         )
     }
 
+    private var audioRoute: (outputLatency: TimeInterval, isWireless: Bool) {
+        #if os(iOS) || os(tvOS)
+        let session = AVAudioSession.sharedInstance()
+        let wirelessPorts: Set<AVAudioSession.Port> = [.airPlay, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP]
+        return (
+            session.outputLatency,
+            session.currentRoute.outputs.contains { wirelessPorts.contains($0.portType) }
+        )
+        #else
+        return (0, false)
+        #endif
+    }
+
+    /// The caching belongs to the open input, so a HomePod picked while a LAN
+    /// file plays needs the media reopened in place once. Waits for steady
+    /// playback: reopening resumes a paused session.
+    func adaptBufferingToAudioRoute() {
+        guard let currentSource, let appliedCachingMilliseconds,
+              state == .playing, pendingSeekTarget == nil else { return }
+        let route = audioRoute
+        let needed = PlaybackBufferPolicy.vlcCachingMilliseconds(
+            for: currentSource.locality,
+            outputLatency: route.outputLatency,
+            isWirelessRoute: route.isWireless
+        )
+        guard needed > appliedCachingMilliseconds else { return }
+        vlcKitEngineLogger.notice(
+            "VLCKit reopening in place for the audio route: caching \(appliedCachingMilliseconds, privacy: .public) → \(needed, privacy: .public) ms"
+        )
+        recoverFromStall()
+    }
+
     private func applyNetworkBufferingOptions(to media: VLCMedia, locality: PlaybackSourceLocality) {
         // One tiered value feeds both option names; libvlc reads the one
         // matching the access module (file:// → file-caching, http(s) →
@@ -2449,15 +2481,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         // open/seek — see PlaybackBufferPolicy.
         // The caching also has to cover the audio route's output latency, or
         // a HomePod/AirPlay route garbles LAN playback (see the policy).
-        #if os(iOS) || os(tvOS)
-        let session = AVAudioSession.sharedInstance()
-        let outputLatency = session.outputLatency
-        let wirelessPorts: Set<AVAudioSession.Port> = [.airPlay, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP]
-        let isWirelessRoute = session.currentRoute.outputs.contains { wirelessPorts.contains($0.portType) }
-        #else
-        let outputLatency: TimeInterval = 0
-        let isWirelessRoute = false
-        #endif
+        let (outputLatency, isWirelessRoute) = audioRoute
         let cachingMilliseconds = PlaybackBufferPolicy.vlcCachingMilliseconds(
             for: locality,
             outputLatency: outputLatency,
