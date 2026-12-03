@@ -39,7 +39,7 @@ struct SettingsTVView: View {
                 if media.canSwitchProfiles, let activeProfile = media.activeProfile {
                     TVSettingsSection(
                         title: media.profilesSectionTitle,
-                        footer: media.offersAutomaticProfileSignIn ? "When off, Dusk asks who’s watching at launch." : nil
+                        footer: media.offersAutomaticProfileSignIn ? "When off, Dusk asks who’s watching at launch and after a while away." : nil
                     ) {
                         HStack(spacing: 22) {
                             ProfileAvatar(profile: activeProfile, size: 68)

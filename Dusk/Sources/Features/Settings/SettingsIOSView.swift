@@ -193,7 +193,7 @@ struct SettingsIOSView: View {
                         .foregroundStyle(Color.duskTextSecondary)
                 } footer: {
                     if media.offersAutomaticProfileSignIn {
-                        Text("When off, Dusk asks who’s watching at launch.")
+                        Text("When off, Dusk asks who’s watching at launch and after a while away.")
                             .foregroundStyle(Color.duskTextSecondary)
                     }
                 }
