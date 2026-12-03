@@ -39,7 +39,7 @@ struct SettingsTVView: View {
                 if plexService.homeUsers.count > 1, let activeUser = plexService.activeHomeUser {
                     TVSettingsSection(
                         title: "Plex Home",
-                        footer: "When off, Dusk asks who’s watching at launch."
+                        footer: "When off, Dusk asks who’s watching at launch and after a while away."
                     ) {
                         HStack(spacing: 22) {
                             PlexHomeUserAvatar(user: activeUser, size: 68)

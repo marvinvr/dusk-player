@@ -190,7 +190,7 @@ struct SettingsIOSView: View {
                     Text("Plex Home")
                         .foregroundStyle(Color.duskTextSecondary)
                 } footer: {
-                    Text("When off, Dusk asks who’s watching at launch.")
+                    Text("When off, Dusk asks who’s watching at launch and after a while away.")
                         .foregroundStyle(Color.duskTextSecondary)
                 }
                 .listRowBackground(Color.duskSurface)

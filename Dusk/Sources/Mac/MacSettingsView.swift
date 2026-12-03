@@ -591,7 +591,7 @@ private struct MacAccountSettingsPane: View {
                     }
                     Toggle(isOn: automaticHomeSignInBinding) {
                         Text("Automatically Sign In")
-                        Text("When off, Dusk asks who’s watching whenever it starts.")
+                        Text("When off, Dusk asks who’s watching at launch and after a while away.")
                     }
                 } header: {
                     Text("Plex Home")

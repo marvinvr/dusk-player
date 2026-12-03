@@ -191,6 +191,10 @@ Plex Home invariants:
   member cannot see simply keeps its slot without being connected.
 - Automatic sign-in remembers the switched session token in Keychain, not the
   Home PIN. With automatic sign-in off, a cold Home switch requires internet.
+- With automatic sign-in off, `ProfileReturnPrompt` shows the launch picker
+  again after 10 minutes in the background (Mac: another app in front). It
+  skips while something plays or downloads, and waits for a paused player to
+  close or the network to return. The session stays until a profile is picked.
 - `activeProfileID` is the local persistence boundary for downloads, cached
   offline metadata, and delayed watch-state actions.
 

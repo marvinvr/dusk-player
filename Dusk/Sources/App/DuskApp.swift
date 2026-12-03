@@ -136,6 +136,7 @@ struct DuskApp: App {
     @State private var userPreferences: UserPreferences
     @State private var analytics: AnalyticsClient
     @State private var supporterStore: SupporterStore
+    @State private var profileReturnPrompt: ProfileReturnPrompt
     #if os(tvOS)
     @State private var topShelfLinks = TopShelfLinkRouter()
     #endif
@@ -184,6 +185,11 @@ struct DuskApp: App {
         _traktService = State(initialValue: trakt)
         _iptvService = State(initialValue: IPTVService(plexService: service))
         _playbackCoordinator = State(initialValue: coordinator)
+        _profileReturnPrompt = State(initialValue: ProfileReturnPrompt(
+            plexService: service,
+            playback: coordinator,
+            downloads: downloads
+        ))
         // Siri's intents run in this process and reach the app through it.
         let siri = SiriPlaybackService(plexService: service, playback: coordinator)
         AppDependencyManager.shared.add(dependency: siri)
@@ -335,6 +341,12 @@ struct DuskApp: App {
                 } else {
                     offlinePlaybackSyncManager.stopAutomaticSync()
                 }
+            }
+            .onChange(of: playbackCoordinator.playerCoverDismissals) {
+                profileReturnPrompt.askIfWaiting()
+            }
+            .onChange(of: plexService.bootstrapNetworkAvailable) {
+                profileReturnPrompt.networkDidChange()
             }
             .onChange(of: userPreferences.downloadsWifiOnly) {
                 downloadManager.wifiOnlyPreferenceDidChange()
