@@ -471,6 +471,8 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   intentional and "Show all" (`.hub`) shows the whole merged row rather than the
   primary server's share of it. `HomeRow.isPageable` / `hasMoreOnAnySource` /
   `totalSourceSize` are the merged-row equivalents of `key` / `more` / `size`.
+- Every other Home row (a collection, a curated row) shows what Plex sent, usually the
+  first six, and gets the same "Show all" (`.hub`) when the server has more (`HomeRow.hasMore(than:)`).
 - TV Recently Added rows hold seasons and episodes, not just shows: a new episode in an
   old show arrives as that season (or episode). Poster cards (`MediaItemPosterCarouselSection`,
   `MediaItemPosterGrid`) title them by their show (`MediaItem.posterCardTitle`) with the

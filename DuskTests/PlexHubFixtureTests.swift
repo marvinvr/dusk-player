@@ -96,6 +96,24 @@ struct PlexHubFixtureTests {
         ])
     }
 
+    @Test("A collection row that Plex cut short has more to show (#88)")
+    func truncatedCollectionRow() throws {
+        func row(size: Int, more: Bool) throws -> HomeRow {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "title": "Marvel", "type": "movie", "hubIdentifier": "custom.collection.1.99487.99487",
+                "key": "/library/collections/99487/children", "size": size, "more": more,
+            ] as [String: Any])
+            let decoder = JSONDecoder()
+            decoder.userInfo[.duskServerID] = "a"
+            return try decoder.decode(HomeRow.self, from: data)
+        }
+        #expect(try row(size: 6, more: true).hasMore(than: 6))
+        #expect(try !row(size: 6, more: false).hasMore(than: 6))
+        // Two servers with six each, deduplicated or cut to six on screen.
+        let merged = try row(size: 6, more: false)
+        #expect(merged.merged(items: [], sources: merged.sources + merged.sources).hasMore(than: 6))
+    }
+
     @Test("Two servers merge the same library's rows, then fold repeated titles")
     func twoServerHome() throws {
         let a = try Self.rows("home-a", server: "a").filter { !HomeHubFilter.shouldHide(hub: $0) }
