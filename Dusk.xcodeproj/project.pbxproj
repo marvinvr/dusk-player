@@ -36,6 +36,7 @@
 		083AEFC7D5B61708B5AA00F5 /* PlexService+Subtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F021B7FD231064CABD32B41 /* PlexService+Subtitles.swift */; };
 		083F34C8D75235F2EA7004EF /* VLCKitEnhancedPictureInPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A4C3672FBD742042FB63E9 /* VLCKitEnhancedPictureInPicture.swift */; };
 		08812E52D02284D21EFB4E0F /* DolbyVision7PlaylistTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E49BE373435371E5A2D15D3C /* DolbyVision7PlaylistTests.swift */; };
+		0926ADD6E392F8862349CA7E /* SiriPlaylistTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86CA444BEF825F63BFFEB6C3 /* SiriPlaylistTests.swift */; };
 		09FB661A002775A97C5F0E38 /* MacUIHover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DEABAACE188DBB2C1776118 /* MacUIHover.swift */; };
 		0A1677C4A1FF545F533AC902 /* PlayerPrerollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA3B7B7C675B6AC31EE733D /* PlayerPrerollView.swift */; };
 		0A25A90333A2CA772A7750BB /* PlaybackAirPlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA99FC8FBAC9A33C54767BB /* PlaybackAirPlayController.swift */; };
@@ -154,6 +155,7 @@
 		1FF55D136C11C7D716EA9AE2 /* ServerProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D895F6BA31F97A2D8CAA4A /* ServerProbeTests.swift */; };
 		20045AE55EDF0304BF521686 /* PlexContentKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 169B86334B8F76208C2A9CBD /* PlexContentKey.swift */; };
 		2096576033ACC42AD80D00FA /* PlexSeason.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93D7902D253875230F093358 /* PlexSeason.swift */; };
+		20A2A5D99EEAB8B99D9B37F6 /* PlayPlaylistIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F50403688041C13615F3CD /* PlayPlaylistIntent.swift */; };
 		20A8968BB98BA54A2B9CC8A6 /* SeasonBackdropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334A7C0C8B291B5A2C55757F /* SeasonBackdropTests.swift */; };
 		20ACCBD2CF543389F82E9865 /* HomeTVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A953137995A3B7C019749D /* HomeTVView.swift */; };
 		20B2EB2F1C88F2563A0DDF58 /* SupporterStoreKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BDBAD7EDC2CC847683E16A2 /* SupporterStoreKitTests.swift */; };
@@ -393,6 +395,7 @@
 		494C92D575F90830225D7840 /* HomeFirstPaintGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B8D10C193C704100B181D62 /* HomeFirstPaintGate.swift */; };
 		49A5C21DE8C1D62AD720A483 /* PlaybackCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8C5D8503032DFB2DDEC895 /* PlaybackCoordinator.swift */; };
 		49E96403CF1EB933BD4169F4 /* PlaybackCoordinator+SpatialAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ABCEFDAC2C5DF0C8DB8C0AE /* PlaybackCoordinator+SpatialAudio.swift */; };
+		4A189428FCB6F27A3D2D99A5 /* SiriPlaylistCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D32312DBCEBB8F6BDDD9D4 /* SiriPlaylistCatalog.swift */; };
 		4A29FD0D91661288D837B6C2 /* PlayerSelectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B1ECE0840EFAA073B10970 /* PlayerSelectionSheet.swift */; };
 		4A585CFBAE08227F05051B49 /* MacPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02EE7065615D955740345FAC /* MacPlayerView.swift */; };
 		4AAC26DF6EF58666E7E203C4 /* DownloadContinuedTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB4E5DD7C611E3B480D16B5 /* DownloadContinuedTask.swift */; };
@@ -509,6 +512,7 @@
 		5F9C151C09D7739E2FA97184 /* PlayerTVRemoteInputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE23F90315CD7FAABAF89713 /* PlayerTVRemoteInputBridge.swift */; };
 		5FB64622D3D91A152975D0B4 /* PlexLiveTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C143EA5A819A807E8F4592 /* PlexLiveTV.swift */; };
 		5FF918A9332730E007FC2AB5 /* PlexService+HomeRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6895E35189E6BA7A0492F43A /* PlexService+HomeRows.swift */; };
+		6026A7B0623B5C3A548767AC /* PlayPlaylistIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F50403688041C13615F3CD /* PlayPlaylistIntent.swift */; };
 		602ECBBDC911981A8EE0923A /* PlexRating.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF5DE4C6527047F50A1200D /* PlexRating.swift */; };
 		6097E3C9FA5CB487158AA0D4 /* PlexLiveTVDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74532360C0A604CAEF4C86ED /* PlexLiveTVDevice.swift */; };
 		60A6AC16FA9E064874392400 /* IPTVResumeStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D0F72BC3AE409B4F28CC41 /* IPTVResumeStoreTests.swift */; };
@@ -751,6 +755,7 @@
 		8B58F17B03B0655F1DB24A37 /* UserPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67267CA57BCFF55726919B4D /* UserPreferences.swift */; };
 		8B6BD09E09AD53440906AE88 /* PlexItemMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0E6B6D73EB85943879AF52 /* PlexItemMerge.swift */; };
 		8B800889EA0516E7772E06B1 /* ConnectionSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABC8D4C2FC80043A7C85723 /* ConnectionSelectionTests.swift */; };
+		8BFC05CF3070AC03C8DCF4B1 /* SiriPlaylistTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86CA444BEF825F63BFFEB6C3 /* SiriPlaylistTests.swift */; };
 		8C3926750B6EBA20260B0E16 /* SubtitleSelectionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2408B8CF5A94FB6F59B9FFA1 /* SubtitleSelectionPolicy.swift */; };
 		8C3DB20C1AD6E8A757A762FC /* VideoEnhancementRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98DF050C007C8205042A9E6B /* VideoEnhancementRenderer.swift */; };
 		8C4CB60E7D2F74D6A68E015E /* RecentlyAddedMoviesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40016C7FAAD9168F8F3E01BD /* RecentlyAddedMoviesTests.swift */; };
@@ -892,6 +897,7 @@
 		A438610C0D4AFD9656C28B08 /* MovieDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58A13BD2862BF9B3DDC398E /* MovieDetailViewModel.swift */; };
 		A464E481340AFE393ECCB62D /* PlexDownloadQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D951B0B025AC02D32BB3473B /* PlexDownloadQueueTests.swift */; };
 		A4A295EE57BE75F5E1F18A16 /* AudioOffsetPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98F495F78A8AD543493EC71A /* AudioOffsetPolicy.swift */; };
+		A4D314404C6C02965C157750 /* SiriPlaylistCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D32312DBCEBB8F6BDDD9D4 /* SiriPlaylistCatalog.swift */; };
 		A50BD55C79888F5DA8E3346E /* LibraryVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FECC8B590880386936FAA262 /* LibraryVisibilityTests.swift */; };
 		A519EE3079511291D7F4E182 /* PlexHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9771A4F964C286E6DA9AB6A /* PlexHub.swift */; };
 		A55F956CEFD608196598B397 /* VLCHardwareDecoderRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = F99FE3938FAAD7A7FB8446BD /* VLCHardwareDecoderRecovery.swift */; };
@@ -1035,6 +1041,7 @@
 		C0CA5E3D2913571768BB2BE4 /* PlexTransportSecurity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 482CCCEA86F9358E27BA2B46 /* PlexTransportSecurity.swift */; };
 		C0D49E49347A3AC54458CC40 /* PlayerTVInfoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 418948CB6E4D9912424DF1EA /* PlayerTVInfoPanel.swift */; };
 		C168EAF152E2A56F4C05F556 /* PlexPinnedSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 995061279837106131E6A5F0 /* PlexPinnedSource.swift */; };
+		C17AE3DFCD597511D38422DE /* SiriPlaylistCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D32312DBCEBB8F6BDDD9D4 /* SiriPlaylistCatalog.swift */; };
 		C1CF3A042BCD689D47C1F567 /* WatchlistActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F2C2BB604D566C4E0CC3B9 /* WatchlistActions.swift */; };
 		C2315112DB35D2BAE8028E5E /* PlexService+WatchedFanOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D6AB63E25D9FB1689524DA /* PlexService+WatchedFanOut.swift */; };
 		C23180007B7100136714E534 /* TraktSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E942F4315E4AFCCB06FE500 /* TraktSettingsView.swift */; };
@@ -1280,6 +1287,7 @@
 		EE668025E9B0A5663F1DDC10 /* ThirdPartyNotices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6E45895C3B6592A947E6965C /* ThirdPartyNotices.txt */; };
 		EE680F4DB2079F84605C5D6D /* PlexService+ServerIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CBF2B2AB76824659AF99807 /* PlexService+ServerIdentity.swift */; };
 		EEE35B6B3E5E36306F87BAC6 /* DuskIconGilded.icon in Resources */ = {isa = PBXBuildFile; fileRef = 08FE96AA758247A68D4D1713 /* DuskIconGilded.icon */; };
+		EEE6C2F934E4F5B0A489D122 /* PlayPlaylistIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F50403688041C13615F3CD /* PlayPlaylistIntent.swift */; };
 		EF0F16384665A2F178552CD9 /* AudioOffsetPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98F495F78A8AD543493EC71A /* AudioOffsetPolicy.swift */; };
 		EF14A83E1BC1CE76A6598309 /* DetailSummaryText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130E46AD1CE3109912B3C386 /* DetailSummaryText.swift */; };
 		EF1C256475AD5191DAD8CD51 /* PlayerPrerollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA3B7B7C675B6AC31EE733D /* PlayerPrerollView.swift */; };
@@ -1574,6 +1582,7 @@
 		4259D73D5763576FD3975B48 /* HomeHubFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeHubFilter.swift; sourceTree = "<group>"; };
 		427AA5081B3109208B05E693 /* PlexSearchResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexSearchResult.swift; sourceTree = "<group>"; };
 		42D0FE27C313E2CA73E7893D /* SmartDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartDownloads.swift; sourceTree = "<group>"; };
+		42F50403688041C13615F3CD /* PlayPlaylistIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayPlaylistIntent.swift; sourceTree = "<group>"; };
 		4308451DD3CE3F9FBEE84EA7 /* PlaybackError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackError.swift; sourceTree = "<group>"; };
 		438642C3D6246C7502CD9F50 /* MacPlayerMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPlayerMenu.swift; sourceTree = "<group>"; };
 		43CCF3FE04FBE04DBF918B16 /* HeroScrollSwipeTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeroScrollSwipeTrackerTests.swift; sourceTree = "<group>"; };
@@ -1705,6 +1714,7 @@
 		85BA0977B239AE5AB05D516E /* Dusk-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dusk-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		85BEF151A1D6D7DB52869C9B /* PlexManagedHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexManagedHub.swift; sourceTree = "<group>"; };
 		86559A01E84EC686EBEEDECB /* PlexMediaType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexMediaType.swift; sourceTree = "<group>"; };
+		86CA444BEF825F63BFFEB6C3 /* SiriPlaylistTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriPlaylistTests.swift; sourceTree = "<group>"; };
 		876CDC08BB3043DDFC23CF98 /* IPTVSourcesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPTVSourcesSettingsView.swift; sourceTree = "<group>"; };
 		8775863B6804E08E698EFC75 /* FairPlayLicenseClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FairPlayLicenseClient.swift; sourceTree = "<group>"; };
 		877748DFA4EA52B5A89D3A13 /* PlaybackCoordinator+Prerolls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackCoordinator+Prerolls.swift"; sourceTree = "<group>"; };
@@ -1731,6 +1741,7 @@
 		944F4D7F85DB19B3855CD921 /* HomeHubArrangementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeHubArrangementTests.swift; sourceTree = "<group>"; };
 		9540E777FEBC2A89A8F18F87 /* DownloadRetryPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRetryPolicy.swift; sourceTree = "<group>"; };
 		95F9E42CD3371CAA984F60B3 /* MobileVLCKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = MobileVLCKit.xcframework; path = Frameworks/MobileVLCKit.xcframework; sourceTree = "<group>"; };
+		96D32312DBCEBB8F6BDDD9D4 /* SiriPlaylistCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriPlaylistCatalog.swift; sourceTree = "<group>"; };
 		96D55B5CD6E768DA299A5883 /* PlexConnectionLocalityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexConnectionLocalityTests.swift; sourceTree = "<group>"; };
 		97C6B97A04442883529CFA20 /* DownloadModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadModels.swift; sourceTree = "<group>"; };
 		9859EEB81B175DC1599C2FF6 /* IPTVServerLoginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPTVServerLoginTests.swift; sourceTree = "<group>"; };
@@ -2102,7 +2113,9 @@
 			isa = PBXGroup;
 			children = (
 				B519FE456F7A875185D27706 /* DuskIntents.swift */,
+				42F50403688041C13615F3CD /* PlayPlaylistIntent.swift */,
 				4C5FE702A2C62377CD6D0BCE /* SiriPlaybackService.swift */,
+				96D32312DBCEBB8F6BDDD9D4 /* SiriPlaylistCatalog.swift */,
 				F4A6E9EC7705EC56E84B8035 /* SiriTitleCatalog.swift */,
 				9EF057A9635F25B051D84230 /* SiriTitleMatching.swift */,
 			);
@@ -2402,6 +2415,7 @@
 				E303657371F100445CC21C60 /* SeerrServerURLTests.swift */,
 				C8D895F6BA31F97A2D8CAA4A /* ServerProbeTests.swift */,
 				C6634157E10A377EE2ACF5A0 /* ShowTrackPreferenceTests.swift */,
+				86CA444BEF825F63BFFEB6C3 /* SiriPlaylistTests.swift */,
 				E36D9204A97644783EA96756 /* SiriTitleMatchingTests.swift */,
 				A2659BD9217AC0B6B4E59535 /* SmartDownloadPlannerTests.swift */,
 				778F3DBC9A04516CCB8EFDFA /* StillWatchingInteractionTests.swift */,
@@ -3275,6 +3289,7 @@
 				B95F66EE7DC662817C907893 /* PinnedPlaylistsSettingsView.swift in Sources */,
 				3346368034A50A6C51AAE845 /* PlatformPosterCard.swift in Sources */,
 				5F96FD58AD357F3D3D2497F3 /* PlatformTypes.swift in Sources */,
+				6026A7B0623B5C3A548767AC /* PlayPlaylistIntent.swift in Sources */,
 				0A25A90333A2CA772A7750BB /* PlaybackAirPlayController.swift in Sources */,
 				1E9DBD5F80CBD7D5E2836F7E /* PlaybackCoordinator+AudioOffset.swift in Sources */,
 				E22FD9BACE136206F6446085 /* PlaybackCoordinator+IPTVResume.swift in Sources */,
@@ -3440,6 +3455,7 @@
 				A31BD765D018BB3DD8EC8876 /* ShowTrackPreferences.swift in Sources */,
 				19C29EA99A097B5C548E10AC /* SignInView.swift in Sources */,
 				3376200ED8556B747CC1B4E2 /* SiriPlaybackService.swift in Sources */,
+				4A189428FCB6F27A3D2D99A5 /* SiriPlaylistCatalog.swift in Sources */,
 				3612CC6D41F76624C97A0800 /* SiriTitleCatalog.swift in Sources */,
 				26FFF0C0E843D77A0673E880 /* SiriTitleMatching.swift in Sources */,
 				C828D6BE6C93546212D0D4E6 /* SmartDownloadBackgroundRefill.swift in Sources */,
@@ -3661,6 +3677,7 @@
 				99CDF17D8195D1D39BCC368D /* PinnedPlaylistsSettingsView.swift in Sources */,
 				2B12F7FA01E3FB58F4EDE20C /* PlatformPosterCard.swift in Sources */,
 				5817DA106E6A0AD298DAF43E /* PlatformTypes.swift in Sources */,
+				EEE6C2F934E4F5B0A489D122 /* PlayPlaylistIntent.swift in Sources */,
 				CC73D9B90898C417D679A8C5 /* PlaybackAirPlayController.swift in Sources */,
 				6996C9A40BDB58C852146A6E /* PlaybackCoordinator+AudioOffset.swift in Sources */,
 				71A8C0C109534D9EDDFC53B3 /* PlaybackCoordinator+IPTVResume.swift in Sources */,
@@ -3826,6 +3843,7 @@
 				3C612EA0B6A99FCD4EC5083D /* ShowTrackPreferences.swift in Sources */,
 				743D04AE4E0C4D0D4EE05C91 /* SignInView.swift in Sources */,
 				7E5FC721679EFE27AC34065E /* SiriPlaybackService.swift in Sources */,
+				A4D314404C6C02965C157750 /* SiriPlaylistCatalog.swift in Sources */,
 				95348616E07B861B89121C61 /* SiriTitleCatalog.swift in Sources */,
 				58090D7BB6206B6C1039927C /* SiriTitleMatching.swift in Sources */,
 				97A362503D0CB9230A1C262A /* SmartDownloadBackgroundRefill.swift in Sources */,
@@ -3961,6 +3979,7 @@
 				6A086ABA2CFC3EB82BE3E354 /* SeerrServerURLTests.swift in Sources */,
 				1FF55D136C11C7D716EA9AE2 /* ServerProbeTests.swift in Sources */,
 				6BE19D246F6160D94068027D /* ShowTrackPreferenceTests.swift in Sources */,
+				0926ADD6E392F8862349CA7E /* SiriPlaylistTests.swift in Sources */,
 				475D1E7FBE211E59E91DD4AA /* SiriTitleMatchingTests.swift in Sources */,
 				E11E160AAC12EFC927030E30 /* SmartDownloadPlannerTests.swift in Sources */,
 				D9AB17C074AF67A155FD8781 /* StillWatchingInteractionTests.swift in Sources */,
@@ -4155,6 +4174,7 @@
 				13B8256B255D45B91AB39EDD /* PinnedPlaylistsSettingsView.swift in Sources */,
 				4CBB7CE20E2C617149370D22 /* PlatformPosterCard.swift in Sources */,
 				5C28DF3414774829C7C07B80 /* PlatformTypes.swift in Sources */,
+				20A2A5D99EEAB8B99D9B37F6 /* PlayPlaylistIntent.swift in Sources */,
 				5D02C2ED5881BA915700E550 /* PlaybackAirPlayController.swift in Sources */,
 				B16E2106B22F38187D8231A7 /* PlaybackCoordinator+AudioOffset.swift in Sources */,
 				4B3ECC4D8ACFB85338354B07 /* PlaybackCoordinator+IPTVResume.swift in Sources */,
@@ -4320,6 +4340,7 @@
 				DEEB8AC389A6CD6621E82A8E /* ShowTrackPreferences.swift in Sources */,
 				6D7578E78C69A4B39D30844B /* SignInView.swift in Sources */,
 				F1C7C470185C7EC82D93A0E5 /* SiriPlaybackService.swift in Sources */,
+				C17AE3DFCD597511D38422DE /* SiriPlaylistCatalog.swift in Sources */,
 				D92F9454CC8A846ABE9B3420 /* SiriTitleCatalog.swift in Sources */,
 				771EC56E243AF968A66BADA8 /* SiriTitleMatching.swift in Sources */,
 				BADAFCF21C904F5A63566C0E /* SmartDownloadBackgroundRefill.swift in Sources */,
@@ -4446,6 +4467,7 @@
 				426376991539C2673429AA67 /* SeerrServerURLTests.swift in Sources */,
 				679B4BFAF6E44B7900598581 /* ServerProbeTests.swift in Sources */,
 				6B704B50AB07FF5C6183B38D /* ShowTrackPreferenceTests.swift in Sources */,
+				8BFC05CF3070AC03C8DCF4B1 /* SiriPlaylistTests.swift in Sources */,
 				4B1461E9BD74CAA05487BDC9 /* SiriTitleMatchingTests.swift in Sources */,
 				D34FF9AD84228409ED167D23 /* SmartDownloadPlannerTests.swift in Sources */,
 				28AB4477010E91895A70D463 /* StillWatchingInteractionTests.swift in Sources */,

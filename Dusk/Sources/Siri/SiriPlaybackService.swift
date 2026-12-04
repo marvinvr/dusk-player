@@ -162,6 +162,46 @@ final class SiriPlaybackService {
         return "\(verb) \(show.title), season \(season), episode \(number)."
     }
 
+    /// The playlists the Shortcuts picker offers.
+    func playlists() -> [SiriPlaylistEntry] {
+        SiriPlaylistCatalog.sync(with: plexService)
+    }
+
+    /// Plays a playlist from its first item, or shuffled, and returns what
+    /// Siri should say. The same queue as the playlist page's Play from
+    /// Beginning and Shuffle.
+    func playPlaylist(id: PlexItemID, title: String, shuffled: Bool) async -> String {
+        if let problem = await waitUntilServersAreReady(including: id.serverID) {
+            return problem
+        }
+        guard plexService.pool.connection(for: id.serverID) != nil else {
+            return "The server with \(title) isn’t reachable right now."
+        }
+
+        let playlist: PlexPlaylist
+        let entries: [PlexPlaylistEntry]
+        do {
+            guard let found = try await plexService.getPlaylist(ratingKey: id.ratingKey, serverID: id.serverID) else {
+                return "I couldn’t find \(title) on Plex."
+            }
+            playlist = found
+            entries = try await plexService.getPlaylistEntries(ratingKey: id.ratingKey, serverID: id.serverID)
+        } catch {
+            siriLogger.error("Siri: playlist failed: \(error.localizedDescription, privacy: .public)")
+            return "I couldn’t load \(title) from Plex."
+        }
+
+        guard let queue = PlaylistActions(plexService: plexService)
+            .queue(for: playlist, entries: entries, shuffled: shuffled) else {
+            return "\(playlist.title) has nothing to play."
+        }
+        let playback = playback
+        Task {
+            await playback.playQueue(queue, fromStart: true)
+        }
+        return "\(shuffled ? "Shuffling" : "Playing") \(playlist.title)."
+    }
+
     /// The player cover comes up on its loading placeholder at once; the
     /// intent does not wait for the stream, which has its own error UI.
     private func startPlayback(
@@ -184,8 +224,9 @@ final class SiriPlaybackService {
     // MARK: - Readiness
 
     /// Waits for the foreground app to connect its servers. Returns what Siri
-    /// should say when there is nothing to search, nil when ready.
-    private func waitUntilServersAreReady() async -> String? {
+    /// should say when there is nothing to search, nil when ready. With a
+    /// `serverID`, it waits for that server rather than the first to answer.
+    private func waitUntilServersAreReady(including serverID: String? = nil) async -> String? {
         let clock = ContinuousClock()
         let deadline = clock.now + Self.readinessTimeout
         var readySince: ContinuousClock.Instant?
@@ -203,7 +244,12 @@ final class SiriPlaybackService {
                 case .ready:
                     let since = readySince ?? clock.now
                     readySince = since
-                    if !plexService.pool.isConnecting || clock.now >= since + Self.otherServersGrace {
+                    let hasWaitedEnough = if let serverID {
+                        plexService.pool.connection(for: serverID) != nil
+                    } else {
+                        clock.now >= since + Self.otherServersGrace
+                    }
+                    if !plexService.pool.isConnecting || hasWaitedEnough {
                         return nil
                     }
                 case .allDisabled:

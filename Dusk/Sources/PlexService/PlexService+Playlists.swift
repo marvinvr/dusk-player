@@ -169,6 +169,7 @@ extension PlexService {
         }
         guard !Task.isCancelled else { return }
         playlists.finishLoad(failure: failure, generation: generation)
+        SiriPlaylistCatalog.sync(with: self)
     }
 
     /// Re-reads one playlist (its count, runtime and mosaic change with every

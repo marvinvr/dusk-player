@@ -19,7 +19,11 @@ is not in the catalog goes through the free-form routes. Whether Siri sends a
 bare "Play X in Dusk" to `PlayVideoIntent` for an unregistered title is up to
 Siri and has not been verified on a device.
 
-Both intents run in the app and open it first (`openAppWhenRun` on iOS 18+,
+`PlayPlaylistIntent` is the Shortcuts action "Play Playlist" (a playlist and a
+Shuffle toggle). It has no App Shortcut phrase, so Siri only reaches it through
+a shortcut the user built.
+
+All three intents run in the app and open it first (`openAppWhenRun` on iOS 18+,
 `supportedModes = .foreground(.immediate)` on tvOS 26+). Only the foreground app
 connects its servers (`ServerConnectionCoordinator`), so a background intent
 would have nothing to search.
@@ -61,6 +65,16 @@ library's `lastViewedAt:desc`) first, then recently added. It is refreshed from
 `tearDownServerSessions` (sign-out, Plex Home switch), like the Top Shelf.
 Entities carry synonyms ("Brooklyn 99", "The Office" for "The Office (US)").
 
+## Playlists
+
+`SiriPlaylistCatalog` keeps the names of the playlists last seen on each server
+in UserDefaults, so the picker also works when Shortcuts launches Dusk in the
+background. It syncs from `PlaylistStore` after every load and whenever
+Shortcuts asks, and is cleared with the title catalog. Running the action waits
+for the playlist's own server, then starts the queue of the playlist page's Play
+from Beginning or Shuffle. `PlaylistEntity`'s type name and `id` are stored in
+saved shortcuts: do not rename them.
+
 ## Traps
 
 - The App Shortcut "Play" tile is hidden in the Shortcuts app until the catalog
@@ -74,7 +88,8 @@ Entities carry synonyms ("Brooklyn 99", "The Office" for "The Office (US)").
 ## Verification
 
 - Unit tests: `DuskTests/SiriTitleMatchingTests.swift` (query parsing,
-  folding, resolution, next-episode rule) on iOS and tvOS.
+  folding, resolution, next-episode rule) and `SiriPlaylistTests.swift` (picker
+  list, queue) on iOS and tvOS.
 - iOS simulator: Shortcuts app → Dusk → "Play by Name" runs the intent end to
   end (prompt, app opens, spoken reply). There is no way to trigger intents
   programmatically on the tvOS simulator.
