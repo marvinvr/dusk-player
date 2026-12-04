@@ -283,6 +283,7 @@ final class MediaService {
         pool.clear()
         // Siri's titles belong to this identity's libraries too.
         SiriTitleCatalog.shared.clear()
+        SiriPlaylistCatalog.clear()
         #if os(tvOS)
         // The Top Shelf mirrors this identity's Continue Watching.
         TopShelfPublisher.shared.clear()

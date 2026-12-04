@@ -349,7 +349,9 @@ Siri:
 - `DuskIntents.swift` declares the intents, `PlexTitleEntity` and the App
   Shortcut phrases; `SiriPlaybackService` waits for servers, resolves and
   starts playback; `SiriTitleMatching.swift` is the pure, tested matcher and
-  next-episode rule; `SiriTitleCatalog` is what Siri learns. See `docs/siri.md`.
+  next-episode rule; `SiriTitleCatalog` is what Siri learns.
+  `PlayPlaylistIntent.swift` and `SiriPlaylistCatalog` are the Shortcuts action
+  "Play Playlist". See `docs/siri.md`.
 
 Supporter:
 
