@@ -26,8 +26,9 @@ enum PlexLibraryCollectionMode: String, Sendable {
 }
 
 /// Plex collections: manual and smart collections are both metadata items of
-/// type `collection`, listed per section and expanded through `/children`
-/// (the server resolves a smart collection's filter there).
+/// type `collection`, listed per section and expanded through their `key`,
+/// `/library/collections/{id}/children` (the server resolves a smart
+/// collection's filter there).
 extension PlexService {
     func getCollections(
         sectionId: String,
@@ -52,11 +53,23 @@ extension PlexService {
         sort: String? = nil,
         serverID: String? = nil
     ) async throws -> PlexItemPage {
-        try await fetchItemPage(
-            path: "/library/metadata/\(ratingKey)/children",
+        // Only `/library/metadata/{id}/children` honours `sort=`, but it is empty
+        // for a smart collection, which then comes unsorted from its own path
+        // (`CollectionSort` puts that in order on the device).
+        if let sort {
+            let sorted = try await fetchItemPage(
+                path: "/library/metadata/\(ratingKey)/children",
+                start: start,
+                size: size,
+                extraQueryItems: [URLQueryItem(name: "sort", value: sort)],
+                serverID: serverID
+            )
+            if !sorted.items.isEmpty || (sorted.totalSize ?? 0) > 0 { return sorted }
+        }
+        return try await fetchItemPage(
+            path: "/library/collections/\(ratingKey)/children",
             start: start,
             size: size,
-            extraQueryItems: sort.map { [URLQueryItem(name: "sort", value: $0)] } ?? [],
             serverID: serverID
         )
     }

@@ -387,8 +387,11 @@ Plex collections (`PlexService+Collections.swift`, movie and TV libraries):
   `index` is the tag id. Before `.collection` existed these decoded as `.unknown`
   and were dropped everywhere, which is why "collections" never showed up.
 - `getCollections(sectionId:start:size:)` -> `/library/sections/{id}/collections`,
-  `getCollectionItems(ratingKey:start:size:)` -> `/library/metadata/{rk}/children`
-  (the server resolves a smart collection's filter here, in the collection's sort),
+  `getCollectionItems(ratingKey:start:size:sort:)` -> `/library/collections/{rk}/children`
+  (the collection's `key`; the server resolves a smart collection's filter here, in the
+  collection's sort). That path ignores `sort=`, so a picked sort asks
+  `/library/metadata/{rk}/children` first, which sorts manual collections but is empty
+  for smart ones (PMS 1.43, #95) and then falls back to the collection path,
   `getCollection(ratingKey:)` -> `/library/metadata/{rk}`. The two listings return
   `PlexItemPage` (items + `totalSize`) and page with `X-Plex-Container-Start/Size`.
 - An item's `Collection` tags carry `id` (= the collection's `index`) and `tag`

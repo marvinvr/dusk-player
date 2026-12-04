@@ -353,6 +353,7 @@
 		3F7BABC078A82BFFEAE1E85D /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C93C23CBF78A0056EBE0D8 /* KeychainHelper.swift */; };
 		3FB6E907EE0409C089F72123 /* MacWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EFBB973751EBC36DDAE5AA6 /* MacWindow.swift */; };
 		3FD2FF98E87761115B3E9648 /* BuildChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A4A3A81EF3AF6A005D31500 /* BuildChannel.swift */; };
+		3FE1AED94DAA7F5EC18EE453 /* CollectionItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39349EBBDD17CAD47B03B73 /* CollectionItemsTests.swift */; };
 		3FE983092FCE0D8477FB79CD /* TVSettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39877981AC8629CC236D441D /* TVSettingsComponents.swift */; };
 		40BB91FD8B114504B93E5CE1 /* ServerPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = E34C8290BDAE96202A9956F8 /* ServerPool.swift */; };
 		40D8F0B67561ADB29B720E45 /* PhotoBrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22C235BA1594AF77AA557826 /* PhotoBrowserViewModel.swift */; };
@@ -639,6 +640,7 @@
 		76C10151CC2AD185F29C3968 /* PlayerViewModel+Presentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F03EB8ED1133C5333C938E /* PlayerViewModel+Presentation.swift */; };
 		76D040E4BE26F7A9AB14DAD4 /* StreamResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E03BAD6F6D7F3A24BBB7BF /* StreamResolver.swift */; };
 		76E867D3F0E19BF545F85531 /* HEVCSampleEntryProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A52586077A370B8E9A7441F /* HEVCSampleEntryProbe.swift */; };
+		7700487FB275424EC682EC92 /* CollectionItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39349EBBDD17CAD47B03B73 /* CollectionItemsTests.swift */; };
 		771EC56E243AF968A66BADA8 /* SiriTitleMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EF057A9635F25B051D84230 /* SiriTitleMatching.swift */; };
 		77669477E62A862941FAD7A3 /* PlexItemPosterCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = F613A5986C0DCD9EC7D2E1D8 /* PlexItemPosterCollections.swift */; };
 		779B6A75D6A11C326F3B716E /* HomeRecommendationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 639F034A9989DA389277B92E /* HomeRecommendationEngine.swift */; };
@@ -1773,6 +1775,7 @@
 		A32B832AD12BBD3A42D6A602 /* IPTVRetunePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPTVRetunePolicyTests.swift; sourceTree = "<group>"; };
 		A3658E173CAB9A21489A636A /* Dusk-tvOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Dusk-tvOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A38E757502A4D5D4FBEBF27A /* OfflineFallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineFallback.swift; sourceTree = "<group>"; };
+		A39349EBBDD17CAD47B03B73 /* CollectionItemsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionItemsTests.swift; sourceTree = "<group>"; };
 		A4C07146EE73597469B2E9D2 /* DetailCollectionShelves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailCollectionShelves.swift; sourceTree = "<group>"; };
 		A4D293169D1F52D72F083716 /* DuskDovi.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = DuskDovi.xcframework; path = Frameworks/DuskDovi.xcframework; sourceTree = "<group>"; };
 		A4F2C2BB604D566C4E0CC3B9 /* WatchlistActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistActions.swift; sourceTree = "<group>"; };
@@ -2348,6 +2351,7 @@
 				5BF3D45ECDF04BE0293956B1 /* AudioOffsetTests.swift */,
 				3761B594F8C0D19A20B14093 /* AudioTrackSelectionTests.swift */,
 				B36B46CCD2EE566DD0BA932F /* AV1RoutingTests.swift */,
+				A39349EBBDD17CAD47B03B73 /* CollectionItemsTests.swift */,
 				64CF9347F84B97A962C9C6C3 /* CollectionSortTests.swift */,
 				3ABC8D4C2FC80043A7C85723 /* ConnectionSelectionTests.swift */,
 				5B58ECD58A2993A669751C6E /* DolbyVision7Fixtures.swift */,
@@ -3912,6 +3916,7 @@
 				848CBBC6AA06F530BB1B78C7 /* AnalyticsErrorReportTests.swift in Sources */,
 				02835DB1555DE53B30EA4306 /* AudioOffsetTests.swift in Sources */,
 				91DB2AB07479F2EA7B77F44C /* AudioTrackSelectionTests.swift in Sources */,
+				7700487FB275424EC682EC92 /* CollectionItemsTests.swift in Sources */,
 				8526A687A65C3514313A9DD2 /* CollectionSortTests.swift in Sources */,
 				CFC6B0556372E46558039BB7 /* ConnectionSelectionTests.swift in Sources */,
 				79E0CC7FEC5944167ABA66B7 /* DolbyVision7FMP4Tests.swift in Sources */,
@@ -4400,6 +4405,7 @@
 				B41FE993970216F0E64675D8 /* AnalyticsErrorReportTests.swift in Sources */,
 				3C46B306614B06DAD136329F /* AudioOffsetTests.swift in Sources */,
 				75ADB082B45928F9CE70D15D /* AudioTrackSelectionTests.swift in Sources */,
+				3FE1AED94DAA7F5EC18EE453 /* CollectionItemsTests.swift in Sources */,
 				D084644582A2F63AB9650597 /* CollectionSortTests.swift in Sources */,
 				8B800889EA0516E7772E06B1 /* ConnectionSelectionTests.swift in Sources */,
 				108F84FD4D026054A71DC9EA /* DolbyVision7FMP4Tests.swift in Sources */,
