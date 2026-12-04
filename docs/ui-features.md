@@ -1083,8 +1083,8 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   that order (`CollectionSort.follows`, ≤10 % neighbour inversions tolerated) the
   server ignored it, so every title is loaded (`MediaItemPager.loadRemaining`) and
   sorted on the device (articles stripped from titles, missing values last) for the
-  rest of the screen's life. Real PMS support for `sort=` on collection children is
-  unconfirmed; `scripts/mock_large_plex.py --collection-ignores-sort` exercises the
+  rest of the screen's life. Manual collections are sorted by the server; smart ones
+  always take this fallback (#95); `scripts/mock_large_plex.py --collection-ignores-sort` exercises the
   fallback. Play and play-through follow the shown order. tvOS:
   the grid has `defaultFocus(..., priority: .userInitiated)` on its first title,
   because the engine otherwise dropped Down from the chip onto the second poster

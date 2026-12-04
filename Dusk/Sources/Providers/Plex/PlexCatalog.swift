@@ -98,7 +98,8 @@ struct PlexCatalog: CatalogProviding {
         try await itemPage(path: "/library/sections/\(libraryID)/collections", start: start, size: size)
     }
 
-    /// Expanded through `/children`, where the server resolves a smart
+    /// Expanded through the collection's `key`,
+    /// `/library/collections/{id}/children`, where the server resolves a smart
     /// collection's filter.
     func collectionItems(collectionID: String, start: Int, size: Int, sort: LibrarySortOption?) async throws -> MediaItemPage {
         try await rawCollectionItems(collectionID: collectionID, start: start, size: size, sort: sort.map(Self.sortValue))
@@ -431,11 +432,22 @@ struct PlexCatalog: CatalogProviding {
     }
 
     func rawCollectionItems(collectionID: String, start: Int, size: Int, sort: String?) async throws -> MediaItemPage {
-        try await itemPage(
-            path: "/library/metadata/\(collectionID)/children",
+        // Only `/library/metadata/{id}/children` honours `sort=`, but it is empty
+        // for a smart collection, which then comes unsorted from its own path
+        // (`CollectionSort` puts that in order on the device).
+        if let sort {
+            let sorted = try await itemPage(
+                path: "/library/metadata/\(collectionID)/children",
+                start: start,
+                size: size,
+                extraQueryItems: [URLQueryItem(name: "sort", value: sort)]
+            )
+            if !sorted.items.isEmpty || (sorted.totalSize ?? 0) > 0 { return sorted }
+        }
+        return try await itemPage(
+            path: "/library/collections/\(collectionID)/children",
             start: start,
-            size: size,
-            extraQueryItems: sort.map { [URLQueryItem(name: "sort", value: $0)] } ?? []
+            size: size
         )
     }
 

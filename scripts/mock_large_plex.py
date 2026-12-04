@@ -645,9 +645,14 @@ class Handler(BaseHTTPRequestHandler):
                 and m.group(1) in lib.collections:
             c = lib.collections[m.group(1)]
             if m.group(2):
+                # Like PMS 1.43: the metadata path is empty for a smart collection,
+                # the collection path ignores sort=.
+                own_path = path.startswith("/library/collections/")
+                if c["smart"] and not own_path:
+                    return self.paged([], q, lib.metadata)
                 rks = sorted(c["rks"], key=lambda r: lib.items[r]["title"].lower()) if c["smart"] \
                     else sorted(c["rks"], key=lambda r: lib.items[r]["year"])
-                if q.get("sort") and not self.args.collection_ignores_sort:
+                if q.get("sort") and not own_path and not self.args.collection_ignores_sort:
                     rks = self.sorted_rks(rks, q)
                 self.paged(rks, q, lib.metadata, scan_rows=len(lib.sections[c["sec"]]["rks"]) if c["smart"] else 0)
             else:
