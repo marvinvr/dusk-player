@@ -85,11 +85,18 @@ enum VideoPresentationCadence {
             if gap > 0.002, gap < 0.25 { gaps.append(gap) }
         }
         guard gaps.count >= 8, let origin = times.first, let minimumGap = gaps.min() else { return nil }
+        let medianGap = gaps.sorted()[gaps.count / 2]
 
         for rate in refreshRates {
             let candidate = 1 / rate
             // The shortest gap is one refresh unless every tick was skipped.
             guard minimumGap > candidate * 0.85 else { continue }
+            // A display link fires on (nearly) every refresh, so the typical
+            // gap is one refresh. Without this, a 24 Hz history with one
+            // stray short gap, or one spanning a 60 → 24 Hz mode switch,
+            // fits 120 Hz (every gap a whole number of 8.3 ms refreshes) and
+            // 23.976 fps content was paced as 5:1 on a grid the panel never had.
+            guard (medianGap / candidate).rounded() == 1 else { continue }
             let fitting = gaps.filter { gap in
                 let refreshes = gap / candidate
                 return abs(refreshes - refreshes.rounded()) <= 0.12
@@ -290,19 +297,33 @@ struct VideoPresentationPacer: Sendable {
     }
 }
 
-/// Whether VLCKit video is paced to vsync (`videoPresentationPacing` default;
-/// `off` restores the unpaced libvlc behaviour without a rebuild).
+/// Whether VLCKit video is paced to vsync. Off on every platform unless the
+/// `videoPresentationPacing` default says `on` (a diagnostic opt-in).
+///
+/// It was on by default on tvOS from c0e8c4c5. Apple TVs at 24 Hz (Match
+/// Frame Rate, or a fixed 24 Hz output) then sometimes dropped to about one
+/// frame a second, across files, until the output mode changed. 24 Hz is
+/// where 24p is a whole-number cadence, so it is the only common case where
+/// pacing engages; at 60 Hz (3:2) it never does. At 24 Hz a paced target sits
+/// 18–59 ms ahead, more than one 41.7 ms frame. Inferred, not measured: the
+/// next picture then waits behind a timed present that has not reached the
+/// glass. On the native view (any subtitle) that wait is on libvlc's video
+/// output thread, which turns pictures late and dropped. That view has no
+/// presented-time feedback and no recovery. On Metal,
+/// `VideoCadenceRecoveryMonitor` needs 30 frames per window, so it cannot see
+/// a slideshow. The drift judder pacing was built for was never shown in the
+/// field (Match Content was off for those reports), so libvlc's own timing is
+/// the default again.
 enum VideoPresentationPacingMode: String, Sendable {
     case on
     case off
 
     static var current: Self {
-        #if os(tvOS)
-        UserDefaults.standard.string(forKey: "videoPresentationPacing").flatMap(Self.init(rawValue:)) ?? .on
-        #else
-        // The field reports are Apple TV only; iOS keeps libvlc's timing.
-        UserDefaults.standard.string(forKey: "videoPresentationPacing").flatMap(Self.init(rawValue:)) ?? .off
-        #endif
+        current(in: .standard)
+    }
+
+    static func current(in defaults: UserDefaults) -> Self {
+        defaults.string(forKey: "videoPresentationPacing").flatMap(Self.init(rawValue:)) ?? .off
     }
 }
 

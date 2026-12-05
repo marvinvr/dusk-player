@@ -2026,8 +2026,18 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   minutes, the seek cure (libvlc's clock gets a new random phase) and the clean
   libvlc counters. `DuskTests/VideoPresentationCadenceTests` models exactly
   this; at 60 Hz with 24 fps (3:2) it is mostly hidden.
-- **Fix** (`VideoPresentationCadence.swift`, tvOS default, `defaults write …
-  videoPresentationPacing off` restores libvlc's timing): `VideoPresentationPacer`
+- **Off by default since 2026-12-05.** At 24 Hz output (Match Frame Rate or
+  a fixed 24 Hz mode) Apple TVs sometimes dropped to about 1 fps until the
+  mode changed. 24 Hz is the one common case where 24p pacing engages, and
+  there a paced target sits 18–59 ms ahead, beyond the 41.7 ms frame. The
+  native view has no feedback or recovery, and the Metal monitor needs 30
+  frames per window. `defaults write … videoPresentationPacing on` opts back
+  in. The same change makes `estimateRefreshPeriod` require a median tick gap
+  of one refresh. Without it, 24 Hz ticks with one stray tick, or a history
+  spanning a 60 → 24 Hz switch, read as 120 Hz (seen in the field as
+  `refresh_hz 120` at 23.976 fps).
+- **Fix** (`VideoPresentationCadence.swift`, opt-in via `defaults write …
+  videoPresentationPacing on`): `VideoPresentationPacer`
   presents every frame at a chosen vsync, carrying the submit → vsync offset
   from frame to frame. It keeps the smoothed spare time (target minus
   "could be ready") between 0.1 and 1.25 refresh. It re-locks one refresh

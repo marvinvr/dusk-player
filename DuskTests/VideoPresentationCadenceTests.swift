@@ -217,6 +217,37 @@ struct VideoPresentationCadenceTests {
         #expect(period.map { abs($0 - 1 / 60.0) < 2e-5 } == true)
     }
 
+    @Test("24 Hz ticks with one stray tick on the 120 Hz grid are not read as 120 Hz")
+    func strayTickIsNotAFasterGrid() {
+        let film = 1001.0 / 24000
+        var times = ticks(rate: 1 / film, count: 120)
+        times.insert(times[50] + film / 5, at: 51)
+        // Before: 119.88 Hz, which made 23.976 fps an integral 5:1 cadence.
+        #expect(VideoPresentationCadence.estimateRefreshPeriod(vsyncTimes: times) == nil)
+    }
+
+    @Test("A history spanning a 60 → 23.976 Hz mode switch gives no period", arguments: [0.05, 0.0123, 0.031])
+    func modeSwitchHistoryGivesNoPeriod(gap: Double) {
+        let sixty = ticks(rate: 60, count: 60)
+        let film = ticks(rate: 24000.0 / 1001, count: 60, origin: sixty[sixty.count - 1] + gap)
+        #expect(VideoPresentationCadence.estimateRefreshPeriod(vsyncTimes: sixty + film) == nil)
+        // Once the 60 Hz ticks have aged out, the new rate is found.
+        let period = VideoPresentationCadence.estimateRefreshPeriod(vsyncTimes: film)
+        #expect(period.map { abs($0 - 1001.0 / 24000) < 1e-6 } == true)
+    }
+
+    @Test("Pacing is off unless the default opts in")
+    func pacingIsOptIn() throws {
+        let suite = "VideoPresentationCadenceTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(VideoPresentationPacingMode.current(in: defaults) == .off)
+        defaults.set("on", forKey: "videoPresentationPacing")
+        #expect(VideoPresentationPacingMode.current(in: defaults) == .on)
+        defaults.set("off", forKey: "videoPresentationPacing")
+        #expect(VideoPresentationPacingMode.current(in: defaults) == .off)
+    }
+
     @Test("Only a whole number of refreshes per frame is paced")
     func integralCadence() {
         let film = 1001.0 / 24000
