@@ -17,6 +17,22 @@ struct PlayerLoadingView: View {
     /// tvOS uses the Menu/exit command instead.
     var onCancel: (() -> Void)? = nil
 
+    #if os(tvOS)
+    /// Global midY of the reserved spinner slot. `PlayerView` reads it through
+    /// `SpinnerSlotKey` and moves its shared spinner there, so the spinner
+    /// follows the real layout (two-line titles, no subtitle, channel tiles)
+    /// instead of a fixed guess that landed on the subtitle line.
+    @State private var spinnerSlotMidY: CGFloat?
+
+    struct SpinnerSlotKey: PreferenceKey {
+        static let defaultValue: CGFloat? = nil
+
+        static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
+            value = nextValue() ?? value
+        }
+    }
+    #endif
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -53,7 +69,7 @@ struct PlayerLoadingView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 20) {
+            VStack(spacing: stackSpacing) {
                 if let placeholder {
                     Group {
                         switch placeholder.artwork {
@@ -65,7 +81,7 @@ struct PlayerLoadingView: View {
                     }
                     .shadow(color: .black.opacity(0.4), radius: 24, y: 12)
 
-                    VStack(spacing: 6) {
+                    VStack(spacing: textSpacing) {
                         Text(placeholder.title)
                             .font(DuskFont.sectionHeader(ios: .title3.weight(.semibold)))
                             .foregroundStyle(.white)
@@ -84,12 +100,13 @@ struct PlayerLoadingView: View {
 
                 // PlayerView draws the actual shared spinner in this reserved
                 // slot so the original poster-led layout stays unchanged.
-                Color.clear
-                    .frame(width: 20, height: 20)
-                    .padding(.top, placeholder == nil ? 0 : 6)
+                spinnerSlot
             }
             .padding(40)
         }
+        #if os(tvOS)
+        .preference(key: SpinnerSlotKey.self, value: spinnerSlotMidY)
+        #endif
         #if os(macOS)
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 12) {
@@ -146,6 +163,43 @@ struct PlayerLoadingView: View {
                 .padding(.leading, 16)
             }
         }
+        #endif
+    }
+
+    @ViewBuilder
+    private var spinnerSlot: some View {
+        #if os(tvOS)
+        // tvOS draws the spinner large, so the slot takes its real footprint
+        // (plus room for PlayerView's 1.2× scale) rather than a 20 pt square.
+        ProgressView()
+            .hidden()
+            .padding(8)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).midY
+            } action: { midY in
+                spinnerSlotMidY = midY
+            }
+            .padding(.top, placeholder == nil ? 0 : 8)
+        #else
+        Color.clear
+            .frame(width: 20, height: 20)
+            .padding(.top, placeholder == nil ? 0 : 6)
+        #endif
+    }
+
+    private var stackSpacing: CGFloat {
+        #if os(tvOS)
+        36
+        #else
+        20
+        #endif
+    }
+
+    private var textSpacing: CGFloat {
+        #if os(tvOS)
+        10
+        #else
+        6
         #endif
     }
 

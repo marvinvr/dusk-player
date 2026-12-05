@@ -195,6 +195,10 @@ private struct PlayerSpeedBoostOverlayView: View {
 struct PlayerView: View {
     @Environment(PlexService.self) private var plexService
     @Environment(PlaybackCoordinator.self) private var playback
+    #if os(tvOS)
+    @State private var coverMidY: CGFloat?
+    @State private var loadingSpinnerSlotMidY: CGFloat?
+    #endif
 
     var body: some View {
         ZStack {
@@ -243,6 +247,18 @@ struct PlayerView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(!playback.playerLoadingState.isVisible)
         }
+        #if os(tvOS)
+        // Both in global space, so the spinner lands on the loading screen's
+        // reserved slot whatever this stack's safe-area handling is.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .global).midY
+        } action: { midY in
+            coverMidY = midY
+        }
+        .onPreferenceChange(PlayerLoadingView.SpinnerSlotKey.self) { midY in
+            loadingSpinnerSlotMidY = midY
+        }
+        #endif
         // The cover's own region must not depend on status-bar visibility: the
         // session already draws through the top inset, but the spinner is
         // centered in this stack, so an inset that appears and disappears with
@@ -309,7 +325,10 @@ struct PlayerView: View {
         }
 
         #if os(tvOS)
-        return 220
+        if let loadingSpinnerSlotMidY, let coverMidY {
+            return loadingSpinnerSlotMidY - coverMidY
+        }
+        return 260
         #else
         return 150
         #endif
