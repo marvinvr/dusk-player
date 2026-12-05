@@ -2034,8 +2034,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   frames per window. `defaults write … videoPresentationPacing on` opts back
   in. The same change makes `estimateRefreshPeriod` require a median tick gap
   of one refresh. Without it, 24 Hz ticks with one stray tick, or a history
-  spanning a 60 → 24 Hz switch, read as 120 Hz (seen in the field as
-  `refresh_hz 120` at 23.976 fps).
+  spanning a 60 → 24 Hz switch, read as 120 Hz. A field report of
+  `refresh_hz 120` at 23.976 fps fits that (inferred).
 - **Fix** (`VideoPresentationCadence.swift`, opt-in via `defaults write …
   videoPresentationPacing on`): `VideoPresentationPacer`
   presents every frame at a chosen vsync, carrying the submit → vsync offset
