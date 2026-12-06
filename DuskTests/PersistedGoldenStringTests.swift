@@ -292,6 +292,26 @@ struct PersistedGoldenStringTests {
         }
     }
 
+    /// Equal accounts (docs/accounts/equal-accounts-plan.md §4.2, §8.2): new
+    /// keys, golden from the build that added them. `JellyfinAccounts.v2`
+    /// joins here with the store that writes it (EA-02J).
+    @Test func equalAccountsKeys() throws {
+        #expect(AccountRosterStore.defaultsKey == "DuskAccounts.v1")
+        #expect(ProfileStore.defaultsKey == "DuskProfiles.v1")
+        #expect(PlexAccountKeys(accountID: "plex").identity == "PlexAccountIdentity.plex")
+        #expect(PlexAccountKeys(accountID: "plex-1a2b3c4d").identity == "PlexAccountIdentity.plex-1a2b3c4d")
+        try LegacyFixture.withScratchDefaults { defaults in
+            AccountRosterStore(defaults: defaults).save([AccountRosterEntry(id: "plex", kind: .plex, identity: "u")])
+            ProfileStore(defaults: defaults).scopeID(
+                for: ProfileDriverKey(kind: .plex, accountIdentity: "u", userID: "1"),
+                minting: owner
+            )
+            let keys = defaults.dictionaryRepresentation().keys
+            #expect(keys.contains("DuskAccounts.v1"))
+            #expect(keys.contains("DuskProfiles.v1"))
+        }
+    }
+
     @Test func keychainServiceAndAccounts() throws {
         try #require(LegacyFixture.keychainIsAvailable, "Keychain unavailable to the test host")
 
