@@ -74,7 +74,12 @@ struct PlexProviderFactory: ProviderFactory {
     /// member's restrictions apply.
     func makeServerProvider(_ seed: ServerSessionSeed) -> any MediaServerProvider {
         MainActor.assumeIsolated {
-            PlexServerProvider(router: directory.account(forServerOf: seed.accountID).router, seed: seed)
+            // A seed that does not say (a server the pool has no record of):
+            // the account its stored snapshot was filed under.
+            let accountID = seed.accountID ?? seed.serverID.nilIfEmpty.flatMap { serverID in
+                ServerPool.storedSnapshots().first { $0.clientIdentifier == serverID }?.rosterAccountID
+            }
+            return PlexServerProvider(router: directory.account(forServerOf: accountID).router, seed: seed)
         }
     }
 }

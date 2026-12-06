@@ -85,12 +85,16 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
 - **Verbs** (`+Auth`): `addAccount` (first account: the pool starts over;
   another: appended, its servers connected; the same account in `.needsSignIn`:
   Sign In Again; else `AccountRosterError.duplicate`, for Plex by plex.tv
-  uuid; an account held without an entry, a 1.9 `plex`, joins the stored
+  uuid, asked first of an account that does not know it yet
+  (`resolveAccountIdentity`); an account held without an entry, a 1.9 `plex`, joins the stored
   roster first), `removeAccount` (its servers leave the pool, the
   priority order and the caches; its session signs out; the driving account's
   scope is rebound to the next driving user, the takeover, so both keys open
-  it; a server it shared with another account of the same service is
-  reconnected through that one; the last account is `signOutOfEverything`),
+  it; a server it shared with another account of the same service is handed
+  to that one, asked first: connected with its token, or, when it cannot be
+  asked (offline), kept on the stored token and settled at its next discovery
+  (`ServerPool.pendingHandovers`, `DuskServerHandover.v1`, written only then);
+  the last account is `signOutOfEverything`),
   `signOutOfEverything` (every
   session signs out, the roster is stored empty; profiles and scope data stay).
   Server Priority's Remove (`removableServerIDs`, D4) removes a one-server

@@ -42,6 +42,9 @@ final class MediaService {
     /// The background Home bootstraps of accounts that do not drive, by
     /// account id (`bootstrapInBackground`).
     @ObservationIgnored var accountBootstrapTasks: [String: Task<Void, Never>] = [:]
+    /// The server ids each account's last discovery this launch listed
+    /// (`noteDiscovery`), for a hand-over while it cannot be asked.
+    @ObservationIgnored var listedServerIDs: [String: Set<String>] = [:]
 
     @ObservationIgnored var streamSelectionWriteTask: Task<Void, Error>?
 

@@ -110,8 +110,13 @@ extension MediaService {
             return provider
         }
         let factory = providers.factory(for: providers.kind(for: id, registry: serverRegistry)) ?? providers.factories[0]
+        // The account that brought the server (the primary's, for nil), where
+        // the pool knows it; else the factory's own fallback.
+        let accountID = (id ?? (try? resolveServerID(nil))).flatMap { pool.accountID(forServer: $0) }
         return factory.makeServerProvider(
-            ServerSessionSeed(serverID: id ?? "", name: "", version: nil, owned: false, sourceTitle: nil)
+            ServerSessionSeed(
+                serverID: id ?? "", name: "", version: nil, owned: false, sourceTitle: nil, accountID: accountID
+            )
         )
     }
 

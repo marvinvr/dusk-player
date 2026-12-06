@@ -203,7 +203,9 @@ extension MediaService {
             if !isDriving {
                 try await session.refreshActiveUser()
             }
-            return pass(try await session.discoverServers())
+            let servers = try await session.discoverServers()
+            noteDiscovery(of: id, listed: servers)
+            return pass(servers)
         } catch {
             guard !isDriving else {
                 return Self.isTransportFailure(error) ? pass(storedServers(of: account), error) : pass([], error)
@@ -215,16 +217,7 @@ extension MediaService {
 
     /// Connects the servers of one account that just joined (Add Server, Sign
     /// In Again) without a full pass: the others keep running.
-    ///
-    /// - Parameter only: just these servers (a removed account's, handed
-    ///   over); nil for all of the account's.
-    /// - Returns: The ids of the servers it registered.
-    @discardableResult
-    func connectServers(
-        of account: any MediaAccountProvider,
-        trigger: String,
-        only: Set<String>? = nil
-    ) async -> Set<String> {
+    func connectServers(of account: any MediaAccountProvider, trigger: String) async {
         let id = account.account.id
         if account !== drivingAccount {
             await bootstrapInBackground(account)
@@ -232,6 +225,7 @@ extension MediaService {
         var servers: [AccountServer]
         do {
             servers = try await account.session.discoverServers().map { $0.filed(underAccount: id) }
+            noteDiscovery(of: id, listed: servers)
         } catch {
             servers = storedServers(of: account)
         }
@@ -242,16 +236,33 @@ extension MediaService {
             guard let owner = pool.accountID(forServer: server.clientIdentifier) else { return false }
             return owner != id && present.contains(owner)
         }
-        if let only {
-            servers.removeAll { !only.contains($0.clientIdentifier) }
-        }
         serverPriority.reconcile(discovered: servers)
         for server in servers {
             serverRecoveryCooldowns[server.clientIdentifier] = nil
             await pool.connect(to: server, priority: serverPriority, trigger: trigger)
         }
         accountsLogger.notice("Connected an account with \(servers.count, privacy: .public) server(s)")
-        return Set(servers.map(\.clientIdentifier))
+    }
+
+    /// An account's discovery answered: what it listed is remembered for a
+    /// hand-over (`removeAccount`), and the servers handed to it while it
+    /// could not be asked are settled: those it lists stay (the pass connects
+    /// them with its own token), the rest leave.
+    func noteDiscovery(of accountID: String, listed servers: [AccountServer]) {
+        let listed = Set(servers.map(\.clientIdentifier))
+        listedServerIDs[accountID] = listed
+        var pending = ServerPool.pendingHandovers
+        let waiting = Set(pending.filter { $0.value == accountID }.keys)
+        guard !waiting.isEmpty else { return }
+        for serverID in waiting {
+            pending[serverID] = nil
+        }
+        ServerPool.pendingHandovers = pending
+        let gone = waiting.subtracting(listed)
+        if !gone.isEmpty {
+            forgetServers(gone)
+        }
+        accountsLogger.notice("Settled \(waiting.count, privacy: .public) handed-over server(s); \(gone.count, privacy: .public) left")
     }
 
     /// Re-discovers one server and re-races its connections. Used when a request

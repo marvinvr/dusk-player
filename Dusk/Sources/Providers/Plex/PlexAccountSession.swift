@@ -77,6 +77,22 @@ final class PlexAccountSession: AccountSession {
     /// `storedIdentity` as last read or written; nil until read.
     private var cachedIdentity: PlexAccountIdentityRecord??
 
+    /// Asks plex.tv who the account is when it is not known yet, and records
+    /// it.
+    func resolveAccountIdentity() async -> String? {
+        if let accountIdentity { return accountIdentity }
+        guard let token = values.primaryAccountToken,
+              let profiles = try? profilesProvider,
+              let user = try? await profiles.fetchPrimaryAccountIdentity(primaryToken: token),
+              let uuid = user.uuid?.nilIfEmpty else { return nil }
+        recordIdentity(PlexAccountIdentityRecord(
+            uuid: uuid,
+            name: user.title?.nilIfEmpty ?? user.friendlyName?.nilIfEmpty ?? user.username?.nilIfEmpty,
+            thumb: user.thumb?.nilIfEmpty
+        ))
+        return uuid
+    }
+
     /// Records who the account is. Writes only when it changed.
     func recordIdentity(_ record: PlexAccountIdentityRecord) {
         guard record.uuid.nilIfEmpty != nil, record != storedIdentity,

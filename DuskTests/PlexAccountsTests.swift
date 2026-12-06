@@ -106,6 +106,21 @@ struct PlexAccountsTests {
         #expect(rig.storedRoster?.count == 2)
     }
 
+    @Test func theSameAccountIsRefusedBeforeA19InstallWasOnline() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world, secrets: ["PlexAuthToken": world.a.token])
+        defer { rig.close() }
+        let service = rig.makeService()
+        #expect(service.signedInAccounts.first?.session.accountIdentity == nil)
+
+        await #expect(throws: AccountRosterError.duplicate) {
+            try await service.addAccount(try await service.plexSignInFlow.result(token: world.a.token))
+        }
+        #expect(service.signedInAccounts.map(\.account.id) == ["plex"])
+        #expect(service.signedInAccounts.first?.session.accountIdentity == world.a.uuid)
+        #expect(rig.secrets.keys == ["PlexAuthToken"])
+    }
+
     @Test func plexSecondBesideJellyfinConnectsAndSwitchUserStaysJellyfins() async throws {
         let world = TwoAccounts()
         let rig = try PlexAccountsRig(world: world, secrets: ["PlexAuthToken.\(world.b.id)": world.b.token])
@@ -271,6 +286,78 @@ struct SharedServerTests {
         #expect(service.pool.connection(for: world.shared) == nil)
         #expect(service.pool.connection(for: world.b.server)?.token == world.b.serverToken(world.b.server))
     }
+
+    @Test func anOfflineHeirKeepsTheSharedServerUntilItsNextDiscovery() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world)
+        defer { rig.close() }
+        rig.storeRoster([("plex", world.a.uuid), (world.b.id, world.b.uuid)])
+        let service = rig.makeService()
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+
+        rig.plexTVOffline(for: world.b.token)
+        await service.removeAccount("plex")
+
+        #expect(service.pool.server(for: world.a.server) == nil)
+        #expect(service.pool.accountID(forServer: world.shared) == world.b.id)
+        #expect(ServerPool.storedToken(serverID: world.shared) == world.a.serverToken(world.shared))
+        #expect(service.serverPriority.entries.map(\.machineIdentifier).contains(world.shared))
+        #expect(!service.serverPriority.entries.map(\.machineIdentifier).contains(world.a.server))
+        #expect(ServerPool.pendingHandovers == [world.shared: world.b.id])
+
+        rig.online()
+        try await service.connectAllServers()
+        #expect(service.pool.connection(for: world.shared)?.token == world.b.serverToken(world.shared))
+        #expect(ServerPool.pendingHandovers.isEmpty)
+    }
+
+    @Test func anHeirNeverAskedThisLaunchSettlesOnItsNextDiscovery() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world)
+        defer { rig.close() }
+        rig.storeRoster([("plex", world.a.uuid), (world.b.id, world.b.uuid)])
+        let first = rig.makeService()
+        try await first.bootstrapHomeSession()
+        try await first.connectAllServers()
+
+        // The next launch, with plex.tv unreachable for B the whole time.
+        rig.plexTVOffline(for: world.b.token)
+        let service = rig.makeService()
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+        await service.removeAccount("plex")
+
+        #expect(service.pool.accountID(forServer: world.shared) == world.b.id)
+        #expect(service.pool.accountID(forServer: world.a.server) == world.b.id)
+        #expect(Set(ServerPool.pendingHandovers.keys) == [world.shared, world.a.server])
+
+        rig.online()
+        try await service.connectAllServers()
+        #expect(service.pool.server(for: world.a.server) == nil)
+        #expect(ServerPool.storedToken(serverID: world.a.server) == nil)
+        #expect(!service.serverPriority.entries.map(\.machineIdentifier).contains(world.a.server))
+        #expect(service.pool.connection(for: world.shared)?.token == world.b.serverToken(world.shared))
+        #expect(ServerPool.pendingHandovers.isEmpty)
+    }
+
+    @Test func aServerThePoolDoesNotKnowIsBuiltOnItsSnapshotsAccount() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world)
+        defer { rig.close() }
+        rig.storeRoster([("plex", world.a.uuid), (world.b.id, world.b.uuid)])
+        let first = rig.makeService()
+        try await first.bootstrapHomeSession()
+        try await first.connectAllServers()
+
+        let service = rig.makeService()
+        _ = service.signedInAccounts
+        let factory = try #require(service.providers.factories.compactMap { $0 as? PlexProviderFactory }.first)
+        let provider = try #require(factory.makeServerProvider(ServerSessionSeed(
+            serverID: world.b.server, name: "", version: nil, owned: false, sourceTitle: nil
+        )) as? PlexServerProvider)
+        #expect(provider.router === service.plexAccounts.account(id: world.b.id).router)
+    }
 }
 
 // MARK: - Rig
@@ -358,7 +445,9 @@ final class PlexAccountsRig {
     let directory = RosterTestDirectory()
     private let suite: String
     private var services: [MediaService] = []
-    private let standardKeys = [ServerPool.defaultsSnapshotsKey, ServerPriorityStore.defaultsKey]
+    private let standardKeys = [
+        ServerPool.defaultsSnapshotsKey, ServerPriorityStore.defaultsKey, ServerPool.defaultsHandoverKey,
+    ]
     private let standardBefore: [String: Any]
 
     init(world: TwoAccounts, secrets: [String: String]? = nil) throws {
@@ -416,6 +505,19 @@ final class PlexAccountsRig {
     }
 
     var requests: [PlexHomeStub.Request] { PlexHomeStub.requests() }
+
+    /// plex.tv unreachable for requests with `token`; servers still answer.
+    func plexTVOffline(for token: String) {
+        let world = world
+        PlexHomeStub.script { request in
+            request.token == token && request.path.hasPrefix("/api/") ? .offline : world.handler(request)
+        }
+    }
+
+    func online() {
+        let world = world
+        PlexHomeStub.script { world.handler($0) }
+    }
 
     func close() {
         for service in services {
