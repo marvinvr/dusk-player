@@ -22,7 +22,8 @@ final class ServerPrioritySettingsViewModel {
         let isEnabled: Bool
         /// Color of the status dot.
         let tone: ConnectionStatusTone
-        /// Added from Add Server: the row can be removed again.
+        /// Its account is exactly this one server, next to another account:
+        /// removing the row removes that account (plan D4).
         let isRemovable: Bool
     }
 
@@ -53,7 +54,7 @@ final class ServerPrioritySettingsViewModel {
         identifiers += pool.priorityOrderedIdentifiers.filter {
             !ranked.contains($0) && pool.server(for: $0) != nil
         }
-        let linked = Set(media.linkedServers().map(\.server.clientIdentifier))
+        let removable = media.removableServerIDs
 
         return identifiers.compactMap { serverID in
             guard let server = pool.server(for: serverID) else { return nil }
@@ -69,7 +70,7 @@ final class ServerPrioritySettingsViewModel {
                 tone: pendingServerIDs.contains(serverID)
                     ? .neutral
                     : ServerStatusText.tone(for: state),
-                isRemovable: linked.contains(serverID)
+                isRemovable: removable.contains(serverID)
             )
         }
     }
@@ -144,7 +145,7 @@ final class ServerPrioritySettingsViewModel {
     /// another profile uses it too.
     func remove(_ serverID: String) async {
         pendingServerIDs.remove(serverID)
-        await media.removeLinkedServer(serverID)
+        await media.removeServer(serverID)
     }
 
     func setEnabled(_ isEnabled: Bool, for serverID: String) {

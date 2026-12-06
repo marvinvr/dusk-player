@@ -106,11 +106,17 @@ struct FakeProviderFactory: ProviderFactory {
 
     func makeSignInFlow() -> any SignInFlow { FakeSignInFlow(kind: kind) }
 
-    /// None: `AccountStore` reads every factory's accounts at launch.
-    @MainActor func storedAccounts() -> [StoredAccount] { [] }
+    /// None: the fake provider holds no account, so the roster never
+    /// restores one from it.
+    @MainActor func legacyRosterEntries() -> [AccountRosterEntry] { [] }
 
-    func restoreAccount(from record: StoredAccount) -> any MediaAccountProvider {
-        FakeAccountProvider(record: record)
+    @MainActor func restoreAccount(_ entry: AccountRosterEntry) -> (any MediaAccountProvider)? { nil }
+
+    @MainActor func storeAccount(_ result: SignInResult, id: String) -> any MediaAccountProvider {
+        FakeAccountProvider(record: StoredAccount(
+            id: id, kind: result.kind, displayName: result.userName,
+            credentialRef: "", deviceID: nil
+        ))
     }
 
     func makeServerProvider(_ seed: ServerSessionSeed) -> any MediaServerProvider { provider }

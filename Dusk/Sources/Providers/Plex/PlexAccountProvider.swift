@@ -10,7 +10,7 @@ import OSLog
 /// the neutral session names (`MediaService+Session`).
 ///
 /// One per `MediaService`, alive while signed out too: the sign-in flow and a
-/// later sign-in reuse it. `restoreAccount(from:)` hands back this instance.
+/// later sign-in reuse it. `restoreAccount(_:)` hands back this instance.
 final class PlexAccountProvider: MediaAccountProvider {
     let client: PlexClient
     /// The account's values. Main-actor bound, observable. The session owns

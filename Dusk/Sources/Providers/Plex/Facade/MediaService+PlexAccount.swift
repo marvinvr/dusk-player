@@ -6,9 +6,9 @@ import Foundation
 /// (`PlexAccountSession`); the facade reads them through the session names
 /// (`MediaService+Session`).
 extension MediaService {
-    /// The Plex account. One per install until J-13 links others.
+    /// The Plex account. One per install until several exist (EA-03).
     var plexAccount: PlexAccountProvider {
-        accountProvider as! PlexAccountProvider
+        plexAccountProvider as! PlexAccountProvider
     }
 
     var client: PlexClient { plexAccount.client }

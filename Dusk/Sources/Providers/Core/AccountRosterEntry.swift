@@ -18,6 +18,10 @@ struct AccountRosterEntry: Codable, Sendable, Hashable, Identifiable {
     /// roster has none until its first online bootstrap.
     var identity: String?
 
+    /// The first Plex account, and every install from before the roster:
+    /// its server snapshots name no account (`AccountServer.accountID`).
+    static let legacyAccountID = "plex"
+
     init(id: String, kind: ProviderKind, identity: String? = nil) {
         self.id = id
         self.kind = kind
@@ -41,7 +45,7 @@ struct AccountRosterEntry: Codable, Sendable, Hashable, Identifiable {
     static func mintID(kind: ProviderKind, identity: String, taken: Set<String>) -> String {
         switch kind {
         case .plex:
-            let first = "plex"
+            let first = legacyAccountID
             guard taken.contains(first) else { return first }
             while true {
                 let candidate = "plex-" + String(format: "%08x", UInt32.random(in: .min ... .max))

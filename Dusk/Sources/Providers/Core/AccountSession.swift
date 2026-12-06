@@ -13,8 +13,9 @@ enum AccountSessionState: Sendable, Hashable {
     case ready
     /// The stored credential no longer works (revoked, expired). The account
     /// stays in the roster and its servers show as not signed in until the
-    /// user signs in again; nothing is removed automatically. No session
-    /// reports it yet: the roster (EA-02) gives it its meaning.
+    /// user signs in again; nothing is removed automatically. As the only
+    /// account it is the recovery screen; with another account the app stays
+    /// up (`MediaService+Session`).
     case needsSignIn
 }
 
@@ -37,6 +38,11 @@ protocol AccountSession: AnyObject {
     /// Hands the session the pool side of the app it runs in. Called once,
     /// when the service is built.
     func attach(host: any AccountSessionHost)
+
+    /// The account holds a sign-in on this device: a credential, even one
+    /// the service has since revoked (`.needsSignIn`). An account that holds
+    /// none reads as signed out, whatever the roster says.
+    var isSignedIn: Bool { get }
 
     // MARK: Identity
 
@@ -152,6 +158,10 @@ protocol AccountSession: AnyObject {
     /// one. Stored profiles, downloads and other scope-keyed data stay. The
     /// facade tears the server sessions down first.
     func signOut()
+}
+
+extension AccountSession {
+    var isSignedIn: Bool { hasActiveCredential || state == .needsSignIn }
 }
 
 /// The pool side of the app an `AccountSession` runs in (the facade). A

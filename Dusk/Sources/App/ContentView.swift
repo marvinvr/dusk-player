@@ -61,7 +61,9 @@ struct ContentView: View {
         .animation(.default, value: media.sessionState)
         .background(Color.duskBackground.ignoresSafeArea())
         .duskSuppressTVOSButtonChrome()
-        .task(id: media.isAuthenticated) {
+        // Also when the driving account's credential is revoked mid-session:
+        // as the only account, the bootstrap reports it (the recovery screen).
+        .task(id: [media.isAuthenticated, media.drivingAccountNeedsSignIn]) {
             await bootstrapHomeIfNeeded()
         }
         .task(id: serverConnectionTaskID) {

@@ -163,8 +163,9 @@ extension Upgrade19Tests {
         /// storage changed only where the 1.9 → main reference run of the rig
         /// shows it does (`reference.diff`), plus `allowedAdded`.
         func expectSameAccount(allowedAdded: Set<String> = Upgrade19Tests.newAccountKeys) {
-            #expect(service.accounts.primary?.kind == .plex)
-            #expect(service.accounts.accounts.filter { $0.kind == .plex }.map(\.id) == ["plex"])
+            #expect(service.drivingAccount.account.kind == .plex)
+            #expect(service.signedInAccounts.map(\.account.id) == ["plex"])
+            #expect(service.accounts.entries.map(\.id) == ["plex"])
             if let primaryProfileID = expect.primaryProfileID {
                 #expect(service.primaryProfileID == primaryProfileID)
             }

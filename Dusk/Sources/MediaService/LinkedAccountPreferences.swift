@@ -1,9 +1,10 @@
 import Foundation
 
-/// Library order and hidden libraries across the primary account and its
-/// linked accounts (docs/jellyfin/04-architecture.md §17). Used only while the
-/// active profile has a linked account; otherwise the primary account's facet
-/// is used directly, unchanged.
+/// Library order and hidden libraries across the signed-in accounts
+/// (docs/jellyfin/04-architecture.md §17): the driving account's route first,
+/// then one per other account (`MediaService.accountPreferences`). Used only
+/// with more than one account; otherwise the account's own facet is used
+/// directly, unchanged.
 ///
 /// Each account keeps the relative order and hidden flags of its own servers'
 /// libraries where it always has (plex.tv, Jellyfin's `OrderedViews`). How the

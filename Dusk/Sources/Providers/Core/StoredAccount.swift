@@ -1,10 +1,8 @@
 import Foundation
 
-/// A signed-in account as this device remembers it (docs/jellyfin/04-architecture.md
-/// §7.1). Each provider reads its own records in place from the credentials it
-/// already stores (`ProviderFactory.storedAccounts()`); nothing here is
-/// persisted, so an install that signed in before accounts existed is read
-/// exactly as it was written.
+/// A sign-in flow's description of the account it signs in to (the Plex flow
+/// hands it to `MediaService.completeSignIn`). Nothing here is persisted; the
+/// roster (`AccountRoster`) is what lists the signed-in accounts.
 struct StoredAccount: Sendable, Hashable, Identifiable {
     let id: String
     let kind: ProviderKind

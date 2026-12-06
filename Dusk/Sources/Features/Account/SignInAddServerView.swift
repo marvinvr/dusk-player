@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// Add Server (docs/jellyfin/04-architecture.md §7.3): the sign-in host's
-/// Jellyfin flow, opened from Server Priority, whose result becomes a linked
-/// account of the active profile instead of the primary account.
+/// Add Server (docs/accounts/equal-accounts-plan.md §5): the sign-in host's
+/// Jellyfin flow, opened from Server Priority, whose result joins the roster
+/// after the accounts already there (`MediaService.addAccount`).
 ///
-/// Only Jellyfin can be linked: a Plex account is always the primary one (it
-/// brings every server it can reach on its own), so the host's Plex entry is
-/// not offered here.
+/// Only Jellyfin for now: the Plex flow in add mode comes with EA-04.
 struct SignInAddServerView: View {
     @Environment(MediaService.self) private var media
     let onDone: () -> Void

@@ -143,7 +143,7 @@ struct HomeUserPickerView: View {
                         ForEach(users, id: \.id) { user in
                             MacHomeUserCard(
                                 user: user,
-                                isCurrent: user.id == media.activeProfileID,
+                                isCurrent: user.id == media.activeProfile?.id,
                                 isSwitching: switchingProfileID == user.id,
                                 isDisabled: switchingProfileID != nil
                             ) {
@@ -219,7 +219,7 @@ struct HomeUserPickerView: View {
                         HomeUserCard(
                             user: user,
                             avatarSize: 88,
-                            isCurrent: user.id == media.activeProfileID,
+                            isCurrent: user.id == media.activeProfile?.id,
                             isSwitching: switchingProfileID == user.id,
                             isDisabled: switchingProfileID != nil
                         ) {
@@ -261,7 +261,7 @@ struct HomeUserPickerView: View {
                         HomeUserCard(
                             user: user,
                             avatarSize: 142,
-                            isCurrent: user.id == media.activeProfileID,
+                            isCurrent: user.id == media.activeProfile?.id,
                             isSwitching: switchingProfileID == user.id,
                             isDisabled: switchingProfileID != nil,
                             profileFocus: $focusedProfileID

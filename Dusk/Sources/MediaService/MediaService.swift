@@ -42,19 +42,23 @@ final class MediaService {
 
     @ObservationIgnored var streamSelectionWriteTask: Task<Void, Error>?
 
-    /// The Plex account's provider: its session (credentials, Plex Home), its
-    /// account requests and server discovery, and the request core its
-    /// servers' facets send through. The driving account while nobody is
-    /// signed in.
-    let accountProvider: any MediaAccountProvider
-    /// The provider factories. The pool builds each session's server provider
-    /// with them.
+    /// The provider factories. The roster restores its accounts and the pool
+    /// builds each session's server provider with them.
     let providers: ProviderRegistry
-    /// The signed-in accounts, read in place from each provider's credentials.
-    let accounts: AccountStore
-    /// The account providers that hold linked accounts (Add Server, 04 §7.3).
-    /// See `MediaService+LinkedAccounts`.
-    let linkingProviders: [any AccountLinking]
+    /// The accounts signed in on this device, in order; the first one drives
+    /// Switch User and the session gate (docs/accounts/equal-accounts-plan.md
+    /// §4.1). See `MediaService+Accounts`.
+    let accounts: AccountRoster
+    /// Which storage scope opens for which driving user (`DuskProfiles.v1`).
+    @ObservationIgnored let profileStore: ProfileStore
+    /// The one Plex account (until several exist, EA-03): the Plex sign-in
+    /// flow's account, and the session that drives while nobody is signed in.
+    let plexAccountProvider: any MediaAccountProvider
+    /// Each account's side of the pool (`AccountSessionHost`), by account id.
+    /// Sessions hold their host weakly; these keep them alive.
+    @ObservationIgnored var accountHosts: [String: AccountPoolHost] = [:]
+    /// Scopes read from `profileStore`, by driving key. Every write clears it.
+    @ObservationIgnored var profileScopeCache: [ProfileDriverKey: String] = [:]
     /// Which provider each server id belongs to. Empty: every server is Plex.
     let serverRegistry: ServerRegistry
     let decoder: JSONDecoder
@@ -98,26 +102,37 @@ final class MediaService {
             accountStorage: accountStorage
         )
         let providers = ProviderRegistry(standard.registry.factories + additionalProviderFactories)
-        self.accountProvider = standard.account
+        self.plexAccountProvider = standard.plexAccount
         self.providers = providers
-        self.accounts = AccountStore(registry: providers)
-        self.linkingProviders = ([standard.account] + standard.additionalAccounts).compactMap { $0 as? any AccountLinking }
 
         #if DEBUG
         let readsStoredSignIn = !ScreenshotMode.startsSignedOut
+        // Screenshot mode signs in in memory: its roster and profiles must
+        // never read or write the real ones.
+        let accountDefaults = ScreenshotMode.isActive ? Self.volatileAccountDefaults() : accountStorage.defaults
         #else
         let readsStoredSignIn = true
+        let accountDefaults = accountStorage.defaults
         #endif
-        accountProvider.restoreCredentials(readsStoredSignIn: readsStoredSignIn)
-        // The account's routed send asks this service's pool for every step.
-        accountProvider.attach(recovering: self)
-        accountProvider.session.attach(host: self)
+        self.profileStore = ProfileStore(defaults: accountDefaults)
+
+        // The Plex account loads first: an install from before the roster
+        // reads its roster from it (a 1.9 token is `[plex]`).
+        let plex = standard.plexAccount
+        plex.restoreCredentials(readsStoredSignIn: readsStoredSignIn)
+        let rosterStore = AccountRosterStore(defaults: accountDefaults)
+        let entries = readsStoredSignIn
+            ? rosterStore.load { providers.factories.flatMap { $0.legacyRosterEntries() } }
+            : []
+        self.accounts = AccountRoster(store: rosterStore, entries: entries) { entry in
+            providers.factory(for: entry.kind)?.restoreAccount(entry)
+        }
+
         // Before the pool restores last launch's sessions: a restored server
         // finds its provider through the accounts that hold it.
-        for account in standard.additionalAccounts {
-            account.restoreCredentials(readsStoredSignIn: readsStoredSignIn)
-            account.attach(recovering: self)
-            account.session.attach(host: self)
+        prepare(plex, readsStoredSignIn: nil)
+        for account in accounts.accounts where account !== plex {
+            prepare(account, readsStoredSignIn: readsStoredSignIn)
         }
 
         pool.configure(
@@ -130,8 +145,8 @@ final class MediaService {
         // server tokens are real sign-ins too.
         if readsStoredSignIn {
             migrateLegacySingleServerState()
-            // A restored linked server resolves to the user this profile links.
-            applyLinkedAccountScope()
+            dropLinkedAccountScopes(in: accountStorage.defaults)
+            forgetDroppedServers()
             restorePersistedSessions()
         }
     }
