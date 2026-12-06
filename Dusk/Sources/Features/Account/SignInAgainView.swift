@@ -37,7 +37,12 @@ struct SignInAgainView: View {
             }
         case .plex:
             if let flow = media.signInFlows.lazy.compactMap({ $0 as? PlexSignInFlow }).first {
-                SignInPlexFlowView(flow: flow)
+                // Only this account (its plex.tv identity): a sign-in that
+                // does not say who it is could land on another Plex account.
+                SignInPlexFlowView(
+                    flow: flow,
+                    adding: .init(accountIdentity: accountIdentity, onCancel: onDone, onAdded: onDone)
+                )
             }
         case nil:
             Color.duskBackground.ignoresSafeArea()
@@ -46,6 +51,10 @@ struct SignInAgainView: View {
 
     private var account: (any MediaAccountProvider)? {
         media.signedInAccount(id: accountID)
+    }
+
+    private var accountIdentity: String? {
+        account?.session.accountIdentity ?? media.accounts.entry(id: accountID)?.identity
     }
 
     private var accountServerID: String? {
