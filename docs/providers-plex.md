@@ -55,6 +55,22 @@ Pitfalls:
 - Keep primary-account, active-account, and server-token usage distinct. Home
   membership/switch calls use the primary account, `plex.tv` resources use the
   active account, and per-server APIs use that server's token.
+- Several Plex accounts (docs/accounts/equal-accounts-plan.md §4.3):
+  `PlexAccountDirectory` (in `PlexProviderFactory.swift`) holds one
+  `PlexAccountProvider` per roster id over the one `PlexClient`; each has its
+  own `PlexAccountState`, `PlexAccountSession`, router and keys
+  (`PlexAccountKeys`: `plex` = the legacy names, `plex-<8 hex>` suffixed).
+  `plex` always exists (the signed-out session). A server's provider is built
+  on the router of the account that brought it (`ServerSessionSeed.accountID`);
+  facade server routes go through `plexRouter(forServer:)`, plex.tv routes
+  without a server through `plexTVAccount` (the driving Plex account, else the
+  first signed-in one). Never reach for "the" Plex account.
+- A Plex account that does not drive bootstraps its Home in the background
+  (`bootstrapInBackground`, from the connect pass and Add Server) on the member
+  chosen when it was added (`PlexSignInPayload`, remembered). The sign-in flow
+  (`PlexSignInFlow`) runs on an account of its own and can work from the token
+  alone: `homeUsers`, `memberToken`, `result` (identity = plex.tv uuid, the
+  duplicate check; `PlexAccountIdentity.<id>` is written only online).
 - Plex is inconsistent: optional fields, int-or-bool flags, unknown media types,
   and multiple person id shapes are normal.
 - Do not log token-bearing URLs. Use sanitized playback URL logging where it
