@@ -1,0 +1,434 @@
+{
+ "HomeContinueWatchingServerIDs": {
+  "dict": {
+   "u19account": {
+    "array": [
+     {
+      "string": "u19server1"
+     }
+    ]
+   }
+  }
+ },
+ "IPTVSources.u19account": {
+  "data": [
+   {
+    "guideURL": "http://127.0.0.1:47950/guide.xml",
+    "headerName": "Authorization",
+    "id": "40E28D43-94B4-4361-B6D2-6518B9B3F91A",
+    "name": "Rig IPTV",
+    "playlistURL": "http://127.0.0.1:47950/playlist.m3u"
+   }
+  ],
+  "encoding": "json"
+ },
+ "PlexActiveHomeUserData": {
+  "data": {
+   "admin": true,
+   "guest": false,
+   "id": 19,
+   "protected": false,
+   "restricted": false,
+   "thumb": "https://u19-host.example.invalid/users/u19account/avatar?c=1796554457",
+   "title": "u19user",
+   "username": "u19user",
+   "uuid": "u19account"
+  },
+  "encoding": "json"
+ },
+ "PlexAutomaticallySignInHomeUser": {
+  "bool": true
+ },
+ "PlexClientIdentifier": {
+  "string": "U19-CLIENT-IDENTIFIER"
+ },
+ "PlexHomeMigrationCompleted": {
+  "bool": true
+ },
+ "PlexLastGoodConnectionURI.u19server1": {
+  "string": "https://u19-host.example.invalid:443"
+ },
+ "PlexPrimaryProfileID": {
+  "string": "u19account"
+ },
+ "PlexServerPriority": {
+  "data": [
+   {
+    "isEnabled": true,
+    "machineIdentifier": "u19server1"
+   }
+  ],
+  "encoding": "json"
+ },
+ "PlexServerSnapshots": {
+  "data": [
+   {
+    "clientIdentifier": "u19server1",
+    "connections": [
+     {
+      "IPv6": false,
+      "address": "u19-host.example.invalid",
+      "local": false,
+      "port": 443,
+      "protocol": "https",
+      "relay": false,
+      "uri": "https://u19-host.example.invalid:443"
+     },
+     {
+      "IPv6": false,
+      "address": "u19-host.example.invalid",
+      "local": false,
+      "port": 80,
+      "protocol": "http",
+      "relay": false,
+      "uri": "http://u19-host.example.invalid:80"
+     },
+     {
+      "IPv6": false,
+      "address": "203.0.113.19",
+      "local": true,
+      "port": 32400,
+      "protocol": "https",
+      "relay": false,
+      "uri": "https://u19-host.example.invalid:32400"
+     }
+    ],
+    "name": "U19 Server 1",
+    "owned": false,
+    "platform": "Linux",
+    "platformVersion": "7.0.6-2-pve",
+    "presence": true,
+    "product": "Plex Media Server",
+    "productVersion": "1.43.5.11029-6bf8af3f0",
+    "provides": "server",
+    "sourceTitle": "u19user"
+   }
+  ],
+  "encoding": "json"
+ },
+ "PlexServerURL.u19server1": {
+  "string": "https://u19-host.example.invalid:443"
+ },
+ "ShowTrackPreferences.v1.16:u19account40:u19server16:166499": {
+  "data": {
+   "audio": {
+    "channels": 8,
+    "codec": "truehd",
+    "commentary": false,
+    "descriptive": false,
+    "forced": false,
+    "hearingImpaired": false,
+    "language": "ja"
+   },
+   "subtitles": {
+    "track": {
+     "_0": {
+      "codec": "srt",
+      "commentary": false,
+      "descriptive": false,
+      "external": true,
+      "forced": false,
+      "hearingImpaired": true,
+      "language": "en"
+     }
+    }
+   }
+  },
+  "encoding": "json"
+ },
+ "autoSkipCredits": {
+  "bool": true
+ },
+ "blursUnwatchedEpisodes": {
+  "bool": true
+ },
+ "continuousPlayEnabled": {
+  "bool": false
+ },
+ "defaultSubtitleLanguage": {
+  "string": "de"
+ },
+ "firstLaunchDate": {
+  "date": "2026-12-06T10:10:09"
+ },
+ "lastUsageDay": {
+  "string": "2026-12-06"
+ },
+ "plexAccountAudioLanguage": {
+  "string": ""
+ },
+ "plexAccountSubtitleLanguage": {
+  "string": "c"
+ },
+ "plexAccountSubtitleMode": {
+  "string": "off"
+ },
+ "siriTitleCatalog": {
+  "data": {
+   "entries": [
+    {
+     "id": {
+      "ratingKey": "166515",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "lastViewedAt": 1796501407,
+     "title": "AV1 HDR10 Test",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "166514",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "lastViewedAt": 1796501407,
+     "title": "AV1 Test",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "1",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "lastViewedAt": 1796501407,
+     "title": "Big Buck Bunny",
+     "year": 2008
+    },
+    {
+     "id": {
+      "ratingKey": "3",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "lastViewedAt": 1796501407,
+     "title": "Elephants Dream",
+     "year": 2006
+    },
+    {
+     "id": {
+      "ratingKey": "4",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "lastViewedAt": 1796501407,
+     "title": "Sintel",
+     "year": 2010
+    },
+    {
+     "id": {
+      "ratingKey": "6",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "lastViewedAt": 1796501407,
+     "title": "Tears of Steel",
+     "year": 2012
+    },
+    {
+     "id": {
+      "ratingKey": "166499",
+      "serverID": "u19server1"
+     },
+     "kind": "show",
+     "lastViewedAt": 1796501407,
+     "title": "Weekend Projects"
+    },
+    {
+     "id": {
+      "ratingKey": "166845",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "Dusk Subtitles VobSub Forced",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "166844",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "Dusk Subtitles ASS",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "166843",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "Dusk Two Parts",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "166841",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "Dusk Two Versions",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "166513",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "AV1 SDR Test",
+     "year": 2026
+    },
+    {
+     "id": {
+      "ratingKey": "21",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P7 FEL All Layers Test",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "20",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P7 FEL Power Rangers Credits Test",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "19",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P7 MEL Awaken Girl Color Accuracy",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "18",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P7 MEL Hybrid HDR10",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "16",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P8 1 Jellyfin 4K Test",
+     "year": 2024
+    },
+    {
+     "id": {
+      "ratingKey": "15",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P8 1 Lake Dynamic Changes",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "14",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P8 4 HLG Jellyfin 4K Test",
+     "year": 2024
+    },
+    {
+     "id": {
+      "ratingKey": "13",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "P5 Jellyfin 4K Test",
+     "year": 2024
+    },
+    {
+     "id": {
+      "ratingKey": "12",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "HDR10 Jellyfin 4K 60M",
+     "year": 2024
+    },
+    {
+     "id": {
+      "ratingKey": "11",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "HDR10 Profile B EAC3",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "9",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "Channel Check",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "10",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "EAC3 JOC HDR10 Sample",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "8",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "DTS HD MA X Gravity Demo",
+     "year": 2020
+    },
+    {
+     "id": {
+      "ratingKey": "2",
+      "serverID": "u19server1"
+     },
+     "kind": "movie",
+     "title": "Cosmos Laundromat",
+     "year": 2015
+    }
+   ],
+   "hiddenLibraryIDs": [],
+   "profileID": "u19account",
+   "refreshedAt": 818246748.187084
+  },
+  "encoding": "json"
+ },
+ "supporterHasIconTip": {
+  "bool": false
+ },
+ "supporterIsSupporter": {
+  "bool": false
+ },
+ "supporterLastPromptUsageDayCount": {
+  "int": 0
+ },
+ "supporterTipCount": {
+  "int": 0
+ },
+ "upNextDuringCreditsEnabled": {
+  "bool": false
+ },
+ "usageDayCount": {
+  "int": 1
+ }
+}

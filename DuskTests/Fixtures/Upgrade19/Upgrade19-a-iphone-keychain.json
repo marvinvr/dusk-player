@@ -1,0 +1,17 @@
+[
+ {
+  "account": "IPTVSourceHeaderValues",
+  "length": 65,
+  "service": "com.dusk-player.app"
+ },
+ {
+  "account": "PlexAuthToken",
+  "length": 20,
+  "service": "com.dusk-player.app"
+ },
+ {
+  "account": "PlexServerAuthToken.u19server1",
+  "length": 20,
+  "service": "com.dusk-player.app"
+ }
+]

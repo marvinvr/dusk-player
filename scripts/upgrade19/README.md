@@ -155,6 +155,16 @@ UI behaviour is the same as 1.9:
 Screenshots differ in under 0.3 % of pixels: clock text in the guide, and
 the new Add Server row on Server Priority.
 
+**a (real account, no Plex Home) on iPhone and iPad**, against a 1.9
+relaunch: no data or Keychain change beyond the noise above. The one Home
+screenshot difference is the hero carousel showing another page.
+
+**d (offline first launch) on iPhone and iPad**, against a 1.9 offline
+relaunch:
+- no data or Keychain change;
+- main shows the same "Offline / blocked" Home with the Home, Downloads
+  and Settings tabs as 1.9 (Live TV is not reachable offline in either).
+
 **Two known differences:**
 
 - When main rewrites `downloads.json`, it leaves out 1.9's zero
@@ -167,3 +177,5 @@ the new Add Server row on Server Priority.
 - b, c and e have run only against the mock. They need a real Plex Home
   test account and run unchanged once one exists. Pass `--mock`-free
   commands and pick that account's member names with `pick`.
+- The real account has no playlist, so a and d carry no pin. The mock
+  variants cover pins.

@@ -1,0 +1,64 @@
+{
+ "automaticSignIn": true,
+ "build": {
+  "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+  "label": "1.9"
+ },
+ "captured": "2026-12-06T11:54:50",
+ "homeMigrationCompleted": true,
+ "keychainAccounts": [
+  "IPTVSourceHeaderValues",
+  "PlexAuthToken",
+  "PlexServerAuthToken.u19server1"
+ ],
+ "note": "real Plex account, no Plex Home; Original download, IPTV source, five settings, show track",
+ "platform": "iphone",
+ "primaryProfileID": "u19account",
+ "provenance": "real",
+ "reference": {
+  "diff": {
+   "before": {
+    "capture": "a/iphone/after-1.9-20261206-1157",
+    "captured": "2026-12-06T11:59:32",
+    "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+    "installed": "1.9",
+    "note": "-AppleLanguages (en) -AppleLocale en_US"
+   },
+   "defaults": {
+    "added": [],
+    "changed": {},
+    "reencoded": [
+     "PlexActiveHomeUserData",
+     "PlexServerSnapshots"
+    ],
+    "removed": [],
+    "volatile": [
+     "SKTransactionUpdatesLastChecked"
+    ]
+   },
+   "files": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": [
+     "Library/Preferences/com.dusk-player.app.plist"
+    ]
+   },
+   "keychain": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": []
+   },
+   "observed": []
+  },
+  "run": "after-main-20261206-1159"
+ },
+ "scope": "u19account",
+ "scopesWithData": [
+  "u19account"
+ ],
+ "variant": "a"
+}
