@@ -620,6 +620,11 @@ final class PlexHomeStub: URLProtocol, @unchecked Sendable {
         }
     }
 
+    /// The requests so far, as sent.
+    static func requests() -> [Request] {
+        lock.withLock { recorded }
+    }
+
     static func decode(_ json: String) -> PlexHomeUser? {
         try? JSONDecoder().decode(PlexHomeUser.self, from: Data(json.utf8))
     }

@@ -18,6 +18,10 @@ final class AccountRoster {
     /// Every account, in order, as stored. An entry whose provider could not
     /// be restored stays here, so a write never drops it from disk.
     private(set) var entries: [AccountRosterEntry]
+    /// Changes whenever an account joins, leaves or gets its provider back:
+    /// what the facade's account list is cached on. An identity learned
+    /// later does not change it.
+    private(set) var revision = 0
     @ObservationIgnored private var providers: [String: any MediaAccountProvider]
     @ObservationIgnored private let store: AccountRosterStore
 
@@ -83,6 +87,7 @@ final class AccountRoster {
         guard !contains(entry) else { throw AccountRosterError.duplicate }
         entries.append(entry)
         providers[entry.id] = provider
+        revision += 1
         store.save(entries)
     }
 
@@ -93,6 +98,7 @@ final class AccountRoster {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }
         let removed = entries.remove(at: index)
         providers[id] = nil
+        revision += 1
         store.save(entries)
         return removed
     }
@@ -102,6 +108,7 @@ final class AccountRoster {
     func setProvider(_ provider: any MediaAccountProvider, forAccount id: String) {
         guard entries.contains(where: { $0.id == id }) else { return }
         providers[id] = provider
+        revision += 1
     }
 
     /// Records an account's identity once it is learned (the `plex` entry of
@@ -119,6 +126,7 @@ final class AccountRoster {
     func removeAll() {
         entries = []
         providers = [:]
+        revision += 1
         store.save(entries)
     }
 }

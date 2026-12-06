@@ -427,7 +427,7 @@ struct LegacyContainerTests {
                 service.probeSession.invalidateAndCancel()
                 service.bootstrapSession.invalidateAndCancel()
             }
-            return service.plexAccount.state.activeHomeUser
+            return service.plexAccounts.legacy.state.activeHomeUser
         }
         let decoded = try #require(user)
         #expect(decoded.id == 24601)

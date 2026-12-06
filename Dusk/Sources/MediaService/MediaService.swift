@@ -39,6 +39,9 @@ final class MediaService {
     /// (`recoverServer(serverID:)`) — nothing else may touch these.
     @ObservationIgnored var serverRecoveryTasks: [String: Task<ServerSession, Error>] = [:]
     @ObservationIgnored var serverRecoveryCooldowns: [String: Date] = [:]
+    /// The background Home bootstraps of accounts that do not drive, by
+    /// account id (`bootstrapInBackground`).
+    @ObservationIgnored var accountBootstrapTasks: [String: Task<Void, Never>] = [:]
 
     @ObservationIgnored var streamSelectionWriteTask: Task<Void, Error>?
 
@@ -51,12 +54,15 @@ final class MediaService {
     let accounts: AccountRoster
     /// Which storage scope opens for which driving user (`DuskProfiles.v1`).
     @ObservationIgnored let profileStore: ProfileStore
-    /// The one Plex account (until several exist, EA-03): the Plex sign-in
-    /// flow's account, and the session that drives while nobody is signed in.
-    let plexAccountProvider: any MediaAccountProvider
+    /// The first Plex account (`plex`): the session that drives while nobody
+    /// is signed in. Every other account comes from the roster.
+    let signedOutAccount: any MediaAccountProvider
     /// Each account's side of the pool (`AccountSessionHost`), by account id.
     /// Sessions hold their host weakly; these keep them alive.
     @ObservationIgnored var accountHosts: [String: AccountPoolHost] = [:]
+    /// The accounts `signedInAccounts` last listed, with what they were
+    /// listed from (`SignedInAccountsKey`).
+    @ObservationIgnored var signedInAccountsCache: (key: SignedInAccountsKey, accounts: [any MediaAccountProvider])?
     /// Scopes read from `profileStore`, by driving key. Every write clears it.
     @ObservationIgnored var profileScopeCache: [ProfileDriverKey: String] = [:]
     /// Which provider each server id belongs to. Empty: every server is Plex.
@@ -102,7 +108,7 @@ final class MediaService {
             accountStorage: accountStorage
         )
         let providers = ProviderRegistry(standard.registry.factories + additionalProviderFactories)
-        self.plexAccountProvider = standard.plexAccount
+        self.signedOutAccount = standard.signedOutAccount
         self.providers = providers
 
         #if DEBUG
@@ -118,7 +124,7 @@ final class MediaService {
 
         // The Plex account loads first: an install from before the roster
         // reads its roster from it (a 1.9 token is `[plex]`).
-        let plex = standard.plexAccount
+        let plex = standard.signedOutAccount
         plex.restoreCredentials(readsStoredSignIn: readsStoredSignIn)
         let rosterStore = AccountRosterStore(defaults: accountDefaults)
         let entries = readsStoredSignIn

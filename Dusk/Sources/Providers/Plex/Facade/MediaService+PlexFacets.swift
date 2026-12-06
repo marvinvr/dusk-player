@@ -11,7 +11,7 @@ import OSLog
 extension MediaService {
     /// The Plex facet itself, for the Live TV consumers only Plex has.
     private func plexPlayback(for serverID: String?) -> PlexPlayback {
-        PlexPlayback(client: client, serverID: serverID, router: plexAccount.router)
+        PlexPlayback(client: client, serverID: serverID, router: plexRouter(forServer: serverID))
     }
 
     /// Starts an HLS consumer for an already-tuned Live TV session.
@@ -85,7 +85,7 @@ extension MediaService {
     /// The Plex catalog itself, for the routes whose callers still pass Plex
     /// sort strings and filter parameters.
     func plexCatalog(on serverID: String) -> PlexCatalog {
-        PlexCatalog(serverID: serverID, transport: plexAccount.router)
+        PlexCatalog(serverID: serverID, transport: plexRouter(forServer: serverID))
     }
 
     /// A page of a library in a Plex `sort` (`titleSort`, `addedAt:desc`, …)

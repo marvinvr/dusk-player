@@ -106,7 +106,8 @@ final class ServerPool {
                 name: server.name,
                 version: server.productVersion,
                 owned: server.owned,
-                sourceTitle: server.sourceTitle
+                sourceTitle: server.sourceTitle,
+                accountID: server.rosterAccountID
             )
         )
         if let provider, !provider.hasNativeContentIDs {

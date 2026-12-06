@@ -114,10 +114,10 @@ struct OfflineFallbackTests {
             service.probeSession.invalidateAndCancel()
             service.bootstrapSession.invalidateAndCancel()
         }
-        service.plexAccount.state.primaryAccountToken = "offline-test"
-        service.plexAccount.state.activeAccountToken = "offline-test"
-        service.plexAccount.state.primaryProfileID = "offline-owner"
-        service.plexAccount.state.activeHomeUser = nil
+        service.plexAccounts.legacy.state.primaryAccountToken = "offline-test"
+        service.plexAccounts.legacy.state.activeAccountToken = "offline-test"
+        service.plexAccounts.legacy.state.primaryProfileID = "offline-owner"
+        service.plexAccounts.legacy.state.activeHomeUser = nil
         let defaults = UserDefaults.standard
         let automaticSignIn = defaults.object(forKey: MediaService.defaultsAutomaticHomeSignInKey)
         service.automaticHomeSignIn = true
@@ -145,10 +145,10 @@ struct OfflineFallbackTests {
             service.probeSession.invalidateAndCancel()
             service.bootstrapSession.invalidateAndCancel()
         }
-        service.plexAccount.state.primaryAccountToken = "offline-test"
-        service.plexAccount.state.activeAccountToken = "offline-test"
-        service.plexAccount.state.primaryProfileID = "offline-owner"
-        service.plexAccount.state.activeHomeUser = nil
+        service.plexAccounts.legacy.state.primaryAccountToken = "offline-test"
+        service.plexAccounts.legacy.state.activeAccountToken = "offline-test"
+        service.plexAccounts.legacy.state.primaryProfileID = "offline-owner"
+        service.plexAccounts.legacy.state.activeHomeUser = nil
         let defaults = UserDefaults.standard
         let automaticSignIn = defaults.object(forKey: MediaService.defaultsAutomaticHomeSignInKey)
         service.automaticHomeSignIn = false

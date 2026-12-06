@@ -31,7 +31,7 @@ struct LiveConnectionProbeTests {
         let token = try String(contentsOfFile: try #require(Self.tokenFile), encoding: .utf8)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let service = MediaService()
-        service.plexAccount.state.activeAccountToken = token
+        service.plexAccounts.legacy.state.activeAccountToken = token
         let servers = try await service.discoverServers()
         var touched: [String] = []
         defer { touched.forEach(ServerPool.forget(serverID:)) }

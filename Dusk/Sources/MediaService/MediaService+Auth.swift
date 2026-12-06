@@ -24,7 +24,7 @@ extension MediaService {
                     session.storedServers().first { $0.clientIdentifier == serverID }?.name
                 },
                 isDriving: index == 0,
-                needsSignIn: session.state == .needsSignIn,
+                needsSignIn: accountNeedsSignIn(account),
                 managesOnlineAccount: session.hasOnlineAccount
             )
         }
@@ -54,8 +54,6 @@ extension MediaService {
     /// other from Add Server (appended, its servers connected at once). An
     /// account already in Dusk is refused (`AccountRosterError.duplicate`),
     /// unless it needs a new sign-in: then this is its Sign In Again.
-    ///
-    /// For now a Plex account can only be the first account (EA-03 adds more).
     func addAccount(_ result: SignInResult) async throws {
         let account = try store(result)
         recordActiveProfile()
@@ -87,7 +85,7 @@ extension MediaService {
         // Sign In Again: the same account, whose credential stopped working.
         let candidate = AccountRosterEntry(id: "", kind: result.kind, identity: result.identity)
         if let existing = current.first(where: { isSameAccount($0, as: candidate) }) {
-            guard existing.session.state == .needsSignIn else { throw AccountRosterError.duplicate }
+            guard accountNeedsSignIn(existing) else { throw AccountRosterError.duplicate }
             let account = factory.storeAccount(result, id: existing.account.id)
             prepare(account, readsStoredSignIn: nil)
             accounts.setProvider(account, forAccount: existing.account.id)
@@ -97,7 +95,7 @@ extension MediaService {
         // An entry for this account whose sign-in is gone (its credential
         // lost): the sign-in fills it again, in its place in the roster.
         // Nothing after `storeAccount` may throw: it has stored the user.
-        if !current.isEmpty, result.kind != .plex,
+        if !current.isEmpty, candidate.identity != nil,
            let stale = accounts.entries.first(where: { $0.isSameAccount(as: candidate) }) {
             let account = factory.storeAccount(result, id: stale.id)
             prepare(account, readsStoredSignIn: nil)
@@ -106,9 +104,19 @@ extension MediaService {
         }
 
         guard current.isEmpty else {
-            // The Plex account is the driving one until several exist.
-            guard result.kind != .plex else { throw AccountRosterError.unsupported }
-            if hasServer(result.identity) { throw AccountRosterError.duplicate }
+            // A Plex sign-in that does not say who it is (the signed-out
+            // screen's) cannot be told apart from the accounts already in.
+            guard candidate.identity != nil else { throw AccountRosterError.duplicate }
+            if result.kind != .plex, hasServer(result.identity) { throw AccountRosterError.duplicate }
+            // An account held without an entry (a 1.9 install's `plex`)
+            // joins the roster first, so the stored order is the real one
+            // and its id is taken.
+            for held in current where accounts.entry(id: held.account.id) == nil {
+                let entry = AccountRosterEntry(
+                    id: held.account.id, kind: held.account.kind, identity: held.session.accountIdentity
+                )
+                try? accounts.add(entry, provider: held)
+            }
             let id = accounts.mintAccountID(for: result)
             let account = factory.storeAccount(result, id: id)
             prepare(account, readsStoredSignIn: nil)
@@ -129,15 +137,15 @@ extension MediaService {
         return account
     }
 
-    /// `account` is the account `entry` describes: same kind and, where both
-    /// are known, the same identity. Plex's identity is learned only by its
-    /// bootstrap, so a Plex sign-in matches the Plex account by kind while
-    /// there is only one.
+    /// `account` is the account `entry` describes: same kind and the same
+    /// identity. A Plex sign-in that does not say who it is (the signed-out
+    /// screen's, whose identity the Home bootstrap learns) matches any Plex
+    /// account, as it did while an install held one.
     private func isSameAccount(_ account: any MediaAccountProvider, as entry: AccountRosterEntry) -> Bool {
         guard account.account.kind == entry.kind else { return false }
-        if entry.kind == .plex { return true }
+        guard let other = entry.identity else { return entry.kind == .plex }
         let identity = account.session.accountIdentity ?? accounts.entry(id: account.account.id)?.identity
-        guard let identity, let other = entry.identity else { return false }
+        guard let identity else { return false }
         return identity == other
     }
 
@@ -167,6 +175,16 @@ extension MediaService {
             takeOver(scopeID: scopeID, from: oldKey)
         }
         accountsLogger.notice("Removed an account with \(serverIDs.count, privacy: .public) server(s); driving=\(wasDriving, privacy: .public)")
+
+        // A server the removed account brought may be shared with another
+        // account of the same service (one server through two Plex
+        // accounts): that account's next discovery brings it back, with its
+        // own token (plan §4.3).
+        guard !serverIDs.isEmpty, account.session.accountServerID == nil else { return }
+        for other in signedInAccounts
+        where other.account.kind == account.account.kind && other.session.accountServerID == nil {
+            await connectServers(of: other, trigger: "Account removed")
+        }
     }
 
     /// The servers Server Priority may remove (plan D4): each is the one
@@ -192,11 +210,11 @@ extension MediaService {
         for account in current {
             account.session.signOut()
         }
-        if !current.contains(where: { $0 === plexAccountProvider }) {
-            plexAccountProvider.session.signOut()
+        if !current.contains(where: { $0 === signedOutAccount }) {
+            signedOutAccount.session.signOut()
         }
         accounts.removeAll()
-        accountHosts = accountHosts.filter { $0.key == plexAccountProvider.account.id }
+        accountHosts = accountHosts.filter { $0.key == signedOutAccount.account.id }
         profileScopeCache = [:]
     }
 
@@ -225,10 +243,11 @@ extension MediaService {
         alternates.reset()
     }
 
-    /// An account's user, for its row: the plex.tv account's name for the
-    /// driving Plex account, else the active user's.
+    /// An account's user, for its row: the plex.tv account's name for a Plex
+    /// account (the driving one's as its watch history read it, another's as
+    /// recorded at sign-in), else the active user's.
     private func userName(of account: any MediaAccountProvider, isDriving: Bool) -> String? {
-        if isDriving, account.session.hasOnlineAccount, let user = signedInUser,
+        if account.session.hasOnlineAccount, let user = signedInUser(of: account),
            let name = user.title?.nilIfEmpty ?? user.friendlyName?.nilIfEmpty ?? user.username?.nilIfEmpty {
             return name
         }

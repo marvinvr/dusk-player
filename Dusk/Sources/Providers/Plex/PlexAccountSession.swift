@@ -14,6 +14,9 @@ import OSLog
 /// when a member opens offline without signing in, and for the escape hatch.
 ///
 /// One per `PlexAccountProvider` (`plexSession`), alive while signed out too.
+/// A Plex account that does not drive runs the same machine in the
+/// background (the connect pass bootstraps it), on the member chosen when it
+/// was added (`adoptMember`).
 @MainActor
 final class PlexAccountSession: AccountSession {
     /// The account's values. Shared with the provider, its router and facets.
@@ -55,8 +58,23 @@ final class PlexAccountSession: AccountSession {
 
     // MARK: - Identity
 
-    /// The owner's plex.tv uuid, learned by the Home bootstrap.
-    var accountIdentity: String? { values.accountUUID }
+    /// The owner's plex.tv uuid, learned by the Home bootstrap, else as the
+    /// last bootstrap (or the sign-in) recorded it (`PlexAccountIdentity`).
+    var accountIdentity: String? { values.accountUUID ?? storedIdentity?.uuid }
+
+    /// Who the account is, as last recorded (`PlexAccountKeys.identity`):
+    /// its row offline and the duplicate check. Written only online.
+    var storedIdentity: PlexAccountIdentityRecord? {
+        storage.defaults.data(forKey: keys.identity)
+            .flatMap { try? JSONDecoder().decode(PlexAccountIdentityRecord.self, from: $0) }
+    }
+
+    /// Records who the account is. Writes only when it changed.
+    func recordIdentity(_ record: PlexAccountIdentityRecord) {
+        guard record.uuid.nilIfEmpty != nil, record != storedIdentity,
+              let data = try? JSONEncoder().encode(record) else { return }
+        storage.defaults.set(data, forKey: keys.identity)
+    }
 
     /// The active user's id is its scope string: the Home member's stable id,
     /// else the account's uuid.
@@ -99,7 +117,8 @@ final class PlexAccountSession: AccountSession {
         // Screenshot mode signs in to the mock server's demo account and never
         // touches a real Plex sign-in stored in the Keychain. With
         // `-DuskScreenshotJellyfin` it starts signed in to Jellyfin instead.
-        if ScreenshotMode.isActive, ScreenshotMode.jellyfinBaseURL == nil {
+        // Only the first Plex account: screenshot mode has one.
+        if ScreenshotMode.isActive, ScreenshotMode.jellyfinBaseURL == nil, keys.usesLegacyNames {
             values.primaryAccountToken = ScreenshotMode.accountToken
         }
         #endif
@@ -446,6 +465,29 @@ final class PlexAccountSession: AccountSession {
         saveCredential(values.primaryAccountToken)
     }
 
+    /// Opens an account just added on the Plex Home member chosen in the
+    /// add flow, with that member's token, remembered: an account that does
+    /// not drive stays on this member (plan §4.3). Leaves what a successful
+    /// Home bootstrap leaves, so the pre-Home escape hatch never applies to it.
+    func adoptMember(_ member: PlexHomeUser, token: String) {
+        guard let token = token.nilIfEmpty else { return }
+        host?.accountUserWillChange()
+        values.activeAccountToken = token
+        values.activeHomeUser = member
+        values.currentUser = nil
+        values.homeSelectionRequested = false
+        values.automaticHomeSignIn = true
+        persistActiveHomeUser(member)
+        persistAutomaticSignIn()
+        storage.defaults.set(true, forKey: keys.homeMigrationCompleted)
+    }
+
+    /// An account added beside others: the Home machine is in place from its
+    /// first sign-in, so the pre-Home escape hatch never applies to it.
+    func markAddedAccount() {
+        storage.defaults.set(true, forKey: keys.homeMigrationCompleted)
+    }
+
     /// Plex sign-out is local: plex.tv has no session to end. Forgets the
     /// account credential and the Home state at once.
     func signOut() {
@@ -485,6 +527,7 @@ final class PlexAccountSession: AccountSession {
         storage.defaults.removeObject(forKey: keys.activeHomeUserData)
         storage.defaults.removeObject(forKey: keys.homeMigrationCompleted)
         storage.defaults.removeObject(forKey: keys.primaryProfileID)
+        storage.defaults.removeObject(forKey: keys.identity)
         if clearPreference {
             values.automaticHomeSignIn = true
             storage.defaults.removeObject(forKey: keys.automaticHomeSignIn)
@@ -514,6 +557,13 @@ final class PlexAccountSession: AccountSession {
         values.accountUUID = account.uuid?.nilIfEmpty
         values.primaryProfileID = resolvedID
         storage.defaults.set(resolvedID, forKey: keys.primaryProfileID)
+        if let uuid = account.uuid?.nilIfEmpty {
+            recordIdentity(PlexAccountIdentityRecord(
+                uuid: uuid,
+                name: account.title?.nilIfEmpty ?? account.friendlyName?.nilIfEmpty ?? account.username?.nilIfEmpty,
+                thumb: account.thumb?.nilIfEmpty
+            ))
+        }
     }
 
     private func activatePrimaryAccount(homeUser: PlexHomeUser?) {
@@ -554,4 +604,14 @@ final class PlexAccountSession: AccountSession {
         values.homeBootstrapCompleted = true
         storage.defaults.set(true, forKey: keys.homeMigrationCompleted)
     }
+}
+
+/// Who a Plex account is (`PlexAccountKeys.identity`,
+/// `PlexAccountIdentity.<accountID>`): its row while offline and the
+/// duplicate check. Persisted: the field names never change.
+struct PlexAccountIdentityRecord: Codable, Sendable, Hashable {
+    /// The plex.tv account uuid: the roster identity.
+    let uuid: String
+    let name: String?
+    let thumb: String?
 }

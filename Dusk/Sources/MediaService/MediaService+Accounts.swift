@@ -16,28 +16,63 @@ extension MediaService {
     /// that signs in by setting the account's values) is adopted in front,
     /// never stored. An entry whose account holds no sign-in (a stored `plex`
     /// whose token is gone) is left out: it reads as signed out.
+    ///
+    /// Read in every view body that reads the session, so the list is kept
+    /// (`signedInAccountsCache`) until the roster changes
+    /// (`AccountRoster.revision`) or what the providers hold in memory does;
+    /// whether each account is signed in is read live.
     var signedInAccounts: [any MediaAccountProvider] {
-        var result: [any MediaAccountProvider] = []
+        // What a provider holds in memory beside the roster, and whether the
+        // roster's own account of the same id is signed in: both decide the
+        // list, so both are part of the key.
+        var adopted: [(factory: any ProviderFactory, entry: AccountRosterEntry, heldSignedIn: Bool)] = []
         for factory in providers.factories {
-            for entry in factory.legacyRosterEntries()
-            where accounts.provider(id: entry.id).map({ !$0.session.isSignedIn }) ?? true {
-                guard let account = factory.restoreAccount(entry),
+            for entry in factory.legacyRosterEntries() {
+                let heldSignedIn = accounts.provider(id: entry.id)?.session.isSignedIn ?? false
+                adopted.append((factory, entry, heldSignedIn))
+            }
+        }
+        let key = SignedInAccountsKey(
+            rosterRevision: accounts.revision,
+            adopted: adopted.map { "\($0.entry.id):\($0.heldSignedIn)" }
+        )
+        let candidates: [any MediaAccountProvider]
+        if let cache = signedInAccountsCache, cache.key == key {
+            candidates = cache.accounts
+        } else {
+            var result: [any MediaAccountProvider] = []
+            for item in adopted where !item.heldSignedIn {
+                guard let account = item.factory.restoreAccount(item.entry),
                       !result.contains(where: { $0 === account }) else { continue }
                 result.append(account)
             }
+            for account in accounts.accounts where !result.contains(where: { $0 === account }) {
+                result.append(account)
+            }
+            candidates = result
+            signedInAccountsCache = (key, result)
         }
-        for account in accounts.accounts where !result.contains(where: { $0 === account }) {
-            result.append(account)
-        }
-        return result.filter { $0.session.isSignedIn }
+        return candidates.filter { $0.session.isSignedIn }
     }
 
     /// The driving account: the first signed-in account. It decides
-    /// `sessionState`, Switch User and the storage scope. The Plex account
-    /// while nobody is signed in, so the sign-in flow and a signed-out read
-    /// find the session they will sign in to.
+    /// `sessionState`, Switch User and the storage scope. The first Plex
+    /// account while nobody is signed in, so the sign-in flow and a
+    /// signed-out read find the session they will sign in to.
     var drivingAccount: any MediaAccountProvider {
-        signedInAccounts.first ?? plexAccountProvider
+        signedInAccounts.first ?? signedOutAccount
+    }
+
+    /// The account needs a new sign-in (`AccountSessionState.needsSignIn`),
+    /// or does not drive and is waiting for a user: only the driving account
+    /// shows the user picker, so another account that lost its member (its
+    /// remembered token refused) signs in again to choose one.
+    func accountNeedsSignIn(_ account: any MediaAccountProvider) -> Bool {
+        switch account.session.state {
+        case .needsSignIn: true
+        case .needsProfile: !isDriving(account)
+        case .bootstrapping, .ready: false
+        }
     }
 
     /// The driving account's session.
@@ -282,3 +317,10 @@ final class AccountPoolHost: AccountSessionHost {
 }
 
 let accountsLogger = Logger(subsystem: "app.dusk", category: "Accounts")
+
+/// What `signedInAccounts` was built from: the roster's revision and the
+/// accounts the providers hold in memory beside it.
+struct SignedInAccountsKey: Equatable {
+    let rosterRevision: Int
+    let adopted: [String]
+}

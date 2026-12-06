@@ -2,10 +2,12 @@ import Foundation
 import OSLog
 
 /// The facade's request entry points. Routing and self-healing are the
-/// account's routed send (`PlexServerRouter`, 04 §8), which asks this service's
-/// pool for each step (`SessionRecovering`); one attempt, the headers and the
-/// URL/decode helpers are `PlexClient`'s. plex.tv requests go through the
-/// account provider's single path (`PlexAccountProvider.plexTVData`).
+/// routed send of the server's own account (`PlexServerRouter`, 04 §8), which
+/// asks this service's pool for each step (`SessionRecovering`); one attempt,
+/// the headers and the URL/decode helpers are `PlexClient`'s. plex.tv requests
+/// go through the account provider's single path
+/// (`PlexAccountProvider.plexTVData`) of the Plex account that drives, else
+/// the first signed-in one (`plexTVAccount`).
 extension MediaService {
     var clientIdentifier: String { client.clientIdentifier }
     var session: URLSession { client.session }
@@ -55,7 +57,7 @@ extension MediaService {
         retriesFreshAuthentication: Bool = true,
         bootstrap: Bool = false
     ) async throws -> Data {
-        try await plexAccount.plexTVData(
+        try await plexTVAccount.plexTVData(
             method: method,
             path: path,
             queryItems: queryItems,
@@ -79,7 +81,7 @@ extension MediaService {
         timeoutInterval: TimeInterval? = nil,
         serverID: String? = nil
     ) async throws -> Data {
-        try await plexAccount.router.rawServerRequest(
+        try await plexRouter(forServer: serverID).rawServerRequest(
             method: method,
             path: path,
             queryItems: queryItems,
@@ -146,7 +148,7 @@ extension MediaService {
         retriesFreshAuthentication: Bool = true,
         using session: URLSession? = nil
     ) async throws -> Data {
-        try await plexAccount.router.executeRequest(
+        try await plexTVAccount.router.executeRequest(
             request,
             retriesFreshAuthentication: retriesFreshAuthentication,
             using: session

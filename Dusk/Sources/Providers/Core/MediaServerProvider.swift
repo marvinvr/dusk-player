@@ -67,4 +67,8 @@ struct ServerSessionSeed: Sendable, Hashable {
     let version: String?
     let owned: Bool
     let sourceTitle: String?
+    /// The roster account that brought the server (`AccountServer
+    /// .rosterAccountID`); nil when the pool has no record of it. A provider
+    /// with several accounts builds the server's provider on this one.
+    var accountID: String? = nil
 }

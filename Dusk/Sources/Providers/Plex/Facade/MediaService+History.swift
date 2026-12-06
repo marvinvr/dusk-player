@@ -3,13 +3,13 @@ import Foundation
 extension MediaService {
     func getCurrentUser() async throws -> PlexUser {
         // No plex.tv account behind another provider's session.
-        guard drivingSession.hasOnlineAccount else { throw MediaServiceError.notAuthenticated }
-        if let currentUser = plexAccount.state.currentUser {
+        guard let account = drivingAccount as? PlexAccountProvider else { throw MediaServiceError.notAuthenticated }
+        if let currentUser = account.state.currentUser {
             return currentUser
         }
 
         let user: PlexUser = try await plexTVRequest(path: "/user")
-        plexAccount.state.currentUser = user
+        account.state.currentUser = user
         return user
     }
 

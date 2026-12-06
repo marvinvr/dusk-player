@@ -362,24 +362,24 @@ struct PersistedGoldenStringTests {
     @Test func activeProfileIDPrecedence() throws {
         let service = MediaService()
         defer { invalidate(service) }
-        service.plexAccount.state.primaryAccountToken = "owner-token"
-        service.plexAccount.state.activeAccountToken = "owner-token"
-        service.plexAccount.state.activeHomeUser = nil
-        service.plexAccount.state.currentUser = nil
-        service.plexAccount.state.homeUsers = []
-        service.plexAccount.state.primaryProfileID = "plex-account-1111"
+        service.plexAccounts.legacy.state.primaryAccountToken = "owner-token"
+        service.plexAccounts.legacy.state.activeAccountToken = "owner-token"
+        service.plexAccounts.legacy.state.activeHomeUser = nil
+        service.plexAccounts.legacy.state.currentUser = nil
+        service.plexAccounts.legacy.state.homeUsers = []
+        service.plexAccounts.legacy.state.primaryProfileID = "plex-account-1111"
         #expect(service.activeProfileID == "plex-account-1111")
 
-        service.plexAccount.state.currentUser = try JSONDecoder().decode(PlexUser.self, from: Data(#"{"id":1111,"uuid":"4f2a9c1d7e3b5a60"}"#.utf8))
+        service.plexAccounts.legacy.state.currentUser = try JSONDecoder().decode(PlexUser.self, from: Data(#"{"id":1111,"uuid":"4f2a9c1d7e3b5a60"}"#.utf8))
         #expect(service.activeProfileID == "4f2a9c1d7e3b5a60")
 
-        service.plexAccount.state.activeHomeUser = try JSONDecoder().decode(PlexHomeUser.self, from: Data(#"{"id":24601}"#.utf8))
+        service.plexAccounts.legacy.state.activeHomeUser = try JSONDecoder().decode(PlexHomeUser.self, from: Data(#"{"id":24601}"#.utf8))
         #expect(service.activeProfileID == "plex-home-24601")
 
         // A switched-to member's token without a known member: no profile.
-        service.plexAccount.state.activeHomeUser = nil
-        service.plexAccount.state.currentUser = nil
-        service.plexAccount.state.activeAccountToken = "member-token"
+        service.plexAccounts.legacy.state.activeHomeUser = nil
+        service.plexAccounts.legacy.state.currentUser = nil
+        service.plexAccounts.legacy.state.activeAccountToken = "member-token"
         #expect(service.activeProfileID == nil)
     }
 
@@ -431,11 +431,11 @@ struct PersistedGoldenStringTests {
             ]
             let service = MediaService(urlProtocolClasses: [ProfileBootstrapStub.self])
             defer { invalidate(service) }
-            service.plexAccount.state.primaryAccountToken = "golden-owner-token"
-            service.plexAccount.state.activeAccountToken = "golden-owner-token"
-            service.plexAccount.state.activeHomeUser = nil
-            service.plexAccount.state.currentUser = nil
-            service.plexAccount.state.primaryProfileID = nil
+            service.plexAccounts.legacy.state.primaryAccountToken = "golden-owner-token"
+            service.plexAccounts.legacy.state.activeAccountToken = "golden-owner-token"
+            service.plexAccounts.legacy.state.activeHomeUser = nil
+            service.plexAccounts.legacy.state.currentUser = nil
+            service.plexAccounts.legacy.state.primaryProfileID = nil
 
             try await service.bootstrapHomeSession()
             #expect(service.primaryProfileID == example.primaryProfileID)
