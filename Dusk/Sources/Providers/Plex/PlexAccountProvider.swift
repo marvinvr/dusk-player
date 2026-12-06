@@ -410,6 +410,11 @@ final class PlexAccountState {
     /// persisted.
     var accountUUID: String?
     var hasRememberedHomeUserToken = false
+    /// plex.tv refused the account's credential (signed out everywhere, the
+    /// token revoked): the account needs a new sign-in
+    /// (`AccountSessionState.needsSignIn`). Not persisted: the next launch's
+    /// bootstrap finds out again.
+    var credentialRevoked = false
     /// Plain storage: `PlexAccountSession.automaticSignIn` persists every set.
     var automaticHomeSignIn = true
     /// Whether the system reports a network route. Bootstrap requests fail

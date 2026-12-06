@@ -80,7 +80,13 @@ extension MediaService {
             guard drivingAccountNeedsSignInWithOthers else { throw MediaServiceError.unauthorized }
             return
         }
-        try await session.bootstrap()
+        do {
+            try await session.bootstrap()
+        } catch MediaServiceError.unauthorized where drivingAccountNeedsSignInWithOthers {
+            // Refused while bootstrapping, beside another account: the app
+            // opens on the active profile with this account marked.
+            return
+        }
         recordActiveProfile()
     }
 

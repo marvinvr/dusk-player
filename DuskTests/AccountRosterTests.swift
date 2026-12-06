@@ -252,6 +252,50 @@ struct AccountRosterTests {
         #expect(rig.storedRoster == [rig.id("A"), rig.id("B")])
     }
 
+    @Test func aDriverRefusedWhileDiscoveringBesideAnotherKeepsThePassGoing() async throws {
+        let rig = try Rig()
+        defer { rig.close() }
+        rig.directory.seed("A").testSession.revokesOnDiscovery = true
+        rig.directory.seed("B")
+        rig.storeRoster(["A", "B"])
+        let service = rig.makeService()
+
+        try await service.connectAllServers(trigger: "Test")
+
+        #expect(service.sessionState == .ready)
+        #expect(service.pool.server(for: rig.serverID("A"))?.accountID == rig.id("A"))
+        #expect(service.pool.server(for: rig.serverID("B"))?.accountID == rig.id("B"))
+    }
+
+    /// plex.tv refuses the Plex token (signed out everywhere) while a
+    /// Jellyfin account is signed in: Plex is marked, the app stays up on the
+    /// active profile. Alone it is the recovery screen
+    /// (`PlexSessionTests.theEscapeHatchNeedsALegacySessionAndAnUnmigratedInstall`).
+    @Test func aRevokedPlexTokenBesideAnotherAccountKeepsTheAppUp() async throws {
+        let rig = try Rig(secrets: ["PlexAuthToken": "revoked-token"], urlProtocol: PlexRefusesEverything.self)
+        defer { rig.close() }
+        rig.defaults.set("owner-uuid", forKey: "PlexPrimaryProfileID")
+        rig.defaults.set(true, forKey: "PlexHomeMigrationCompleted")
+        rig.directory.seed("B")
+        rig.storeRoster(["plex", "B"])
+        let service = rig.makeService()
+        #expect(service.drivingAccount.account.kind == .plex)
+
+        try await service.bootstrapHomeSession()
+
+        #expect(service.drivingSession.state == .needsSignIn)
+        #expect(service.sessionState == .ready)
+        #expect(service.homeBootstrapCompleted)
+        #expect(service.activeProfileID == "owner-uuid")
+        #expect(service.accountRows.first?.needsSignIn == true)
+        #expect(!service.canSwitchProfiles)
+        #expect(rig.storedRoster == ["plex", rig.id("B")])
+        #expect(rig.secrets.string(key: "PlexAuthToken") == "revoked-token")
+
+        try await service.connectAllServers(trigger: "Test")
+        #expect(service.pool.server(for: rig.serverID("B"))?.accountID == rig.id("B"))
+    }
+
     @Test func anOnlyDriverRevokedDuringAPassGoesToTheRecoveryScreen() async throws {
         let rig = try Rig()
         defer { rig.close() }
@@ -376,7 +420,14 @@ extension AccountRosterTests {
         private let standardKeys = [ServerPool.defaultsSnapshotsKey, ServerPriorityStore.defaultsKey]
         private let standardBefore: [String: Any]
 
-        init(secrets: [String: String] = [:], registersTestFactory: Bool = true) throws {
+        private let urlProtocol: AnyClass
+
+        init(
+            secrets: [String: String] = [:],
+            registersTestFactory: Bool = true,
+            urlProtocol: AnyClass = FakeNetworkRecorder.self
+        ) throws {
+            self.urlProtocol = urlProtocol
             suite = "AccountRosterTests.\(UUID().uuidString)"
             defaults = try #require(UserDefaults(suiteName: suite))
             self.secrets = InMemorySecretStore(secrets.mapValues { Data($0.utf8) })
@@ -390,7 +441,7 @@ extension AccountRosterTests {
 
         func makeService() -> MediaService {
             let service = MediaService(
-                urlProtocolClasses: [FakeNetworkRecorder.self],
+                urlProtocolClasses: [urlProtocol],
                 additionalProviderFactories: registersTestFactory ? [RosterTestFactory(directory: directory)] : [],
                 accountStorage: AccountStorage(secrets: secrets, defaults: defaults)
             )
@@ -431,9 +482,12 @@ extension AccountRosterTests {
             )
         }
 
+        /// `"plex"` is the Plex account; every other name a test account.
         func storeRoster(_ names: [String]) {
             AccountRosterStore(defaults: defaults).save(names.map {
-                AccountRosterEntry(id: id($0), kind: .jellyfin, identity: serverID($0))
+                $0 == "plex"
+                    ? AccountRosterEntry(id: "plex", kind: .plex)
+                    : AccountRosterEntry(id: id($0), kind: .jellyfin, identity: serverID($0))
             })
         }
 
@@ -555,6 +609,8 @@ final class RosterTestSession: AccountSession {
     /// The next `refreshActiveUser` finds the credential revoked, as the
     /// Jellyfin session does: needs a sign-in, tells its host, throws.
     var revokesOnRefresh = false
+    /// The next `discoverServers` finds the credential revoked.
+    var revokesOnDiscovery = false
 
     func attach(host: any AccountSessionHost) { self.host = host }
     var isSignedIn: Bool { !didSignOut }
@@ -598,6 +654,11 @@ final class RosterTestSession: AccountSession {
     }
     func discoverServers() async throws -> [AccountServer] {
         if let discoveryError { throw discoveryError }
+        if revokesOnDiscovery {
+            revokesOnDiscovery = false
+            revoke()
+            throw MediaServiceError.unauthorized
+        }
         return storedServers()
     }
     /// The server, without a token: the pool marks it not authorized
@@ -610,4 +671,23 @@ final class RosterTestSession: AccountSession {
         )]
     }
     func signOut() { didSignOut = true }
+}
+
+/// Answers every request 401: a Plex account token revoked on plex.tv.
+final class PlexRefusesEverything: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 401, httpVersion: "HTTP/1.1", headerFields: nil) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data())
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

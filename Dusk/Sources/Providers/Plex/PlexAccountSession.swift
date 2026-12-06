@@ -45,6 +45,7 @@ final class PlexAccountSession: AccountSession {
     // MARK: - State
 
     var state: AccountSessionState {
+        if values.credentialRevoked { return .needsSignIn }
         if !values.homeBootstrapCompleted { return .bootstrapping }
         if values.needsHomeUserSelection { return .needsProfile }
         return .ready
@@ -205,6 +206,7 @@ final class PlexAccountSession: AccountSession {
             if values.isUsingOfflineHomeSession {
                 values.isUsingOfflineHomeSession = false
                 values.homeBootstrapCompleted = false
+                noteRevokedCredential(after: error)
                 throw error
             }
             let migrationCompleted = storage.defaults.bool(forKey: keys.homeMigrationCompleted)
@@ -220,8 +222,20 @@ final class PlexAccountSession: AccountSession {
                 )
                 return
             }
+            noteRevokedCredential(after: error)
             throw error
         }
+    }
+
+    /// plex.tv answered 401 for the account credential: the account needs a
+    /// new sign-in (plan §4.3). Its server sessions go first; beside another
+    /// account the app stays up, alone it shows the recovery screen. Nothing
+    /// is removed.
+    private func noteRevokedCredential(after error: any Error) {
+        guard case MediaServiceError.unauthorized = error, !values.credentialRevoked else { return }
+        values.credentialRevoked = true
+        plexAuthLogger.notice("plex.tv refused the account credential; the account needs a new sign-in")
+        host?.accountUserWillChange()
     }
 
     /// Used immediately when NWPathMonitor reports no route, and after a
@@ -382,10 +396,10 @@ final class PlexAccountSession: AccountSession {
 
     // MARK: - Servers
 
-    var hasActiveCredential: Bool { values.activeAccountToken?.nilIfEmpty != nil }
+    var hasActiveCredential: Bool { !values.credentialRevoked && values.activeAccountToken?.nilIfEmpty != nil }
 
     var canDiscoverServers: Bool {
-        !values.needsHomeUserSelection && values.activeAccountToken != nil
+        !values.credentialRevoked && !values.needsHomeUserSelection && values.activeAccountToken != nil
     }
 
     /// plex.tv lists the account's servers.
@@ -396,7 +410,12 @@ final class PlexAccountSession: AccountSession {
 
     func discoverServers() async throws -> [AccountServer] {
         guard let account else { throw MediaServiceError.notAuthenticated }
-        return try await account.discoverServers()
+        do {
+            return try await account.discoverServers()
+        } catch {
+            noteRevokedCredential(after: error)
+            throw error
+        }
     }
 
     /// The snapshots of every server the account connected; their tokens are
@@ -420,6 +439,7 @@ final class PlexAccountSession: AccountSession {
         values.primaryAccountToken = normalizedToken
         values.activeAccountToken = normalizedToken
         values.authTokenUpdatedAt = Date()
+        values.credentialRevoked = false
 
         plexAuthLogger.notice("Stored new Plex auth token and opened bootstrap retry window")
 
@@ -452,6 +472,7 @@ final class PlexAccountSession: AccountSession {
     }
 
     private func reset(clearPreference: Bool) {
+        values.credentialRevoked = false
         values.homeUsers = []
         values.activeHomeUser = nil
         values.primaryProfileID = nil

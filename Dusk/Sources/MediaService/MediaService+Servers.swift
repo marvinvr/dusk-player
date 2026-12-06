@@ -91,6 +91,17 @@ extension MediaService {
             plexAuthLogger.notice("Discarding a connect pass that belongs to a previous session")
             return []
         }
+        // The driving account's credential was refused while it discovered,
+        // beside another account (plan §4.3): it brings what it remembers and
+        // the pass goes on for the others.
+        if drivingAccountNeedsSignInWithOthers,
+           let index = passes.firstIndex(where: { $0.accountID == driver.account.id && $0.failure != nil }) {
+            let id = driver.account.id
+            passes[index] = AccountPass(
+                accountID: id, order: passes[index].order,
+                servers: storedServers(of: driver).map { $0.filed(underAccount: id) }, failure: nil
+            )
+        }
         let driverFailure = passes.first { $0.accountID == driver.account.id }?.failure
         if let driverFailure, !Self.isTransportFailure(driverFailure) {
             throw driverFailure

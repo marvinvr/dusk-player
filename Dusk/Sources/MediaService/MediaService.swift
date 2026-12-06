@@ -134,6 +134,11 @@ final class MediaService {
         for account in accounts.accounts where account !== plex {
             prepare(account, readsStoredSignIn: readsStoredSignIn)
         }
+        // An account a provider holds in memory without an entry (adopted by
+        // `signedInAccounts`) gets its pool and host as well.
+        for account in signedInAccounts where accountHosts[account.account.id] == nil {
+            prepare(account, readsStoredSignIn: nil)
+        }
 
         pool.configure(
             probeSession: probeSession,
