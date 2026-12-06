@@ -202,3 +202,29 @@ Not covered by G6 yet: the steps of the 05 §3 G6 list that need UI input
 (sort, filter and A–Z in the grid, manual quality switch, mark watched and
 back, offline playback). Screenshot-mode routes cannot reach them. They need
 an XCUITest driver.
+
+## Mixed rosters (`roster.py`, EA-T1)
+
+`roster.py run|record|check|repeat [--rosters plex+jellyfin,…] [--platforms …]`
+runs the rosters of `docs/accounts/equal-accounts-plan.md` §8.4 on disposable
+simulators. Unlike G2/G3 it never uses screenshot mode's in-memory sign-in:
+
+- The app launches **without** `-DuskScreenshotMode`, with
+  `-DuskScreenshotPlexTV <roster_mock>` and `-DuskScreenshotAccounts
+  plex,jellyfin=http://…`. `ScreenshotMode.signInRoster` signs in to each
+  entry in order through the real PIN and Jellyfin flows, so the roster, the
+  profiles and the tokens land in the simulator's real defaults and Keychain.
+- `roster_mock.py` is plex.tv for every Plex account of the roster (each new
+  PIN is the next account; the second account has a Plex Home with a PIN
+  member) plus one PMS per account. Each Jellyfin entry is its own
+  `scripts/jellyfin/mock_jellyfin.py serve --server-id …`.
+- The relaunch passes only `-DuskScreenshotPlexTV`: a real restore. It passes
+  when the stored roster, profiles and Jellyfin accounts are unchanged, no
+  sign-in request reached a mock, and every account's server was reached.
+- Screens (`baseline-mixed/manifest.json`) are captured on further restore
+  launches with `-DuskScreenshotScreen`. Home is not compared: outside
+  screenshot mode the hero rotates.
+
+`baseline-mixed/` is its own baseline (reduced screenshots plus the set of
+distinct requests per roster and screen); it never replaces `baseline/`.
+Output defaults to `~/dusk-qa/equal-accounts/EA-T1/<time>`.

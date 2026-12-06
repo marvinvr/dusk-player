@@ -284,6 +284,12 @@ struct DuskApp: App {
             .task {
                 analytics.recordAppOpenedIfNeeded()
             }
+            #if DEBUG
+            .task {
+                // The mixed-roster rig (`-DuskScreenshotAccounts`); no-op otherwise.
+                await ScreenshotMode.signInRoster(media: media)
+            }
+            #endif
             .task {
                 await supporterStore.start()
             }

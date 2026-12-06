@@ -33,6 +33,15 @@ logged; nothing streams.
     play sessions, server name, LAN address, login dates).
 
 Record the screens you need, one app launch each, then commit the snapshot.
+
+`serve --server-id <32 hex> [--user-id <32 hex>] [--server-name NAME]` makes
+the instance a server of its own: the placeholder ids and server name are
+replaced in every answer and mapped back in requests before the lookup, so two
+instances are two Jellyfin servers to the app (the mixed-roster rig,
+`scripts/parity/roster.py`). The sign-in itself is answered locally, so the
+app signs in through its real flow and stores: `POST /Users/AuthenticateByName`
+accepts any name and password and returns the snapshot's user with the token
+`mock-token-<server id>`; Quick Connect reports itself disabled.
 """
 import argparse
 import hashlib
@@ -81,6 +90,10 @@ class State:
     token = None
     server_id = None     # real, normalised
     user_id = None       # real, normalised
+    # serve: this instance's identity (placeholders unless --server-id).
+    serve_server_id = SERVER_PLACEHOLDER
+    serve_user_id = USER_PLACEHOLDER
+    serve_server_name = SERVER_NAME
 
 
 def dashed(hex_id):
@@ -102,6 +115,24 @@ def to_real(text):
     if not State.server_id:
         return text
     return replace_ids(text, [(SERVER_PLACEHOLDER, State.server_id), (USER_PLACEHOLDER, State.user_id)])
+
+
+def to_placeholders(text):
+    """serve: this instance's ids back to the snapshot's placeholders."""
+    if State.serve_server_id == SERVER_PLACEHOLDER and State.serve_user_id == USER_PLACEHOLDER:
+        return text
+    return replace_ids(text, [(State.serve_server_id, SERVER_PLACEHOLDER), (State.serve_user_id, USER_PLACEHOLDER)])
+
+
+def to_instance(data):
+    """serve: the snapshot's placeholders and server name to this instance's."""
+    if (State.serve_server_id, State.serve_user_id, State.serve_server_name) == \
+            (SERVER_PLACEHOLDER, USER_PLACEHOLDER, SERVER_NAME):
+        return data
+    text = data.decode()
+    text = text.replace(SERVER_PLACEHOLDER, State.serve_server_id).replace(USER_PLACEHOLDER, State.serve_user_id)
+    text = text.replace(f'"ServerName": "{SERVER_NAME}"', f'"ServerName": {json.dumps(State.serve_server_name)}')
+    return text.encode()
 
 
 def key_for(method, target):
@@ -275,7 +306,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_body(200, identity_png(image.group(1), image.group(2)), "image/png")
         if State.args.command == "record":
             return self.record(method, path, query, body)
+        _, path, query = key_for(method, to_placeholders(self.path))
+        if method == "POST" and path == "/users/authenticatebyname":
+            return self.authenticate()
+        if method == "GET" and path == "/quickconnect/enabled":
+            log({"time": round(time.time(), 3), "method": method, "target": self.path, "result": "local"})
+            return self.send_body(200, b"false")
         return self.replay(method, path, query)
+
+    def authenticate(self):
+        """The sign-in, answered locally: any name and password is the
+        snapshot's user on this instance."""
+        log({"time": round(time.time(), 3), "method": "POST", "target": self.path, "result": "local"})
+        name = State.path_index.get("GET /users/me")
+        user = {}
+        if name is not None:
+            with open(os.path.join(State.args.snapshot, "responses", name), "rb") as handle:
+                user = json.loads(to_instance(handle.read()))
+        user.setdefault("Id", State.serve_user_id)
+        user["ServerId"] = State.serve_server_id
+        answer = {"User": user, "AccessToken": f"mock-token-{State.serve_server_id}",
+                  "ServerId": State.serve_server_id, "SessionInfo": {"UserId": State.serve_user_id}}
+        return self.send_body(200, json.dumps(answer).encode())
 
     def replay(self, method, path, query):
         name = State.index.get((method, path, query))
@@ -288,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
         log({"time": round(time.time(), 3), "method": method, "target": self.path, "result": result})
         if name is not None:
             with open(os.path.join(State.args.snapshot, "responses", name), "rb") as handle:
-                return self.send_body(200, handle.read())
+                return self.send_body(200, to_instance(handle.read()))
         if method in ("POST", "DELETE"):
             return self.send_body(204, b"")
         return self.send_body(200, json.dumps(empty_answer(path)).encode())
@@ -336,7 +388,16 @@ def main():
     parser.add_argument("--upstream", default="http://jellyfin-demo")
     parser.add_argument("--real-images", action="store_true",
                         help="record: pass the server's artwork through (never stored), for side-by-side captures")
+    parser.add_argument("--server-id", help="serve: this instance's server id (32 hex; default the placeholder)")
+    parser.add_argument("--user-id", help="serve: this instance's user id (32 hex; default the placeholder)")
+    parser.add_argument("--server-name", help=f"serve: this instance's server name (default {SERVER_NAME})")
     State.args = parser.parse_args()
+    for value in (State.args.server_id, State.args.user_id):
+        if value and not re.fullmatch(r"[0-9a-f]{32}", value):
+            parser.error(f"not 32 lower-case hex digits: {value}")
+    State.serve_server_id = State.args.server_id or SERVER_PLACEHOLDER
+    State.serve_user_id = State.args.user_id or USER_PLACEHOLDER
+    State.serve_server_name = State.args.server_name or SERVER_NAME
     os.makedirs(os.path.join(State.args.snapshot, "responses"), exist_ok=True)
     load_snapshot(State.args.snapshot)
     if State.args.log:

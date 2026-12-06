@@ -1,4 +1,5 @@
 #if DEBUG
+import OSLog
 import SwiftUI
 
 /// DEBUG-only demo mode for the App Store screenshots (see
@@ -49,11 +50,26 @@ enum ScreenshotMode {
         static let guideOffset = "DuskScreenshotGuideOffsetMinutes"
         static let guideRow = "DuskScreenshotGuideRow"
         static let recommendationDay = "DuskScreenshotRecommendationDay"
+        static let accounts = "DuskScreenshotAccounts"
     }
 
     private static var defaults: UserDefaults { .standard }
 
     static let isActive = UserDefaults.standard.bool(forKey: Key.mode)
+
+    /// The mixed-roster rig (`scripts/parity/roster.py`): `-DuskScreenshotPlexTV`
+    /// and/or `-DuskScreenshotAccounts` *without* `-DuskScreenshotMode`. The
+    /// app runs on its real stores and Keychain (nothing signs in in memory),
+    /// with plex.tv sent to the mock, the recommendation day pinned and
+    /// `-DuskScreenshotScreen` routed. Every other screenshot option needs
+    /// screenshot mode.
+    static let isRosterRig = !isActive && (
+        UserDefaults.standard.string(forKey: Key.plexTV)?.nilIfEmpty != nil
+            || UserDefaults.standard.string(forKey: Key.accounts)?.nilIfEmpty != nil
+    )
+
+    /// Screenshot mode or the roster rig: `-DuskScreenshotScreen` is routed.
+    static var routesScreens: Bool { isActive || isRosterRig }
 
     /// `-DuskScreenshotSignedOut YES` (without screenshot mode): start on the
     /// sign-in screen without reading a stored sign-in, for UI captures.
@@ -64,7 +80,7 @@ enum ScreenshotMode {
 
     /// Replacement for `https://plex.tv`, e.g. `http://127.0.0.1:47400`.
     static var plexTVBase: String? {
-        guard isActive else { return nil }
+        guard isActive || isRosterRig else { return nil }
         return defaults.string(forKey: Key.plexTV)?.nilIfEmpty
     }
 
@@ -217,7 +233,7 @@ enum ScreenshotMode {
     /// with. Pinned in screenshot mode so the same rows load on every day;
     /// `-DuskScreenshotRecommendationDay yyyy-MM-dd` picks another.
     static var recommendationDay: String? {
-        guard isActive else { return nil }
+        guard isActive || isRosterRig else { return nil }
         return defaults.string(forKey: Key.recommendationDay)?.nilIfEmpty ?? "2026-01-01"
     }
 
@@ -261,7 +277,7 @@ enum ScreenshotMode {
     }
 
     static var screen: Screen? {
-        guard isActive else { return nil }
+        guard routesScreens else { return nil }
         return defaults.string(forKey: Key.screen).flatMap(Screen.init(rawValue:))
     }
 
@@ -317,7 +333,7 @@ enum ScreenshotMode {
         libraries: [Library],
         downloadManager: DownloadManager
     ) async -> Destination? {
-        guard isActive, !hasRouted, let screen,
+        guard routesScreens, !hasRouted, let screen,
               media.pool.primary != nil,
               !libraries.isEmpty else { return nil }
 
@@ -663,6 +679,101 @@ struct ScreenshotSheetPresenter: ViewModifier {
                     #endif
                 }
             }
+    }
+}
+// MARK: - Mixed-roster rig (docs/accounts/equal-accounts-plan.md, EA-T1)
+
+extension ScreenshotMode {
+    /// One `-DuskScreenshotAccounts` entry: `jellyfin=<server url>` or
+    /// `plex` (plex.tv is `-DuskScreenshotPlexTV`; its mock hands each new
+    /// PIN the next Plex account of the roster).
+    struct RosterEntry: Equatable {
+        enum Kind: String { case plex, jellyfin }
+        let kind: Kind
+        let url: URL?
+    }
+
+    /// `-DuskScreenshotAccounts "plex,jellyfin=http://127.0.0.1:47910"`, in
+    /// roster order; nil when absent or malformed.
+    static var rosterEntries: [RosterEntry]? {
+        guard isRosterRig, let value = defaults.string(forKey: Key.accounts)?.nilIfEmpty else { return nil }
+        return parseRoster(value)
+    }
+
+    static func parseRoster(_ value: String) -> [RosterEntry]? {
+        var entries: [RosterEntry] = []
+        for part in value.split(separator: ",") {
+            let pieces = part.trimmingCharacters(in: .whitespaces).split(separator: "=", maxSplits: 1)
+            guard let first = pieces.first, let kind = RosterEntry.Kind(rawValue: String(first).lowercased()) else {
+                return nil
+            }
+            let url = pieces.count > 1 ? URL(string: String(pieces[1])) : nil
+            if kind == .jellyfin, url == nil { return nil }
+            entries.append(RosterEntry(kind: kind, url: url))
+        }
+        return entries.isEmpty ? nil : entries
+    }
+
+    private static let rigLogger = Logger(subsystem: "app.dusk", category: "RosterRig")
+    @MainActor private static var hasSignedInRoster = false
+
+    /// The roster rig's sign-in: on a launch with no stored account, signs in
+    /// to every `-DuskScreenshotAccounts` entry in order, through the same
+    /// flows and stores as the sign-in screens. With accounts stored it does
+    /// nothing, so the launch is a real restore. Runs once per process.
+    @MainActor
+    static func signInRoster(media: MediaService) async {
+        guard !hasSignedInRoster, let entries = rosterEntries else { return }
+        hasSignedInRoster = true
+        let stored = media.signedInAccounts.count
+        guard stored == 0 else {
+            rigLogger.notice("roster: \(stored, privacy: .public) stored account(s), restoring")
+            return
+        }
+        for (index, entry) in entries.enumerated() {
+            do {
+                try await signIn(entry, isFirst: index == 0, media: media)
+                rigLogger.notice("roster: signed in \(entry.kind.rawValue, privacy: .public) #\(index, privacy: .public)")
+            } catch {
+                rigLogger.error("roster: \(entry.kind.rawValue, privacy: .public) #\(index, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                return
+            }
+        }
+    }
+
+    private struct RigError: Error, CustomStringConvertible {
+        let description: String
+    }
+
+    @MainActor
+    private static func signIn(_ entry: RosterEntry, isFirst: Bool, media: MediaService) async throws {
+        switch entry.kind {
+        case .jellyfin:
+            guard let flow = media.jellyfinSignInFlow, let url = entry.url else {
+                throw RigError(description: "no Jellyfin sign-in")
+            }
+            let server = try await flow.connect(to: url.absoluteString)
+            let result = try await flow.signIn(to: server, username: "duskcompare", password: "")
+            if isFirst {
+                try await media.completeJellyfinSignIn(result)
+            } else {
+                try await media.linkJellyfinAccount(result)
+            }
+        case .plex:
+            // Until a second Plex account can be added (EA-03), Plex signs in
+            // as the sign-in screen does, so only as the first entry.
+            guard isFirst else { throw RigError(description: "Plex after another account needs EA-03") }
+            let flow = media.plexSignInFlow
+            let pin = try await flow.generatePin()
+            for _ in 0..<20 {
+                if let token = try await flow.checkPin(pin.id) {
+                    media.completeSignIn(flow.storedAccount(), credential: token)
+                    return
+                }
+                try await Task.sleep(for: .milliseconds(500))
+            }
+            throw RigError(description: "plex.tv PIN never approved")
+        }
     }
 }
 #endif

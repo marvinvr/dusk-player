@@ -536,7 +536,7 @@ private extension MainTabView {
     /// Screenshot mode (`ScreenshotMode`): opens the requested screen once the
     /// demo server and its libraries are in.
     func applyScreenshotDestination() async {
-        guard ScreenshotMode.isActive else { return }
+        guard ScreenshotMode.routesScreens else { return }
         for _ in 0..<60 {
             if let destination = await ScreenshotMode.consumeDestination(
                 media: media,
