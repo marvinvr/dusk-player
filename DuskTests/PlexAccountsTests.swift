@@ -253,9 +253,13 @@ struct SharedServerTests {
         let service = rig.makeService()
         try await service.bootstrapHomeSession()
         try await service.connectAllServers()
+        var leaving: [Set<String>] = []
+        service.onAccountServersLeaving = { leaving.append($0) }
+        #expect(service.downloadServerIDs(leavingWithAccount: "plex") == [world.a.server])
 
         await service.removeAccount("plex")
 
+        #expect(leaving == [[world.a.server]])
         #expect(service.drivingAccount.account.id == world.b.id)
         #expect(service.activeProfileID == world.a.uuid)
         #expect(service.pool.server(for: world.a.server) == nil)
@@ -326,14 +330,18 @@ struct SharedServerTests {
         let service = rig.makeService()
         try await service.bootstrapHomeSession()
         try await service.connectAllServers()
+        var leaving: [Set<String>] = []
+        service.onAccountServersLeaving = { leaving.append($0) }
         await service.removeAccount("plex")
 
+        #expect(leaving.isEmpty)
         #expect(service.pool.accountID(forServer: world.shared) == world.b.id)
         #expect(service.pool.accountID(forServer: world.a.server) == world.b.id)
         #expect(Set(ServerPool.pendingHandovers.keys) == [world.shared, world.a.server])
 
         rig.online()
         try await service.connectAllServers()
+        #expect(leaving == [[world.a.server]])
         #expect(service.pool.server(for: world.a.server) == nil)
         #expect(ServerPool.storedToken(serverID: world.a.server) == nil)
         #expect(!service.serverPriority.entries.map(\.machineIdentifier).contains(world.a.server))
