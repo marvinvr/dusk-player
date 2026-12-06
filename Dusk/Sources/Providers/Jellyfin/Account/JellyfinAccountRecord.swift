@@ -113,8 +113,8 @@ struct JellyfinStoredServer: Codable, Sendable, Hashable {
     let serverID: String
     /// Every saved user of the server, in the order they were added.
     var users: [JellyfinAccountRecord]
-    /// The record id (`jellyfin-<server>-<user>`) of the user the account
-    /// signs in as.
+    /// The user the account signs in as: its user id, normalised, as in
+    /// `JellyfinAccountRecord.userID`.
     var activeUserID: String?
 }
 

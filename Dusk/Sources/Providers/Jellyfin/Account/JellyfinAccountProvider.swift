@@ -154,10 +154,9 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         state.tokens = Dictionary(records.compactMap { record in
             JellyfinAccountStore.token(recordID: record.id, secrets: storage.secrets).map { (record.id, $0) }
         }, uniquingKeysWith: { first, _ in first })
-        let active = stored?.activeUserID
-        state.activeAccountID = records.contains { $0.id == active && state.tokens[$0.id] != nil }
-            ? active
-            : records.first { state.tokens[$0.id] != nil }?.id
+        let active = stored?.activeUserID.flatMap { userID in records.first { $0.userID == userID } }
+        state.activeAccountID = active.flatMap { state.tokens[$0.id] != nil ? $0.id : nil }
+            ?? records.first { state.tokens[$0.id] != nil }?.id
         state.activeUserNeedsSignIn = false
     }
 
@@ -221,7 +220,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     private func persist() {
         guard !isEphemeral, let serverID = serverID ?? state.records.first?.serverID else { return }
         JellyfinAccountStore.save(
-            JellyfinStoredServer(serverID: serverID, users: state.records, activeUserID: state.activeAccountID),
+            JellyfinStoredServer(serverID: serverID, users: state.records, activeUserID: state.activeRecord?.userID),
             defaults: storage.defaults
         )
     }

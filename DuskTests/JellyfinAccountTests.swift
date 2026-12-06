@@ -92,8 +92,8 @@ struct JellyfinAccountTests {
             #expect(JellyfinAccountStore.loadServers(defaults: defaults).isEmpty)
             let a = Self.record()
             let b = Self.record(server: Self.otherServerID, user: Self.otherUserID, device: "device-b")
-            JellyfinAccountStore.save(JellyfinStoredServer(serverID: a.serverID, users: [a], activeUserID: a.id), defaults: defaults)
-            JellyfinAccountStore.save(JellyfinStoredServer(serverID: b.serverID, users: [b], activeUserID: b.id), defaults: defaults)
+            JellyfinAccountStore.save(JellyfinStoredServer(serverID: a.serverID, users: [a], activeUserID: a.userID), defaults: defaults)
+            JellyfinAccountStore.save(JellyfinStoredServer(serverID: b.serverID, users: [b], activeUserID: b.userID), defaults: defaults)
             #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [a.serverID, b.serverID])
 
             // Replacing one entry keeps the other and the order.
@@ -102,7 +102,7 @@ struct JellyfinAccountTests {
             JellyfinAccountStore.save(JellyfinStoredServer(serverID: a.serverID, users: [renamed], activeUserID: nil), defaults: defaults)
             #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [a.serverID, b.serverID])
             #expect(JellyfinAccountStore.server(a.serverID, defaults: defaults)?.users.first?.userName == "renamed")
-            #expect(JellyfinAccountStore.server(b.serverID, defaults: defaults)?.activeUserID == b.id)
+            #expect(JellyfinAccountStore.server(b.serverID, defaults: defaults)?.activeUserID == b.userID)
 
             JellyfinAccountStore.remove(serverID: a.serverID, defaults: defaults)
             #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [b.serverID])
@@ -116,6 +116,36 @@ struct JellyfinAccountTests {
             let mixed = "[{\"serverID\":1}," + String(decoding: good, as: UTF8.self) + "]"
             defaults.set(Data(mixed.utf8), forKey: JellyfinAccountStore.defaultsKey)
             #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [b.serverID])
+        }
+    }
+
+    /// `JellyfinAccounts.v2` as stored: frozen once released.
+    @Test func theStoredShapeIsFrozen() throws {
+        try Self.withStorage { storage in
+            let record = Self.record()
+            JellyfinAccountStore.save(
+                JellyfinStoredServer(serverID: record.serverID, users: [record], activeUserID: record.userID),
+                defaults: storage.defaults
+            )
+            let data = try #require(storage.defaults.data(forKey: "JellyfinAccounts.v2"))
+            let json = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+            #expect(json.count == 1)
+            let entry = try #require(json.first)
+            #expect(Set(entry.keys) == ["serverID", "users", "activeUserID"])
+            #expect(entry["serverID"] as? String == Self.serverID)
+            #expect(entry["activeUserID"] as? String == Self.userID)
+            let user = try #require((entry["users"] as? [[String: Any]])?.first)
+            #expect(Set(user.keys) == [
+                "serverID", "serverName", "serverVersion", "userID", "userName", "baseURL",
+                "localAddress", "deviceID", "policy", "hasPrimaryImage",
+            ])
+            #expect(user["deviceID"] as? String == "device-a")
+
+            // What a released build wrote still reads.
+            let written = #"[{"activeUserID":"\#(Self.userID)","serverID":"\#(Self.serverID)","users":[{"baseURL":"http:\/\/jellyfin-demo","deviceID":"device-a","hasPrimaryImage":false,"localAddress":"http:\/\/172.19.0.31:8096","policy":{"enableCollectionManagement":false,"enableContentDownloading":true,"enableLiveTvAccess":true,"enableMediaPlayback":true,"enableSubtitleManagement":false,"enableUserPreferenceAccess":true,"isAdministrator":false},"serverID":"\#(Self.serverID)","serverName":"Demo","serverVersion":"12.4.0","userID":"\#(Self.userID)","userName":"duskcompare"}]}]"#
+            storage.defaults.set(Data(written.utf8), forKey: "JellyfinAccounts.v2")
+            #expect(JellyfinAccountStore.loadServers(defaults: storage.defaults)
+                == [JellyfinStoredServer(serverID: record.serverID, users: [record], activeUserID: record.userID)])
         }
     }
 
@@ -388,7 +418,7 @@ struct JellyfinAccountTests {
             let target = try #require(account.session.profiles.first { $0.id == first.record.id })
             try await account.session.switchProfile(target, secret: nil, remember: true)
             #expect(account.session.derivedScopeID == first.record.id)
-            #expect(JellyfinAccountStore.server(Self.serverID, defaults: storage.defaults)?.activeUserID == first.record.id)
+            #expect(JellyfinAccountStore.server(Self.serverID, defaults: storage.defaults)?.activeUserID == first.record.userID)
 
             let relaunched = try #require(Self.factory(storage).directory.account(forServer: Self.serverID))
             #expect(relaunched.session.derivedScopeID == first.record.id)
