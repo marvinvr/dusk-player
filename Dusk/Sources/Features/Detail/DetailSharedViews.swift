@@ -1476,41 +1476,25 @@ extension View {
 /// `detailHeroNativeSecondaryButtonStyle()` to make a compact glass icon button
 /// (a capsule pill on iOS, a circle on tvOS) without crowding the row with text.
 ///
-/// On tvOS the focused button grows into icon + `title` so the row can be read
-/// (issue #72); unfocused buttons stay round. The row is leading-aligned, so the
-/// growth only pushes the buttons to its right and Play never moves. iOS ignores
-/// `title` and stays icon-only.
+/// On tvOS the button stays a circle when focused (only the system focus
+/// effect), so the row never shifts; `title` is the Mac tooltip and should
+/// match the call site's `.accessibilityLabel`.
 struct DetailHeroSecondaryIconLabel: View {
     let systemImage: String
     var title: String? = nil
 
-    #if os(tvOS)
-    @Environment(\.isFocused) private var isFocused
-    #elseif os(macOS)
+    #if os(macOS)
     @Environment(\.detailHeroMacControlSize) private var macControlSize
     #endif
 
     var body: some View {
         #if os(tvOS)
-        HStack(spacing: 0) {
-            icon
-                .frame(width: iconMinHeight, height: iconMinHeight)
-            if showsTitle, let title {
-                Text(title)
-                    .font(DuskFont.buttonLabel(ios: .headline))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.leading, 12)
-                    .transition(.opacity)
-            }
-        }
-        // The capsule glass pads ~12pt more horizontally than vertically; give
-        // that back while icon-only so the unfocused button is a true circle.
-        // Height stays pinned to the icon so the row never grows vertically.
-        .padding(.horizontal, showsTitle ? 0 : -Self.tvCircleInset)
-        .frame(height: iconMinHeight)
-        .contentShape(Capsule())
-        .animation(.smooth(duration: 0.28), value: showsTitle)
+        icon
+            .frame(width: iconMinHeight, height: iconMinHeight)
+            // The capsule glass pads ~12pt more horizontally than vertically;
+            // give that back so the button is a true circle, focused or not.
+            .padding(.horizontal, -Self.tvCircleInset)
+            .contentShape(Capsule())
         #elseif os(macOS)
         // A fixed square glyph box, so every secondary (buttons and the Rate
         // menu) is the same circle under `.buttonBorderShape(.circle)`.
@@ -1547,8 +1531,6 @@ struct DetailHeroSecondaryIconLabel: View {
     }
 
     #if os(tvOS)
-    private var showsTitle: Bool { isFocused && title != nil }
-
     /// Horizontal minus vertical content inset of the tvOS `.glass` capsule
     /// button, measured from simulator screenshots (30pt vs 18pt).
     private static let tvCircleInset: CGFloat = 12
@@ -1598,6 +1580,9 @@ struct DetailHeroPrimaryActionButtonLabel: View {
     let title: String
     let systemImage: String
     var fillsWidth: Bool = false
+    /// tvOS stacked hero: the shorter title ("Resume") used when `title`
+    /// ("Resume from 1h 12m") does not fit the width the stack gives it.
+    var compactTitle: String? = nil
 
     #if os(macOS)
     @Environment(\.controlActiveState) private var controlActiveState
@@ -1619,21 +1604,15 @@ struct DetailHeroPrimaryActionButtonLabel: View {
             .frame(minWidth: macControlSize == .extraLarge ? 256 : nil)
             .foregroundStyle(controlActiveState == .inactive ? Color.primary : Color.black)
         #else
-        HStack(spacing: 8) {
-            Image(systemName: systemImage)
-                .font(DuskFont.buttonLabel(ios: .headline.weight(.semibold)))
-
-            Text(title)
-                .font(DuskFont.buttonLabel(ios: .headline))
-                .lineLimit(1)
-        }
+        labelContent
         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: detailHeroActionLabelMinHeight)
         #if os(tvOS)
-        // tvOS is left-aligned, so give the primary a contained width (space to its
-        // right) rather than letting it hug the short "Play" / "Resume" label.
+        // tvOS is left-aligned, so an inline primary gets a contained width (space
+        // to its right) rather than hugging the short "Play" / "Resume" label; a
+        // stacked one (`fillsWidth`) takes the width of the icon row beneath it.
         // No label color: the system glass flips it between light (unfocused) and
         // dark (focused, on the white platter) by itself.
-        .frame(minWidth: detailHeroTVActionLabelMinWidth)
+        .frame(minWidth: fillsWidth ? nil : detailHeroTVActionLabelMinWidth)
         #else
         // The iOS primary fills with a translucent-`primary` prominent glass, so
         // the label uses the inverse color to stay legible on it.
@@ -1643,6 +1622,43 @@ struct DetailHeroPrimaryActionButtonLabel: View {
         #endif
     }
 }
+
+#if !os(macOS)
+extension DetailHeroPrimaryActionButtonLabel {
+    @ViewBuilder
+    private var labelContent: some View {
+        #if os(tvOS)
+        if fillsWidth {
+            // Never truncated: the stacked hero measures the smallest row and
+            // widens the stack to fit it (`DetailHeroTVActionStack`).
+            if let compactTitle, compactTitle != title {
+                ViewThatFits(in: .horizontal) {
+                    labelRow(title).fixedSize(horizontal: true, vertical: false)
+                    labelRow(compactTitle).fixedSize(horizontal: true, vertical: false)
+                }
+            } else {
+                labelRow(title).fixedSize(horizontal: true, vertical: false)
+            }
+        } else {
+            labelRow(title)
+        }
+        #else
+        labelRow(title)
+        #endif
+    }
+
+    private func labelRow(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .font(DuskFont.buttonLabel(ios: .headline.weight(.semibold)))
+
+            Text(text)
+                .font(DuskFont.buttonLabel(ios: .headline))
+                .lineLimit(1)
+        }
+    }
+}
+#endif
 
 struct DetailHeroStatusActionLabel: View {
     let title: String
