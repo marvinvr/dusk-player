@@ -890,11 +890,20 @@ private struct IOSHomeUserPINView: View {
     @FocusState private var pinIsFocused: Bool
 
     var body: some View {
-        #if os(macOS)
-        macBody
-        #else
-        iosBody
-        #endif
+        Group {
+            #if os(macOS)
+            macBody
+            #else
+            iosBody
+            #endif
+        }
+        // The field is disabled while the PIN is checked, which drops the
+        // keyboard: a wrong PIN gets it back for the next try.
+        .onChange(of: isSubmitting) { _, submitting in
+            if !submitting {
+                pinIsFocused = true
+            }
+        }
     }
 
     #if os(macOS)
