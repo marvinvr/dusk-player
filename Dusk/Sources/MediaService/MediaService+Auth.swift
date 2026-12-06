@@ -30,6 +30,110 @@ extension MediaService {
     /// user exists only on its server.
     var hasOnlineAccount: Bool { accountSession == nil }
 
+    // MARK: - Accounts
+    //
+    // The verbs of equal accounts (docs/accounts/equal-accounts-plan.md §4.3,
+    // §5). Their bodies are interim (EA-00): each does what the app did before
+    // the roster, so Settings and Add Server can be built against them. EA-02
+    // makes them real on `AccountRoster`.
+
+    /// The signed-in accounts, driving account first, for Settings: the
+    /// primary account, then the active profile's linked accounts.
+    var accountRows: [AccountRow] {
+        guard isAuthenticated else { return [] }
+        let primary = AccountRow(
+            id: primaryAccount.account.id,
+            userName: primaryAccountUserName,
+            productName: accountProductName,
+            serverName: accountSession?.accountServers().first?.name,
+            isDriving: true,
+            needsSignIn: false,
+            managesOnlineAccount: hasOnlineAccount
+        )
+        let linked = linkedServers()
+        let linkedRows = linkedAccountIDs.map { accountID in
+            let holder = linkingProviders.first { $0.linkedAccountIDs.contains(accountID) }
+            return AccountRow(
+                id: accountID,
+                userName: nil,
+                productName: (holder as? any MediaAccountProvider)?.account.displayName ?? accountProductName,
+                serverName: linked.first { $0.accountID == accountID }?.server.name,
+                isDriving: false,
+                needsSignIn: false,
+                managesOnlineAccount: false
+            )
+        }
+        return [primary] + linkedRows
+    }
+
+    /// The product a server belongs to ("Plex", "Jellyfin"), for copy about
+    /// that server. nil, or a server Dusk does not know: the signed-in
+    /// account's product, as before.
+    func productName(forServer serverID: String?) -> String {
+        guard let serverID = serverID?.nilIfEmpty,
+              pool.server(for: serverID) != nil
+                || providers.factories.contains(where: { $0.ownsServer(serverID) }) else {
+            return accountProductName
+        }
+        let kind = providers.kind(for: serverID, registry: serverRegistry)
+        return signInFlows.first { $0.kind == kind }?.productName ?? accountProductName
+    }
+
+    /// Adds a signed-in account. Throws `AccountRosterError.duplicate` for an
+    /// account already in Dusk.
+    ///
+    /// Interim: only the first sign-in of a Plex account works, as before the
+    /// roster. Every other result throws `AccountRosterError.unsupported`
+    /// without storing anything; Jellyfin still completes through its own
+    /// flow (`completeJellyfinSignIn`, `linkJellyfinAccount`).
+    func addAccount(_ result: SignInResult) async throws {
+        guard !isAuthenticated else {
+            // A Jellyfin account's identity is its server: refused when that
+            // server is in Dusk already, as Add Server does today.
+            if result.kind == .jellyfin, hasServer(result.identity) {
+                throw AccountRosterError.duplicate
+            }
+            throw AccountRosterError.unsupported
+        }
+        switch result.kind {
+        case .plex:
+            setAuthToken(result.credential)
+        case .jellyfin:
+            throw AccountRosterError.unsupported
+        }
+    }
+
+    /// Signs out of one account; its servers leave Dusk. Removing the last
+    /// account is signing out. Deletes no downloads or other profile data.
+    ///
+    /// Interim: the primary account signs out of everything, as before the
+    /// roster; a linked account is removed with its servers.
+    func removeAccount(_ accountID: String) async {
+        if accountID == primaryAccount.account.id {
+            signOutOfEverything()
+            return
+        }
+        guard let serverID = linkedServers().first(where: { $0.accountID == accountID })?.server.clientIdentifier else {
+            return
+        }
+        await removeLinkedServer(serverID)
+    }
+
+    /// Signs out of every account and returns to sign-in.
+    func signOutOfEverything() {
+        signOut()
+    }
+
+    /// The primary account's user, for its row: the plex.tv account's name,
+    /// else the active profile's.
+    private var primaryAccountUserName: String? {
+        if hasOnlineAccount, let user = signedInUser,
+           let name = user.title?.nilIfEmpty ?? user.friendlyName?.nilIfEmpty ?? user.username?.nilIfEmpty {
+            return name
+        }
+        return activeProfile?.displayName
+    }
+
     /// The end of the Plex sign-in flow: the account it signed in to and the
     /// credential it obtained. Jellyfin's flow ends in
     /// `completeJellyfinSignIn`, because its account is more than a token.

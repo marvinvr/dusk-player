@@ -1,0 +1,113 @@
+import Foundation
+
+/// Where one account's session stands (docs/accounts/equal-accounts-plan.md
+/// §4.1). The app-wide `SessionState` is the driving account's, read from
+/// this; another account in any state never gates the app.
+enum AccountSessionState: Sendable, Hashable {
+    /// Signed in; the account's users are still being resolved.
+    case bootstrapping
+    /// The account has several users and one has to be chosen.
+    case needsProfile
+    /// A user is active.
+    case ready
+    /// The stored credential no longer works (revoked, expired). The account
+    /// stays in the roster and its servers show as not signed in until the
+    /// user signs in again; nothing is removed automatically.
+    case needsSignIn
+}
+
+/// One signed-in account's session, the same shape for every provider
+/// (docs/accounts/equal-accounts-plan.md §4.1). Every account in the roster
+/// has one, Plex included: its Plex Home state machine moves here from the
+/// facade (EA-01).
+///
+/// The session owns the account's users, its credential and the discovery of
+/// its servers. The facade keeps the teardown and the pool: it tears server
+/// sessions down after a user switch or a sign-out, and only the driving
+/// account's session decides `SessionState` and the storage scope.
+///
+/// Not wired yet (EA-00). It replaces the older `AccountSession`, which only
+/// non-Plex accounts implement; once that is gone (EA-01) this may take its
+/// name.
+@MainActor
+protocol MediaAccountSession: AnyObject {
+    var state: AccountSessionState { get }
+
+    // MARK: Identity
+
+    /// Who the account is, stable across sign-out and sign-in: the Plex
+    /// account uuid, the Jellyfin server id. nil until first learned: a
+    /// container from before the roster holds none, so an offline first
+    /// launch has no identity.
+    var accountIdentity: String? { get }
+    /// The active user, as the user part of the driving key
+    /// (`ProfileDriverKey`). Set without a Plex Home too, where
+    /// `activeUser` is nil. nil while no user is active.
+    var activeUserID: String? { get }
+    /// The storage scope the active user had before stored profiles: Plex's
+    /// whole fallback chain (Home member, else the signed-in user's uuid,
+    /// else the owner's scope), Jellyfin's `jellyfin-<server>-<user>`.
+    /// A new stored profile is minted with this string, and it is the scope
+    /// as long as no driving key can be formed. nil while no user is active.
+    var derivedScopeID: String? { get }
+    /// The scope of the account owner (Plex's `PlexPrimaryProfileID`): the
+    /// profile that adopts data written before profiles existed. nil when
+    /// the provider has no such notion.
+    var ownerScopeID: String? { get }
+
+    // MARK: Bootstrap
+
+    /// Resolves the account's users after launch or sign-in, and restores
+    /// the remembered one when it may sign in by itself. A transport failure
+    /// is not a sign-out.
+    func bootstrap() async throws
+    /// Opens on the cached user without the network (offline launch, local
+    /// downloads). false when that user may not open offline.
+    @discardableResult func restoreOffline() -> Bool
+    /// The session runs on a cached user that the server has not confirmed.
+    var isUsingOfflineSession: Bool { get }
+    /// That cached user may play downloads only: servers stay away until the
+    /// account answers again.
+    var offlineSessionIsLocalOnly: Bool { get }
+
+    // MARK: Users
+
+    /// The Settings section that lists the users ("Plex Home", "Users").
+    var profilesTitle: String { get }
+    var profiles: [Profile] { get }
+    /// The active user, when the account has a user list (a Plex account
+    /// without a Home has none).
+    var activeUser: Profile? { get }
+    /// More than one user to switch between.
+    var canSwitchProfiles: Bool { get }
+    /// What a protected user asks for.
+    var profileSecret: ProfileSecretKind { get }
+    /// Makes `profile` the active user. `secret` goes only into this request.
+    /// `remember`: the user opens by itself next launch (where the provider
+    /// offers that). The facade tears the server sessions down afterwards.
+    func switchProfile(_ profile: Profile, secret: String?, remember: Bool) async throws
+    /// Shows the user picker without leaving the current user.
+    func requestProfileSelection()
+    /// Dismisses a picker opened from Settings; a picker shown because no
+    /// user is active stays.
+    func cancelProfileSelection()
+    /// The account can open on a remembered user or ask at every launch
+    /// (Plex Home). Others always reopen on their last user.
+    var offersAutomaticSignIn: Bool { get }
+    var automaticSignIn: Bool { get set }
+
+    // MARK: Servers
+
+    /// Every server the active user can use, asked of the account's service.
+    func discoverServers() async throws -> [AccountServer]
+    /// The servers this account remembers, with their credentials, for a
+    /// launch or a pass whose discovery failed. Never reaches the network.
+    func storedServers() -> [AccountServer]
+
+    // MARK: Sign-out
+
+    /// Ends the account's session on its service where there is one, and
+    /// forgets its credentials on this device. Stored profiles, downloads
+    /// and other scope-keyed data stay.
+    func signOut() async
+}
