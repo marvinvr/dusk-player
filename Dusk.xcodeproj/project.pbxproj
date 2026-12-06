@@ -752,6 +752,7 @@
 		4DF840D26ACAF2B0C83E469E /* Rating.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAC4776C22C06EA64C9CF4D3 /* Rating.swift */; };
 		4E0414C8D731A0D5879ABAA1 /* PlaylistProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7DA7D014050A8F4F401B231 /* PlaylistProviding.swift */; };
 		4E828A2B9F9954BDB960455C /* PlexClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38614A64B1C47FA9BB28DC8 /* PlexClient.swift */; };
+		4E8452FB5CD1023EFE6C206B /* AccountDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE4EE17105CD176027F75AF4 /* AccountDownloadsTests.swift */; };
 		4ECCEDA5F3F6DE6E6578B080 /* JellyfinAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B6022331994E785270E854 /* JellyfinAddress.swift */; };
 		4EFB3C11B5FA8608DA418D02 /* PlayerLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 698227958FBC6E2731431BFC /* PlayerLoadingView.swift */; };
 		4F30A0BD6F46AB4C52A4E8B9 /* MediaService+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF8C2E936E53E514EBBEE24B /* MediaService+Session.swift */; };
@@ -2379,6 +2380,7 @@
 		F7674E5474CAA323AAA347A1 /* AirPlayReceiverClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12C11CCF493A0ADE73FF722 /* AirPlayReceiverClassifier.swift */; };
 		F78C7EE5FDAFD70F85B5B51C /* HLSVariantFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B53C8A8B754B68E377C34B /* HLSVariantFilter.swift */; };
 		F7932FA8D10E8EE929A87945 /* SignInResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349B7A0721989B01FBD34C0F /* SignInResult.swift */; };
+		F79CC6A1D7752B722059CCA3 /* AccountDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE4EE17105CD176027F75AF4 /* AccountDownloadsTests.swift */; };
 		F7A13BCEB5B7BA525A5BFF66 /* jellyfin-ancestors-the-office-s01e01.json in Resources */ = {isa = PBXBuildFile; fileRef = D0BA1E959859D52802CCDD7C /* jellyfin-ancestors-the-office-s01e01.json */; };
 		F82DAF8467E02B80B8C2F263 /* PlexSeasonEpisodeDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3589FC56C4A03D010A6A3501 /* PlexSeasonEpisodeDTO.swift */; };
 		F84FBD62574788D835EB2425 /* Upgrade19-c-iphone-files.json in Resources */ = {isa = PBXBuildFile; fileRef = 9F7ECAD34EF522B69371DDFF /* Upgrade19-c-iphone-files.json */; };
@@ -3254,6 +3256,7 @@
 		BD01A966A998E23A2348C60E /* PlexPlaylists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexPlaylists.swift; sourceTree = "<group>"; };
 		BD6FAFFD299EBA1A5C7A1E11 /* PlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistStore.swift; sourceTree = "<group>"; };
 		BDA57A3FB8597EEF08C09BC2 /* DolbyVision7FMP4Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DolbyVision7FMP4Tests.swift; sourceTree = "<group>"; };
+		BE4EE17105CD176027F75AF4 /* AccountDownloadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDownloadsTests.swift; sourceTree = "<group>"; };
 		BE89379F6403888229C7033B /* SignInCodeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInCodeScreen.swift; sourceTree = "<group>"; };
 		BE9E93908AC15F6014763CEA /* DuskVLCRawVideoOutput.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DuskVLCRawVideoOutput.h; sourceTree = "<group>"; };
 		BEC1214DDB0DE3347B1BDA79 /* MediaService+Streams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MediaService+Streams.swift"; sourceTree = "<group>"; };
@@ -4047,6 +4050,7 @@
 			children = (
 				1C3E8F958ADC754FF919059E /* Fakes */,
 				2D00B7F0BBB157F960A4A7AA /* Fixtures */,
+				BE4EE17105CD176027F75AF4 /* AccountDownloadsTests.swift */,
 				A07EBBCEF61112CED84B12FF /* AccountRosterStoreTests.swift */,
 				1E7489EC016857A8330CA9AB /* AccountRosterTests.swift */,
 				75BD7BA9D4E8659534CFBBDF /* AirPlayReceiverClassifierTests.swift */,
@@ -6835,6 +6839,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D9E3ADCE59FBDB1D392B1AD3 /* AV1RoutingTests.swift in Sources */,
+				F79CC6A1D7752B722059CCA3 /* AccountDownloadsTests.swift in Sources */,
 				B7E356E90911CCE4A2AA22C8 /* AccountRosterStoreTests.swift in Sources */,
 				7008ECF33024A22AD835E96F /* AccountRosterTests.swift in Sources */,
 				8EEC611C2A153863405DFE86 /* AirPlayReceiverClassifierTests.swift in Sources */,
@@ -7574,6 +7579,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9ECCBB84D532E02CC2B639E5 /* AV1RoutingTests.swift in Sources */,
+				4E8452FB5CD1023EFE6C206B /* AccountDownloadsTests.swift in Sources */,
 				13034C18DE546AEFAD12951E /* AccountRosterStoreTests.swift in Sources */,
 				2D44B30A227C2106F626557C /* AccountRosterTests.swift in Sources */,
 				34EAAF56B0B871DD931DC667 /* AirPlayReceiverClassifierTests.swift in Sources */,

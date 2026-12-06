@@ -174,6 +174,9 @@ final class DownloadManager {
         startNetworkMonitoring()
         observeServerConnectivity()
         connectedServerIDs = Set(media.pool.connections.map(\.serverID))
+        media.onAccountServersLeaving = { [weak self] serverIDs in
+            self?.deleteDownloads(ofServers: serverIDs)
+        }
         Task { [weak self] in
             await self?.reconcileExistingTransfers()
         }
@@ -1215,6 +1218,51 @@ final class DownloadManager {
         storedSmartDownloadRules.removeAll { $0.accountProfileID == activeProfileID }
         persist()
         deleteRecords(records)
+    }
+
+    // MARK: - Accounts leaving (plan D3)
+
+    /// What removing an account deletes: the downloads from the servers that
+    /// leave with it, in every profile. For the removal dialog.
+    func downloadFootprint(ofAccount accountID: String) -> AccountDownloads.Footprint {
+        AccountDownloads.footprint(of: storedRecords, servers: media.downloadServerIDs(leavingWithAccount: accountID))
+    }
+
+    /// What signing out of everything deletes: every download of every profile.
+    var downloadFootprintOfEveryAccount: AccountDownloads.Footprint {
+        AccountDownloads.footprint(of: storedRecords, servers: nil)
+    }
+
+    /// Removing an account (`MediaService.removeAccount`, through
+    /// `onAccountServersLeaving`): its servers' downloads and Keep Next rules
+    /// go in every profile, since accounts are device-wide. Other servers'
+    /// downloads stay.
+    func deleteDownloads(ofServers serverIDs: Set<String>) {
+        guard !serverIDs.isEmpty else { return }
+        deleteAccountDownloads(servers: serverIDs)
+    }
+
+    /// Sign Out of Everything: its confirmed dialog calls this, then
+    /// `MediaService.signOutOfEverything()`. Every download and Keep Next
+    /// rule of every profile goes. A plain `signOut()` (the recovery screen,
+    /// the profile picker) deletes nothing.
+    func deleteDownloadsOfEveryAccount() {
+        deleteAccountDownloads(servers: nil)
+    }
+
+    private func deleteAccountDownloads(servers: Set<String>?) {
+        let rules = storedSmartDownloadRules.filter { AccountDownloads.isLeaving($0.serverID, servers: servers) }
+        if !rules.isEmpty {
+            for rule in rules {
+                smartRefillTasks.removeValue(forKey: rule.globalKey)?.cancel()
+                smartRefillReruns.removeValue(forKey: rule.globalKey)
+            }
+            let keys = Set(rules.map(\.globalKey))
+            storedSmartDownloadRules.removeAll { keys.contains($0.globalKey) }
+            persist()
+        }
+        let leaving = storedRecords.filter { AccountDownloads.isLeaving($0.serverID, servers: servers) }
+        deleteRecords(leaving)
     }
 
     func localPlaybackURL(for id: MediaItemID, selectedMediaID: String? = nil) -> URL? {
@@ -3171,6 +3219,33 @@ final class DownloadManager {
 
     private func persist() {
         try? fileStore.saveSnapshot(currentSnapshot)
+    }
+}
+
+/// Which downloads leave with an account (plan D3). Records carry no
+/// account: they leave by server, in every profile.
+enum AccountDownloads {
+    /// What a removal dialog can name: the downloads it deletes and the
+    /// bytes they hold on disk now.
+    struct Footprint: Equatable, Sendable {
+        var count = 0
+        var bytes: Int64 = 0
+    }
+
+    /// `servers` nil: every server (Sign Out of Everything).
+    static func isLeaving(_ serverID: String, servers: Set<String>?) -> Bool {
+        servers?.contains(serverID) ?? true
+    }
+
+    /// Counts films, episodes and clips; a season's or show's placeholder is
+    /// not a download of its own.
+    static func footprint(of records: [DownloadedMediaRecord], servers: Set<String>?) -> Footprint {
+        records.reduce(into: Footprint()) { footprint, record in
+            guard isLeaving(record.serverID, servers: servers),
+                  record.type != .season, record.type != .show else { return }
+            footprint.count += 1
+            footprint.bytes += max(record.downloadedBytes, 0)
+        }
     }
 }
 

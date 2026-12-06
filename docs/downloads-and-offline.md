@@ -23,6 +23,26 @@ background `URLSession` tasks after relaunch.
 New user-facing download behavior usually starts as a manager method, then gets
 wired into `DownloadActionButton`, `DownloadsView`, or settings.
 
+### Accounts leaving (equal-accounts plan D3)
+
+Records carry no account. They belong to an account through their server, in
+every profile, because accounts are device-wide.
+
+- **Removing an account.** `MediaService.removeAccount` calls
+  `accountServersWillLeave(with:)` before it forgets the servers.
+  `onAccountServersLeaving` then hands `DownloadManager.deleteDownloads(ofServers:)`
+  the account's servers. A server another signed-in account also holds is not
+  included.
+- **Sign Out of Everything.** The confirmed dialog calls
+  `deleteDownloadsOfEveryAccount()`, then `MediaService.signOutOfEverything()`.
+- **Plain `signOut()`.** The recovery screen, the profile picker and a
+  one-account sign-out delete nothing.
+- **What goes.** Each deletion removes the records, their files and the Keep
+  Next rules on those servers. The dialogs count what they will delete with
+  `downloadFootprint(ofAccount:)` and `downloadFootprintOfEveryAccount`.
+- **What stays.** The pending offline watch state (`playback-sync.json`) is
+  kept and syncs if the account comes back.
+
 ## File Store Layout
 
 `DownloadFileStore` owns all paths under:

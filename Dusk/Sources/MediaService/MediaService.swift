@@ -59,6 +59,10 @@ final class MediaService {
     @ObservationIgnored var accountHosts: [String: AccountPoolHost] = [:]
     /// Scopes read from `profileStore`, by driving key. Every write clears it.
     @ObservationIgnored var profileScopeCache: [ProfileDriverKey: String] = [:]
+    /// Told which servers leave with a removed account, before they are
+    /// forgotten, so their downloads go too (plan D3). Set by
+    /// `DownloadManager`; see `MediaService+Downloads`.
+    @ObservationIgnored var onAccountServersLeaving: ((Set<String>) -> Void)?
     /// Which provider each server id belongs to. Empty: every server is Plex.
     let serverRegistry: ServerRegistry
     let decoder: JSONDecoder
