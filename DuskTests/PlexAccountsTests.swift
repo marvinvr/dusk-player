@@ -211,7 +211,7 @@ struct PlexAccountsTests {
             forServers: [world.a.server, world.b.server, world.shared], driverUserID: driverID
         )
         #expect(ids == [world.a.server: 1, world.b.server: 2, world.shared: 1])
-        #expect(rig.requests.contains { $0.path == "/api/v2/user" && $0.token == world.b.token })
+        #expect(rig.requests.contains { $0.path == "/user" && $0.token == world.b.token })
     }
 
     @Test func aPlexAccountBesideJellyfinReadsHistoryAsItsMember() async throws {
@@ -231,7 +231,7 @@ struct PlexAccountsTests {
         // member that account is on, with that member's token.
         let ids = await service.historyUserIDs(forServers: [world.b.server, "server-J"], driverUserID: nil)
         #expect(ids == [world.b.server: 3])
-        #expect(rig.requests.contains { $0.path == "/api/v2/user" && $0.token == world.kidToken })
+        #expect(rig.requests.contains { $0.path == "/user" && $0.token == world.kidToken })
     }
 
     @Test func oneAccountUsesTheDriversIDWithoutARequest() async throws {
@@ -531,7 +531,7 @@ struct TwoAccounts: Sendable {
         let accounts = [a, b]
         let account = accounts.first { $0.token == request.token }
         switch (request.method, request.path) {
-        case ("GET", "/api/v2/user"):
+        case ("GET", "/api/v2/user"), ("GET", "/user"):
             if let account { return .json(#"{"id":\#(account.id == a.id ? 1 : 2),"uuid":"\#(account.uuid)","title":"User \#(account.uuid)"}"#) }
             if request.token == kidToken { return .json(#"{"id":3,"uuid":"\#(kidUUID)","title":"Kid"}"#) }
             return .status(401)
