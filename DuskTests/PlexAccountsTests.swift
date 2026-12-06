@@ -44,6 +44,17 @@ struct PlexAccountsTests {
         #expect(rig.defaults.string(forKey: "PlexPrimaryProfileID.\(world.b.id)") == world.b.uuid)
         #expect(rig.defaults.data(forKey: "PlexAccountIdentity.plex") != nil)
         #expect(rig.defaults.data(forKey: "PlexAccountIdentity.\(world.b.id)") != nil)
+
+        // The next cold launch, before any pass: last launch's sessions come
+        // back each on its own account, token and router.
+        let next = rig.makeService()
+        #expect(next.signedInAccounts.map(\.account.id) == ["plex", world.b.id])
+        #expect(next.pool.accountID(forServer: world.b.server) == world.b.id)
+        #expect(next.pool.connection(for: world.b.server)?.token == world.b.serverToken(world.b.server))
+        #expect(next.pool.connection(for: world.shared)?.token == world.a.serverToken(world.shared))
+        let restored = try #require(next.pool.provider(for: world.b.server) as? PlexServerProvider)
+        #expect(restored.router === next.plexAccounts.account(id: world.b.id).router)
+        #expect(next.signedInAccount(id: world.b.id)?.session.accountIdentity == world.b.uuid)
     }
 
     @Test func theFirstPlexAccountReadsAndWritesOnlyTheLegacyNames() async throws {
@@ -111,6 +122,29 @@ struct PlexAccountsTests {
         #expect(service.activeProfileID == "scope-J")
         #expect(service.profilesSectionTitle == "Users")
         #expect(service.signedInAccount(id: world.b.id)?.session.state == .ready)
+        #expect(service.pool.connection(for: world.b.server)?.token == world.b.serverToken(world.b.server))
+    }
+
+    @Test func plexAddedBesideJellyfinIsThePlexAccountAndRestoresSecond() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world, secrets: [:])
+        defer { rig.close() }
+        let first = rig.makeService()
+        try await first.addAccount(rig.jellyfinResult("J"))
+        try await first.addAccount(try await first.plexSignInFlow.result(token: world.b.token))
+
+        #expect(first.signedInAccounts.map(\.account.id) == ["jellyfin-server-J", "plex"])
+        #expect(rig.secrets.string(key: "PlexAuthToken") == world.b.token)
+        #expect(first.pool.connection(for: world.b.server)?.token == world.b.serverToken(world.b.server))
+
+        let service = rig.makeService()
+        #expect(rig.storedRoster == ["jellyfin-server-J", "plex"])
+        #expect(service.signedInAccounts.map(\.account.id) == ["jellyfin-server-J", "plex"])
+        #expect(service.drivingAccount.account.id == "jellyfin-server-J")
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+        #expect(service.activeProfileID == "scope-J")
+        #expect(service.signedInAccount(id: "plex")?.session.state == .ready)
         #expect(service.pool.connection(for: world.b.server)?.token == world.b.serverToken(world.b.server))
     }
 
@@ -215,6 +249,27 @@ struct SharedServerTests {
         #expect(ServerPool.storedToken(serverID: world.shared) == world.b.serverToken(world.shared))
         #expect(rig.secrets.string(key: "PlexAuthToken") == nil)
         #expect(rig.secrets.string(key: "PlexAuthToken.\(world.b.id)") == world.b.token)
+        #expect(service.serverPriority.entries.map(\.machineIdentifier).contains(world.shared))
+        #expect(!service.serverPriority.entries.map(\.machineIdentifier).contains(world.a.server))
+    }
+
+    @Test func aSharedServerSwitchedOffStaysOffAndInPlace() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world)
+        defer { rig.close() }
+        rig.storeRoster([("plex", world.a.uuid), (world.b.id, world.b.uuid)])
+        let service = rig.makeService()
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+        service.serverPriority.setEnabled(false, for: world.shared)
+        let order = service.serverPriority.entries.map(\.machineIdentifier).filter { $0 != world.a.server }
+
+        await service.removeAccount("plex")
+
+        #expect(service.serverPriority.entries.map(\.machineIdentifier) == order)
+        #expect(service.serverPriority.entries.first { $0.machineIdentifier == world.shared }?.isEnabled == false)
+        #expect(service.pool.connection(for: world.shared) == nil)
+        #expect(service.pool.connection(for: world.b.server)?.token == world.b.serverToken(world.b.server))
     }
 }
 
@@ -340,6 +395,16 @@ final class PlexAccountsRig {
         AccountRosterStore(defaults: defaults).save(entries.map {
             AccountRosterEntry(id: $0.id, kind: $0.id.hasPrefix("plex") ? .plex : .jellyfin, identity: $0.identity)
         })
+    }
+
+    /// A one-server test account (`RosterTestFactory`, registered for
+    /// Jellyfin), as its sign-in hands it over.
+    func jellyfinResult(_ name: String) -> SignInResult {
+        SignInResult(
+            kind: .jellyfin, identity: "server-\(name)", userName: "User \(name)",
+            serverName: "Server \(name)", credential: "token-\(name)",
+            payload: RosterTestPayload(name: name, scope: "scope-\(name)")
+        )
     }
 
     var storedRoster: [String]? {

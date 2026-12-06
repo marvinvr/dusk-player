@@ -41,16 +41,22 @@ extension MediaService {
             candidates = cache.accounts
         } else {
             var result: [any MediaAccountProvider] = []
+            // An adopted account its provider could not build yet may be
+            // buildable on the next read: such a list is not kept.
+            var complete = true
             for item in adopted where !item.heldSignedIn {
-                guard let account = item.factory.restoreAccount(item.entry),
-                      !result.contains(where: { $0 === account }) else { continue }
+                guard let account = item.factory.restoreAccount(item.entry) else {
+                    complete = false
+                    continue
+                }
+                guard !result.contains(where: { $0 === account }) else { continue }
                 result.append(account)
             }
             for account in accounts.accounts where !result.contains(where: { $0 === account }) {
                 result.append(account)
             }
             candidates = result
-            signedInAccountsCache = (key, result)
+            signedInAccountsCache = complete ? (key, result) : nil
         }
         return candidates.filter { $0.session.isSignedIn }
     }

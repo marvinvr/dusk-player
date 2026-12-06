@@ -215,7 +215,16 @@ extension MediaService {
 
     /// Connects the servers of one account that just joined (Add Server, Sign
     /// In Again) without a full pass: the others keep running.
-    func connectServers(of account: any MediaAccountProvider, trigger: String) async {
+    ///
+    /// - Parameter only: just these servers (a removed account's, handed
+    ///   over); nil for all of the account's.
+    /// - Returns: The ids of the servers it registered.
+    @discardableResult
+    func connectServers(
+        of account: any MediaAccountProvider,
+        trigger: String,
+        only: Set<String>? = nil
+    ) async -> Set<String> {
         let id = account.account.id
         if account !== drivingAccount {
             await bootstrapInBackground(account)
@@ -233,12 +242,16 @@ extension MediaService {
             guard let owner = pool.accountID(forServer: server.clientIdentifier) else { return false }
             return owner != id && present.contains(owner)
         }
+        if let only {
+            servers.removeAll { !only.contains($0.clientIdentifier) }
+        }
         serverPriority.reconcile(discovered: servers)
         for server in servers {
             serverRecoveryCooldowns[server.clientIdentifier] = nil
             await pool.connect(to: server, priority: serverPriority, trigger: trigger)
         }
         accountsLogger.notice("Connected an account with \(servers.count, privacy: .public) server(s)")
+        return Set(servers.map(\.clientIdentifier))
     }
 
     /// Re-discovers one server and re-races its connections. Used when a request

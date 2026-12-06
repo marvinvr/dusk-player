@@ -64,16 +64,25 @@ final class PlexAccountSession: AccountSession {
 
     /// Who the account is, as last recorded (`PlexAccountKeys.identity`):
     /// its row offline and the duplicate check. Written only online.
+    /// Read once (`activeProfileID` reads it through the driving key on
+    /// every view update), then kept in step with every write.
     var storedIdentity: PlexAccountIdentityRecord? {
-        storage.defaults.data(forKey: keys.identity)
+        if let cachedIdentity { return cachedIdentity }
+        let record = storage.defaults.data(forKey: keys.identity)
             .flatMap { try? JSONDecoder().decode(PlexAccountIdentityRecord.self, from: $0) }
+        cachedIdentity = .some(record)
+        return record
     }
+
+    /// `storedIdentity` as last read or written; nil until read.
+    private var cachedIdentity: PlexAccountIdentityRecord??
 
     /// Records who the account is. Writes only when it changed.
     func recordIdentity(_ record: PlexAccountIdentityRecord) {
         guard record.uuid.nilIfEmpty != nil, record != storedIdentity,
               let data = try? JSONEncoder().encode(record) else { return }
         storage.defaults.set(data, forKey: keys.identity)
+        cachedIdentity = .some(record)
     }
 
     /// The active user's id is its scope string: the Home member's stable id,
@@ -528,6 +537,7 @@ final class PlexAccountSession: AccountSession {
         storage.defaults.removeObject(forKey: keys.homeMigrationCompleted)
         storage.defaults.removeObject(forKey: keys.primaryProfileID)
         storage.defaults.removeObject(forKey: keys.identity)
+        cachedIdentity = .some(nil)
         if clearPreference {
             values.automaticHomeSignIn = true
             storage.defaults.removeObject(forKey: keys.automaticHomeSignIn)

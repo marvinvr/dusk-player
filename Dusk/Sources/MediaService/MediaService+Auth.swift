@@ -166,7 +166,16 @@ extension MediaService {
         let oldKey = drivingProfileKey
 
         let serverIDs = serverIDs(of: account)
-        forgetServers(serverIDs)
+        // A directory account's servers may also be shared with another
+        // account of the same service (one server through two Plex
+        // accounts): that account takes them over (plan §4.3), so their
+        // place and on/off switch in Server Priority wait for its answer.
+        let heirs = account.session.accountServerID == nil
+            ? current.filter {
+                $0 !== account && $0.account.kind == account.account.kind && $0.session.accountServerID == nil
+            }
+            : []
+        forgetServers(serverIDs, keepingPriority: !heirs.isEmpty)
         account.session.signOut()
         accounts.remove(id: accountID)
         accountHosts[accountID] = nil
@@ -176,14 +185,19 @@ extension MediaService {
         }
         accountsLogger.notice("Removed an account with \(serverIDs.count, privacy: .public) server(s); driving=\(wasDriving, privacy: .public)")
 
-        // A server the removed account brought may be shared with another
-        // account of the same service (one server through two Plex
-        // accounts): that account's next discovery brings it back, with its
-        // own token (plan §4.3).
-        guard !serverIDs.isEmpty, account.session.accountServerID == nil else { return }
-        for other in signedInAccounts
-        where other.account.kind == account.account.kind && other.session.accountServerID == nil {
-            await connectServers(of: other, trigger: "Account removed")
+        guard !heirs.isEmpty, !serverIDs.isEmpty else { return }
+        // Only the servers the removed account brought, each connected with
+        // the heir's own token; the heir's other sessions are left alone.
+        var handedOver = Set<String>()
+        for heir in heirs where signedInAccounts.contains(where: { $0 === heir }) {
+            let open = serverIDs.subtracting(handedOver)
+            guard !open.isEmpty else { break }
+            handedOver.formUnion(await connectServers(of: heir, trigger: "Account removed", only: open))
+        }
+        let gone = serverIDs.subtracting(handedOver)
+        serverPriority.prune(keeping: Set(serverPriority.entries.map(\.machineIdentifier)).subtracting(gone))
+        if !handedOver.isEmpty {
+            accountsLogger.notice("Handed \(handedOver.count, privacy: .public) shared server(s) to another account")
         }
     }
 
@@ -228,15 +242,19 @@ extension MediaService {
 
     /// Takes `serverIDs` out of the pool, the priority order and every
     /// cache that may hold them; the other accounts' sessions keep running.
-    private func forgetServers(_ serverIDs: Set<String>) {
+    /// - Parameter keepingPriority: their Server Priority entries stay, for
+    ///   an account that takes them over (`removeAccount` prunes the rest).
+    private func forgetServers(_ serverIDs: Set<String>, keepingPriority: Bool = false) {
         for id in serverIDs {
             serverRecoveryTasks[id]?.cancel()
             serverRecoveryTasks[id] = nil
             serverRecoveryCooldowns[id] = nil
             pool.remove(serverID: id)
         }
-        let remaining = Set(serverPriority.entries.map(\.machineIdentifier)).subtracting(serverIDs)
-        serverPriority.prune(keeping: remaining)
+        if !keepingPriority {
+            let remaining = Set(serverPriority.entries.map(\.machineIdentifier)).subtracting(serverIDs)
+            serverPriority.prune(keeping: remaining)
+        }
         libraryOrder.invalidate()
         playlists.reset()
         watchlist.reset()
