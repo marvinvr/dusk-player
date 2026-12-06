@@ -47,6 +47,12 @@ final class JellyfinAccountSession: AccountSession {
         return account.needsProfileSelection ? .needsProfile : .ready
     }
 
+    /// The account still holds a saved user of its server, one whose token
+    /// the server refused included. false once `signOut()` forgot them.
+    var isSignedIn: Bool {
+        account?.state.records.contains { account?.state.tokens[$0.id] != nil } ?? false
+    }
+
     // MARK: - Identity
 
     var accountIdentity: String? { activeRecord?.serverID }

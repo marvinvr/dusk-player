@@ -5,10 +5,25 @@ measured per package (`docs/jellyfin/05-plan.md`). The neutral layer is
 `docs/data-layer.md`; routes, shared files and Plex's side are `docs/providers-plex.md`.
 
 ## Accounts
-- **Jellyfin accounts** (`Providers/Jellyfin/Account/`): one record per user
+- **Jellyfin accounts** (`Providers/Jellyfin/Account/`, equal accounts
+  EA-02J): **one account per server**, id `jellyfin-<serverID>`, a peer in the
+  roster like any Plex account. `JellyfinAccountDirectory` (one per
+  `MediaService`, inside `JellyfinProviderFactory`) builds one
+  `JellyfinAccountProvider` per server on first use; the factory restores an
+  account from its roster entry, stores a `SignInResult` the roster accepted
+  (`storeAccount`, also Sign In Again), and routes a server id to its
+  account. The account holds that server's saved users: one record per user
   (`JellyfinAccountRecord`, id = storage scope `jellyfin-<serverID>-<userID>`)
-  in UserDefaults `JellyfinAccounts` + `JellyfinActiveAccountID`, the token in
-  Keychain `JellyfinAccessToken.<id>`. Each record has its own random
+  in UserDefaults `JellyfinAccounts.v2` (`[{serverID, users, activeUserID}]`,
+  each account writes only its own entry), the token in Keychain
+  `JellyfinAccessToken.v2.<recordID>`, all through `AccountStorage`. Switch
+  User moves between the saved users of the account's server; the facade
+  offers it only while the account drives. The keys of 2.0 builds before the
+  roster (`JellyfinAccounts`, `JellyfinActiveAccountID`,
+  `JellyfinLinkedAccounts`, Keychain `JellyfinAccessToken.<id>` and
+  `JellyfinLinkedAccessToken.<id>`) are dropped when the directory is built
+  (`JellyfinAccountStore.dropLegacyKeys`, only when one is present): those
+  installs start signed out of Jellyfin. Each record has its own random
   `DeviceId`, created when its sign-in starts (one token per DeviceId,
   03 §10.2). The pool's per-server token copy (`PlexServerAuthToken.<id>`) is
   disposable; Switch User tears the pool down and never logs a user out.
@@ -17,7 +32,9 @@ measured per package (`docs/jellyfin/05-plan.md`). The neutral layer is
   in parallel and takes the first in that order that answers (an earlier one
   that times out holds the answer for up to 8 s), a typed scheme only itself. `Policy` maps to `ServerPermissions`
   (`JellyfinPolicySnapshot`) and is refreshed from `/Users/Me` on every
-  connect pass; a revoked token (401) forgets that user.
+  connect pass. A revoked token (401) keeps the user (its scope still
+  forms) and puts the account in `needsSignIn`: no Switch User, its server
+  without a token, until the user signs in again.
 
 ## Library, Search, Hubs, And Detail Endpoints
 Routes, files and Plex's side: `docs/providers-plex.md` → Library, Search, Hubs, And Detail Endpoints.

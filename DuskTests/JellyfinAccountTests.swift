@@ -358,7 +358,10 @@ struct JellyfinAccountTests {
             #expect(factory.connectionProbe(serverID: "0123456789abcdef0123456789abcdef", credential: "x") == nil)
 
             // Removing one account leaves the other.
+            #expect(accountA.userSession.isSignedIn)
             accountA.session.signOut()
+            #expect(!accountA.userSession.isSignedIn)
+            #expect(accountB.userSession.isSignedIn)
             #expect(JellyfinAccountStore.loadServers(defaults: storage.defaults).map(\.serverID) == [Self.otherServerID])
             #expect(storage.secrets.string(key: JellyfinAccountStore.tokenKey(recordID: a.record.id)) == nil)
             #expect(storage.secrets.string(key: JellyfinAccountStore.tokenKey(recordID: b.record.id)) == "tok-b")
@@ -415,6 +418,7 @@ struct JellyfinAccountTests {
                 try await account.session.refreshActiveUser()
             }
             #expect(account.session.state == .needsSignIn)
+            #expect(account.userSession.isSignedIn)
             #expect(account.session.derivedScopeID == revoked.record.id)
             #expect(account.session.accountIdentity == Self.serverID)
             #expect(account.session.activeUserID == Self.userID)
