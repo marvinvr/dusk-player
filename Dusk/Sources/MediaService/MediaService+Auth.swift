@@ -76,7 +76,7 @@ extension MediaService {
             return accountProductName
         }
         let kind = providers.kind(for: serverID, registry: serverRegistry)
-        return signInFlows.first { $0.kind == kind }?.productName ?? accountProductName
+        return providers.factory(for: kind)?.makeSignInFlow().productName ?? accountProductName
     }
 
     /// Adds a signed-in account. Throws `AccountRosterError.duplicate` for an
