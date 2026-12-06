@@ -34,8 +34,20 @@ struct SearchRootContent: View {
 
     /// Same words as the empty state's title.
     /// Seerr results join in when it's set up, but the words stay the
-    /// account's ("Search Plex", "Search Jellyfin").
-    private var searchPrompt: String { "Search \(media.accountProductName)" }
+    /// accounts' ("Search Plex", "Search Plex and Jellyfin").
+    private var searchPrompt: String { Self.prompt(products: media.accountProducts) }
+
+    static func prompt(products: AccountProducts) -> String {
+        products.joined.map { "Search \($0)" } ?? "Search"
+    }
+
+    /// One product names it; several are "your libraries".
+    static func noResultsMessage(products: AccountProducts, query: String, includesSeerr: Bool) -> String {
+        let libraries = products.sole ?? "your libraries"
+        return includesSeerr
+            ? "Nothing in \(libraries) or Seerr matches “\(query)”."
+            : "Nothing in \(libraries) matches “\(query)”."
+    }
 
     var body: some View {
         ZStack {
@@ -190,9 +202,11 @@ private extension SearchRootContent {
             FeatureEmptyStateView(
                 systemImage: "film.stack",
                 title: "No Results",
-                message: searchesSeerr
-                    ? "Nothing in \(media.accountProductName) or Seerr matches “\(trimmedQuery(vm))”."
-                    : "Nothing in \(media.accountProductName) matches “\(trimmedQuery(vm))”."
+                message: Self.noResultsMessage(
+                    products: media.accountProducts,
+                    query: trimmedQuery(vm),
+                    includesSeerr: searchesSeerr
+                )
             )
         } else if vm.results.isEmpty {
             FeatureEmptyStateView(

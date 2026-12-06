@@ -204,6 +204,20 @@ struct ActorDetailView: View {
         }
     }
 
+    /// The actor's server's product; without a server, the one product of the
+    /// signed-in accounts, if they share one.
+    private var emptyStateProduct: String? {
+        guard let serverID = viewModel.serverID else { return media.accountProducts.sole }
+        return media.productName(forServer: serverID)
+    }
+
+    static func emptyMessage(product: String?) -> String {
+        guard let product else {
+            return "This actor doesn't have any movies or shows available in your connected libraries."
+        }
+        return "This actor doesn't have any movies or shows available in your connected \(product) library."
+    }
+
     private var sectionTitleFont: Font {
         DuskFont.sectionHeader(ios: .headline)
     }
@@ -214,7 +228,7 @@ struct ActorDetailView: View {
                 .font(DuskFont.rowTitle(ios: .headline))
                 .foregroundStyle(Color.primary)
 
-            Text("This actor doesn't have any movies or shows available in your connected \(media.accountProductName) library.")
+            Text(Self.emptyMessage(product: emptyStateProduct))
                 .font(DuskFont.caption(ios: .subheadline))
                 .foregroundStyle(Color.primary.opacity(0.76))
                 .fixedSize(horizontal: false, vertical: true)

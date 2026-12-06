@@ -1147,8 +1147,22 @@ final class PlaybackCoordinator {
         }
     }
 
+    /// Signed out, or a profile still to choose. Signed out names no product:
+    /// either kind of account can join.
+    static func sharePlaySignInMessage(product: String?) -> String {
+        guard let product else { return "Sign in to join this SharePlay activity." }
+        return "Sign in to \(product) to join this SharePlay activity."
+    }
+
+    /// The hosting server is not one of this participant's. With accounts of
+    /// several products, none of them has it.
+    static func sharePlayNoAccessMessage(product: String?, title: String) -> String {
+        guard let product else { return "You don’t have access to the server hosting \(title)." }
+        return "This \(product) account doesn’t have access to the server hosting \(title)."
+    }
+
     /// Resolves an incoming server-scoped activity using this participant's
-    /// Plex account, then prepares the item before the GroupSession joins.
+    /// accounts, then prepares the item before the GroupSession joins.
     func prepareForSharePlay(
         _ activity: DuskWatchTogetherActivity
     ) async -> SharePlayPlaybackPreparation {
@@ -1156,7 +1170,7 @@ final class PlaybackCoordinator {
         guard media.isAuthenticated,
               media.homeBootstrapCompleted,
               !media.needsHomeUserSelection else {
-            return .waitingForAccount("Sign in to \(media.accountProductName) to join this SharePlay activity.")
+            return .waitingForAccount(Self.sharePlaySignInMessage(product: media.accountProducts.sole))
         }
 
         // The hosting server is resolved out of this participant's own pool.
@@ -1165,7 +1179,7 @@ final class PlaybackCoordinator {
         // parallel, either they already have it or they genuinely don't.
         guard media.pool.connection(for: activity.serverIdentifier) != nil else {
             guard !Task.isCancelled else { return .cancelled }
-            return .failed("This \(media.accountProductName) account doesn’t have access to the server hosting \(activity.title).")
+            return .failed(Self.sharePlayNoAccessMessage(product: media.accountProducts.sole, title: activity.title))
         }
 
         guard !Task.isCancelled else { return .cancelled }

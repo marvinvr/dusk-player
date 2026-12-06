@@ -52,8 +52,12 @@ struct ServerAvailabilityStateView: View {
         #endif
     }
 
-    private var unreachableMessage: String {
-        "Dusk can't reach any of your \(media.accountProductName) servers right now."
+    private var unreachableMessage: String { Self.unreachableMessage(product: media.accountProducts.sole) }
+
+    /// One product names it ("your Plex servers"); several are "your servers".
+    static func unreachableMessage(product: String?) -> String {
+        let servers = product.map { "\($0) servers" } ?? "servers"
+        return "Dusk can't reach any of your \(servers) right now."
     }
 
     /// Why a still-pending pool is actually stuck: the first connect pass has

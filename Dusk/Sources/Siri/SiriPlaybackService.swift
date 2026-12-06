@@ -37,10 +37,10 @@ final class SiriPlaybackService {
         self.playback = playback
     }
 
-    /// The signed-in account's product name ("Plex", "Jellyfin") for what
-    /// Siri says.
+    /// The signed-in accounts' products ("Plex", "Plex and Jellyfin") for
+    /// what Siri says about every library: "in your Plex libraries".
     var accountName: String {
-        media.accountProductName
+        media.accountProducts.joined ?? "Dusk"
     }
 
     // MARK: - Resolving
@@ -114,7 +114,7 @@ final class SiriPlaybackService {
             )
         } catch {
             siriLogger.error("Siri: movie details failed: \(error.localizedDescription, privacy: .public)")
-            return "I couldn’t load \(candidate.title) from \(accountName)."
+            return "I couldn’t load \(candidate.title) from \(media.productName(forServer: candidate.id.serverID))."
         }
 
         startPlayback(
@@ -136,7 +136,7 @@ final class SiriPlaybackService {
             )
         } catch {
             siriLogger.error("Siri: episodes failed: \(error.localizedDescription, privacy: .public)")
-            return "I couldn’t load \(show.title) from \(accountName)."
+            return "I couldn’t load \(show.title) from \(media.productName(forServer: show.id.serverID))."
         }
 
         let states = episodes.map { episode in
@@ -188,13 +188,13 @@ final class SiriPlaybackService {
         let entries: [PlaylistEntry]
         do {
             guard let found = try await media.getPlaylist(itemID: id.itemID, serverID: id.serverID) else {
-                return "I couldn’t find \(title) on \(accountName)."
+                return "I couldn’t find \(title) on \(media.productName(forServer: id.serverID))."
             }
             playlist = found
             entries = try await media.getPlaylistEntries(itemID: id.itemID, serverID: id.serverID)
         } catch {
             siriLogger.error("Siri: playlist failed: \(error.localizedDescription, privacy: .public)")
-            return "I couldn’t load \(title) from \(accountName)."
+            return "I couldn’t load \(title) from \(media.productName(forServer: id.serverID))."
         }
 
         guard let queue = PlaylistActions(media: media)
@@ -229,6 +229,24 @@ final class SiriPlaybackService {
 
     // MARK: - Readiness
 
+    /// Signed out: either kind of account will do.
+    static let signInMessage = "Open Dusk and sign in first."
+
+    /// The driving account's profile picker is up.
+    static func chooseProfileMessage(product: String?) -> String {
+        "Choose your \(product.map { "\($0) " } ?? "")profile in Dusk first."
+    }
+
+    static func allDisabledMessage(product: String?) -> String {
+        "All your \(product.map { "\($0) " } ?? "")servers are switched off in Dusk’s settings."
+    }
+
+    /// One product: "your Plex server", as before. Several: "your servers".
+    static func unreachableMessage(product: String?) -> String {
+        let server = product.map { "\($0) server" } ?? "servers"
+        return "Dusk can’t reach your \(server) right now."
+    }
+
     /// Waits for the foreground app to connect its servers. Returns what Siri
     /// should say when there is nothing to search, nil when ready. With a
     /// `serverID`, it waits for that server rather than the first to answer.
@@ -238,11 +256,12 @@ final class SiriPlaybackService {
         var readySince: ContinuousClock.Instant?
 
         while true {
+            let products = media.accountProducts
             guard media.isAuthenticated else {
-                return "Sign in to \(accountName) in Dusk first."
+                return Self.signInMessage
             }
             if media.homeBootstrapCompleted, media.needsHomeUserSelection {
-                return "Choose your \(accountName) profile in Dusk first."
+                return Self.chooseProfileMessage(product: products.driving)
             }
 
             if media.isSessionReady {
@@ -259,9 +278,9 @@ final class SiriPlaybackService {
                         return nil
                     }
                 case .allDisabled:
-                    return "All your \(accountName) servers are switched off in Dusk’s settings."
+                    return Self.allDisabledMessage(product: products.sole)
                 case .unreachable:
-                    return "Dusk can’t reach your \(accountName) server right now."
+                    return Self.unreachableMessage(product: products.sole)
                 case .unknown, .connecting:
                     break
                 }
@@ -270,7 +289,7 @@ final class SiriPlaybackService {
             guard clock.now < deadline else {
                 return media.pool.availability.isReady
                     ? nil
-                    : "Dusk can’t reach your \(accountName) server right now."
+                    : Self.unreachableMessage(product: media.accountProducts.sole)
             }
             try? await Task.sleep(for: .milliseconds(200))
         }

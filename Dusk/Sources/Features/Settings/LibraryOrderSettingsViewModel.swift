@@ -16,10 +16,18 @@ import SwiftUI
 @Observable
 final class LibraryOrderSettingsViewModel {
     /// Shown when the sections or the account order could not be read at all.
-    static let loadErrorMessage = "Couldn't load your library order from Plex."
+    /// Names the product only when every account is of it.
+    static func loadErrorMessage(product: String?) -> String {
+        guard let product else { return "Couldn't load your library order." }
+        return "Couldn't load your library order from \(product)."
+    }
     /// Shown when a debounced write failed; the list reverts to the stored order.
-    static func saveErrorMessage(product: String) -> String {
-        "Couldn't save your libraries to your \(product) account. They keep their current order and visibility."
+    /// With several products the failing account is not known.
+    static func saveErrorMessage(product: String?) -> String {
+        guard let product else {
+            return "Couldn't save your libraries. They keep their current order and visibility."
+        }
+        return "Couldn't save your libraries to your \(product) account. They keep their current order and visibility."
     }
 
     /// How long an edit sits before it is pushed to the Plex account.
@@ -67,7 +75,7 @@ final class LibraryOrderSettingsViewModel {
             resetToStoredState()
             serverLabels = makeServerLabels(for: libraries)
         } catch {
-            self.error = Self.loadErrorMessage
+            self.error = Self.loadErrorMessage(product: media.accountProducts.sole)
         }
         isLoading = false
     }
@@ -207,7 +215,7 @@ final class LibraryOrderSettingsViewModel {
             try await media.reorderLibraries(order, hidden: hidden)
             saveError = nil
         } catch {
-            saveError = Self.saveErrorMessage(product: media.accountProductName)
+            saveError = Self.saveErrorMessage(product: media.accountProducts.sole)
             // The account still holds the last state Plex accepted; showing the
             // failed one would lie about what other Plex apps will do.
             resetToStoredState()

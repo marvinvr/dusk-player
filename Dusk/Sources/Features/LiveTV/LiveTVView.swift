@@ -63,7 +63,7 @@ struct LiveTVRootContent: View {
                 FeatureEmptyStateView(
                     systemImage: "dot.radiowaves.left.and.right",
                     title: Self.unavailableTitle,
-                    message: "Set up a tuner and program guide on this \(media.accountProductName) server, or add an IPTV source in Settings, to watch live channels."
+                    message: Self.unavailableMessage(product: media.accountProducts.sole)
                 )
             } else if let error = viewModel.guideError {
                 FeatureErrorView(
@@ -158,6 +158,12 @@ struct LiveTVRootContent: View {
         #else
         nil
         #endif
+    }
+
+    /// One product: "this Plex server", as before. Several: any of them.
+    static func unavailableMessage(product: String?) -> String {
+        let server = product.map { "this \($0) server" } ?? "one of your servers"
+        return "Set up a tuner and program guide on \(server), or add an IPTV source in Settings, to watch live channels."
     }
 
     private static var unavailableTitle: String {

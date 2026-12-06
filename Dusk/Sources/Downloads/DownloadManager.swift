@@ -1791,7 +1791,7 @@ final class DownloadManager {
             update(globalKey: record.globalKey) {
                 $0.status = .failed
                 $0.downloadTaskIdentifier = nil
-                $0.errorMessage = downloadErrorMessage(for: error)
+                $0.errorMessage = downloadErrorMessage(for: error, serverID: $0.serverID)
                 $0.failureKind = failureKind(for: error)
                 $0.failedAt = .now
                 $0.updatedAt = .now
@@ -1869,7 +1869,7 @@ final class DownloadManager {
                 }
                 try checkPreparation(record)
                 guard job.itemID == record.itemID else {
-                    throw DownloadPreparationError.invalidResponse("Plex returned a different item for this download.")
+                    throw DownloadPreparationError.invalidResponse("\(media.productName(forServer: record.serverID)) returned a different item for this download.")
                 }
                 update(globalKey: record.globalKey) { $0.preparationProgress = job.progress }
                 switch job.state {
@@ -1889,7 +1889,7 @@ final class DownloadManager {
                 case .expired:
                     throw DownloadPreparationError.expired
                 case .failed:
-                    throw DownloadPreparationError.preparationFailed(job.failureReason ?? "Plex could not prepare this quality. Try Original or check server transcoding permissions.")
+                    throw DownloadPreparationError.preparationFailed(job.failureReason ?? "\(media.productName(forServer: record.serverID)) could not prepare this quality. Try Original or check server transcoding permissions.")
                 case .preparing:
                     break
                 }
@@ -2095,7 +2095,7 @@ final class DownloadManager {
                 item.status = .failed
                 item.wasPausedForProfileSwitch = false
                 item.downloadTaskIdentifier = nil
-                item.errorMessage = downloadErrorMessage(for: error)
+                item.errorMessage = downloadErrorMessage(for: error, serverID: item.serverID)
                 item.failureKind = failureKind(for: error)
                 item.failedAt = .now
                 item.updatedAt = .now
@@ -2749,7 +2749,7 @@ final class DownloadManager {
                 item.status = .failed
                 item.wasPausedForProfileSwitch = false
                 item.downloadTaskIdentifier = nil
-                item.errorMessage = downloadErrorMessage(for: error)
+                item.errorMessage = downloadErrorMessage(for: error, serverID: item.serverID)
                 item.failureKind = failureKind(for: error)
                 item.failedAt = .now
                 item.updatedAt = .now
@@ -2937,7 +2937,7 @@ final class DownloadManager {
             } catch {
                 ErrorReporter.report(.downloadFailed, reason: .validate, error: error)
                 record.status = .failed
-                record.errorMessage = downloadErrorMessage(for: error)
+                record.errorMessage = downloadErrorMessage(for: error, serverID: record.serverID)
                 record.failureKind = failureKind(for: error)
                 record.failedAt = .now
                 record.downloadTaskIdentifier = nil
@@ -2974,7 +2974,12 @@ final class DownloadManager {
         return part?.size.map(Int64.init) ?? record.totalBytes
     }
 
-    private func downloadErrorMessage(for error: Error) -> String {
+    /// The message names the download's server's product.
+    private func downloadErrorMessage(for error: Error, serverID: String) -> String {
+        Self.downloadErrorMessage(for: error, product: media.productName(forServer: serverID))
+    }
+
+    static func downloadErrorMessage(for error: Error, product: String) -> String {
         if let downloadError = error as? DownloadManagerError {
             return downloadError.localizedDescription
         }
@@ -2982,13 +2987,13 @@ final class DownloadManager {
         if let plexError = error as? MediaServiceError {
             switch plexError {
             case .notAuthenticated, .unauthorized:
-                return "\(media.accountProductName) authentication expired. Sign in again, then retry the download."
+                return "\(product) authentication expired. Sign in again, then retry the download."
             case .noServerConnected:
-                return "No \(media.accountProductName) server is connected."
+                return "No \(product) server is connected."
             case .invalidURL:
                 return "The server did not provide a downloadable file URL."
             case .httpError(let statusCode):
-                return "The \(media.accountProductName) server rejected the download with HTTP \(statusCode)."
+                return "The \(product) server rejected the download with HTTP \(statusCode)."
             case .networkError:
                 return "The network connection was interrupted."
             default:
@@ -3006,7 +3011,7 @@ final class DownloadManager {
             case NSURLErrorNetworkConnectionLost:
                 return "The network connection was interrupted."
             case NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost:
-                return "Could not reach the \(media.accountProductName) server."
+                return "Could not reach the \(product) server."
             default:
                 return error.localizedDescription
             }
@@ -3067,7 +3072,7 @@ final class DownloadManager {
             progress: 0,
             downloadedBytes: 0,
             totalBytes: nil,
-            errorMessage: downloadErrorMessage(for: error),
+            errorMessage: downloadErrorMessage(for: error, serverID: serverID),
             addedAt: .now,
             updatedAt: .now,
             failureKind: failureKind(for: error),

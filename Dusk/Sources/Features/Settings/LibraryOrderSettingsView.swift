@@ -17,6 +17,15 @@ struct LibraryOrderSettingsView: View {
     @Environment(MediaService.self) private var media
     @State private var viewModel: LibraryOrderSettingsViewModel?
 
+    private var footerText: String { Self.footer(products: media.accountProducts) }
+
+    /// Each account's apps read its own libraries' order: "Other Plex apps",
+    /// "Other Plex and Jellyfin apps".
+    static func footer(products: AccountProducts) -> String {
+        let apps = products.joined.map { "Other \($0) apps" } ?? "Other apps"
+        return "\(apps) use this order too."
+    }
+
     var body: some View {
         content
             .duskSettingsPageBackground()
@@ -89,7 +98,7 @@ struct LibraryOrderSettingsView: View {
                     }
                 }
             } footer: {
-                Text("Other \(media.accountProductName) apps use this order too.")
+                Text(footerText)
                     .foregroundStyle(Color.duskTextSecondary)
             }
             .duskSettingsRowBackground()
@@ -124,7 +133,7 @@ struct LibraryOrderSettingsView: View {
                 if !visibleLibraries.isEmpty {
                     TVSettingsSection(
                         title: "Order",
-                        footer: "Other \(media.accountProductName) apps use this order too."
+                        footer: footerText
                     ) {
                         ForEach(Array(visibleLibraries.enumerated()), id: \.element.id) { index, library in
                             if index > 0 {

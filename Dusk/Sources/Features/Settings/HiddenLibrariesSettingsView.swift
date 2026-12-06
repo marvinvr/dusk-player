@@ -11,8 +11,13 @@ struct HiddenLibrariesSettingsView: View {
     @Environment(MediaService.self) private var media
     @State private var viewModel: LibraryOrderSettingsViewModel?
 
-    private var footerText: String {
-        "Switched-off libraries are hidden here and in other \(media.accountProductName) apps."
+    private var footerText: String { Self.footer(products: media.accountProducts) }
+
+    /// Each library hides in its own account's apps: "other Plex apps",
+    /// "other Plex and Jellyfin apps".
+    static func footer(products: AccountProducts) -> String {
+        let apps = products.joined.map { "other \($0) apps" } ?? "other apps"
+        return "Switched-off libraries are hidden here and in \(apps)."
     }
 
     var body: some View {
