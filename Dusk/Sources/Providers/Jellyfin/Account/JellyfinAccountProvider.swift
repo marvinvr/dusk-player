@@ -3,29 +3,31 @@ import OSLog
 
 let jellyfinAccountLogger = Logger(subsystem: "app.dusk", category: "JellyfinAccount")
 
-/// The Jellyfin users signed in on this device and which one is active.
-/// Main-actor bound and observable: the facade's session state reads it.
+/// The users saved for one Jellyfin account (one server) and which one is
+/// active. Main-actor bound and observable: the facade's session state reads
+/// it.
 @MainActor
 @Observable
 final class JellyfinAccountState {
-    /// Every saved user, in the order they were added.
+    /// Every saved user of the account's server, in the order they were added.
     var records: [JellyfinAccountRecord] = []
+    /// The active user's record id (`jellyfin-<server>-<user>`).
     var activeAccountID: String?
-    /// Tokens by account id, loaded from the Keychain at launch.
+    /// Tokens by record id, loaded from the Keychain at launch.
     @ObservationIgnored var tokens: [String: String] = [:]
     /// The profile picker was asked for (Switch User).
     var profileSelectionRequested = false
-    /// `/Users/Public` of the active server, for the picker. Often empty.
+    /// The server refused the active user's token (revoked from the
+    /// dashboard, or its device id signed in again elsewhere). The record
+    /// stays, so the profile scope still forms; the user signs in again
+    /// (`AccountSessionState.needsSignIn`). Not stored: the next launch's
+    /// refresh finds it again.
+    var activeUserNeedsSignIn = false
+    /// `/Users/Public` of the server, for the picker. Often empty.
     var publicUsers: [JellyfinPublicUser] = []
     /// Each user's `OrderedViews` / `MyMediaExcludes` as last read or written
-    /// (`JellyfinAccountPreferences`), by account id.
+    /// (`JellyfinAccountPreferences`), by record id.
     @ObservationIgnored var libraryViews: [String: JellyfinLibraryViews] = [:]
-    /// Users linked from Add Server (04 §7.3), any profile scope's. Never the
-    /// active user and never in `records`.
-    var linkedRecords: [JellyfinAccountRecord] = []
-    @ObservationIgnored var linkedTokens: [String: String] = [:]
-    /// The linked users the active profile scope uses (`useLinkedAccounts`).
-    @ObservationIgnored var linkedInScope: [String] = []
 
     var activeRecord: JellyfinAccountRecord? {
         guard let activeAccountID else { return nil }
@@ -41,118 +43,129 @@ struct JellyfinPublicUser: Sendable, Hashable {
     let hasPrimaryImage: Bool
 }
 
-/// Jellyfin's `MediaAccountProvider` (docs/jellyfin/04-architecture.md §3, §7):
-/// every Jellyfin user saved on this device, the active one's session
-/// (`userSession`, its `AccountSession`) and its one server.
+/// What a Jellyfin sign-in hands the roster inside its `SignInResult`: the
+/// user record the account stores (`JellyfinProviderFactory.storeAccount`).
+struct JellyfinSignInPayload: SignInPayload {
+    let record: JellyfinAccountRecord
+}
+
+/// Jellyfin's `MediaAccountProvider` (docs/accounts/equal-accounts-plan.md
+/// §4.1, §4.3): **one account per server**, id `jellyfin-<serverID>`. It holds
+/// the users saved for that server, the active one's session (`userSession`,
+/// its `AccountSession`) and the server itself.
 ///
-/// A Jellyfin account is one user on one server with its own token and
-/// `DeviceId`. Switch User moves between saved users of the active server
-/// without logging any of them out; a user that is not saved yet signs in with
-/// a password and joins the list. One instance per `MediaService`, alive while
-/// signed out too, like the Plex account.
+/// A saved user is one user on the server with its own token and `DeviceId`.
+/// Switch User moves between the saved users without logging any of them out;
+/// a user that is not saved yet signs in with a password and joins the list.
+/// The facade offers Switch User only for the driving account, so another
+/// Jellyfin account stays on the user it signed in with.
+///
+/// Built by `JellyfinAccountDirectory`, one instance per server for the
+/// service's lifetime, alive while signed out too. An instance without a
+/// server (`serverID == nil`) is the sign-in flow's and the tests'.
 final class JellyfinAccountProvider: MediaAccountProvider {
     let state: JellyfinAccountState
     let sessions: JellyfinSessions
+    /// Where the account's users and tokens are stored.
+    let storage: AccountStorage
+    /// The account's server, normalised. nil: not bound to a server.
+    let serverID: String?
     /// The account's session: the active user and Switch User.
     let userSession: JellyfinAccountSession
-    let account = AccountDescriptor(id: "jellyfin", kind: .jellyfin, displayName: "Jellyfin")
+    let account: AccountDescriptor
+    /// Screenshot mode's account: in memory, never stored.
+    @MainActor var isEphemeral = false
+    /// The directory that built this account; the unbound sign-in account
+    /// hands it the facade's pool and host (`attach`).
+    @MainActor weak var directory: JellyfinAccountDirectory?
     @MainActor private weak var recovering: (any SessionRecovering)?
 
     @MainActor
-    init(sessions: JellyfinSessions = .standard) {
+    init(serverID: String? = nil, sessions: JellyfinSessions = .standard, storage: AccountStorage = .standard) {
+        let serverID = serverID.map(JellyfinID.normalized)
+        self.serverID = serverID
         self.state = JellyfinAccountState()
         self.sessions = sessions
+        self.storage = storage
         self.userSession = JellyfinAccountSession()
+        self.account = AccountDescriptor(
+            id: serverID.map(Self.accountID(serverID:)) ?? "jellyfin",
+            kind: .jellyfin,
+            displayName: "Jellyfin"
+        )
         userSession.account = self
+    }
+
+    /// `jellyfin-<serverID>`, the roster id (`AccountRosterEntry.mintID`).
+    nonisolated static func accountID(serverID: String) -> String {
+        "jellyfin-\(JellyfinID.normalized(serverID))"
+    }
+
+    /// The server id in a roster id; nil for another kind of id.
+    nonisolated static func serverID(accountID: String) -> String? {
+        let prefix = "jellyfin-"
+        guard accountID.hasPrefix(prefix) else { return nil }
+        return String(accountID.dropFirst(prefix.count)).nilIfEmpty.map(JellyfinID.normalized)
     }
 
     // MARK: - Stored accounts
 
-    /// The active user first (it is the primary account), then the others.
+    /// The account as the pre-roster facade lists it (`ProviderFactory
+    /// .storedAccounts()`): one entry while a user is active and usable.
     @MainActor var storedAccounts: [StoredAccount] {
-        guard let active = state.activeRecord, state.tokens[active.id] != nil else { return [] }
-        let others = state.records.filter { $0.id != active.id && state.tokens[$0.id] != nil }
-        return ([active] + others).map(Self.storedAccount(for:))
-    }
-
-    nonisolated static func storedAccount(for record: JellyfinAccountRecord) -> StoredAccount {
-        StoredAccount(
-            id: record.id,
+        guard let active = state.activeRecord, state.tokens[active.id] != nil,
+              !state.activeUserNeedsSignIn else { return [] }
+        return [StoredAccount(
+            id: account.id,
             kind: .jellyfin,
-            displayName: record.userName,
-            credentialRef: JellyfinAccountStore.tokenKey(accountID: record.id),
-            deviceID: record.deviceID
-        )
+            displayName: active.userName,
+            credentialRef: JellyfinAccountStore.tokenKey(recordID: active.id),
+            deviceID: active.deviceID
+        )]
     }
 
-    /// The user a server's requests go out as: the active user on its own
-    /// server, else the profile scope's linked user of that server, else a
-    /// saved user of the primary server, else any linked user of it (a
-    /// session restored before the scope is known).
+    /// The user a server's requests go out as: the active user, else a saved
+    /// user of that server. nil for another server.
     @MainActor
     func record(forServer serverID: String) -> JellyfinAccountRecord? {
         let id = JellyfinID.normalized(serverID)
         if let active = state.activeRecord, active.serverID == id { return active }
-        for linkedID in state.linkedInScope {
-            if let linked = state.linkedRecords.first(where: { $0.id == linkedID && $0.serverID == id }) {
-                return linked
-            }
-        }
         return state.records.first { $0.serverID == id }
-            ?? state.linkedRecords.first { $0.serverID == id }
     }
 
     @MainActor
     func token(for record: JellyfinAccountRecord) -> String? {
-        if isLinked(record) { return state.linkedTokens[record.id] }
-        return state.tokens[record.id]
-    }
-
-    /// A linked record, told apart from a saved user with the same id by its
-    /// `DeviceId` (each sign-in has its own).
-    @MainActor
-    func isLinked(_ record: JellyfinAccountRecord) -> Bool {
-        state.linkedRecords.contains { $0.id == record.id && $0.deviceID == record.deviceID }
-    }
-
-    @MainActor
-    func linkedRecord(id: String) -> JellyfinAccountRecord? {
-        state.linkedRecords.first { $0.id == id }
+        state.tokens[record.id]
     }
 
     /// Loads the saved users and their tokens. Screenshot mode and
-    /// `-DuskScreenshotSignedOut` never read a real sign-in.
+    /// `-DuskScreenshotSignedOut` never read a real sign-in (the directory
+    /// decides; an unbound account hands the call to it).
     @MainActor
     func restoreCredentials(readsStoredSignIn: Bool) {
-        var reads = readsStoredSignIn
-        #if DEBUG
-        if ScreenshotMode.isActive { reads = false }
-        if let baseURL = ScreenshotMode.jellyfinBaseURL {
-            restoreScreenshotAccount(baseURL: baseURL)
+        guard let serverID else {
+            directory?.restore(readsStoredSignIn: readsStoredSignIn)
+            return
         }
-        #endif
-        guard reads else { return }
-        let records = JellyfinAccountStore.loadRecords()
+        guard !isEphemeral, readsStoredSignIn, directory?.readsStoredSignIn ?? true else { return }
+        let stored = JellyfinAccountStore.server(serverID, defaults: storage.defaults)
+        let records = stored?.users ?? []
         state.records = records
-        state.tokens = Dictionary(uniqueKeysWithValues: records.compactMap { record in
-            JellyfinAccountStore.token(accountID: record.id).map { (record.id, $0) }
-        })
-        let active = JellyfinAccountStore.activeAccountID()
+        state.tokens = Dictionary(records.compactMap { record in
+            JellyfinAccountStore.token(recordID: record.id, secrets: storage.secrets).map { (record.id, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+        let active = stored?.activeUserID
         state.activeAccountID = records.contains { $0.id == active && state.tokens[$0.id] != nil }
             ? active
             : records.first { state.tokens[$0.id] != nil }?.id
-        let linked = JellyfinAccountStore.loadLinkedRecords()
-        state.linkedTokens = Dictionary(uniqueKeysWithValues: linked.compactMap { record in
-            JellyfinAccountStore.linkedToken(accountID: record.id).map { (record.id, $0) }
-        })
-        state.linkedRecords = linked.filter { state.linkedTokens[$0.id] != nil }
+        state.activeUserNeedsSignIn = false
     }
 
     #if DEBUG
     /// Screenshot mode's Jellyfin user on the mock server: in memory only,
     /// nothing is written to the Keychain.
     @MainActor
-    private func restoreScreenshotAccount(baseURL: URL) {
+    func restoreScreenshotAccount(baseURL: URL) {
         let record = JellyfinAccountRecord(
             serverID: ScreenshotMode.jellyfinServerID,
             serverName: "Jellyfin",
@@ -165,6 +178,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
             policy: .serverDefaults,
             hasPrimaryImage: false
         )
+        isEphemeral = true
         state.records = [record]
         state.tokens = [record.id: ScreenshotMode.accountToken]
         state.activeAccountID = record.id
@@ -174,14 +188,18 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     @MainActor
     func attach(recovering: any SessionRecovering) {
         self.recovering = recovering
+        if serverID == nil { directory?.attach(recovering: recovering) }
     }
 
     // MARK: - Sign-in
 
-    /// Saves a finished sign-in and makes it the active user.
+    /// Saves a finished sign-in of this account's server and makes it the
+    /// active user. Signing a saved user in again replaces its session (and
+    /// clears a refused token).
     @MainActor
     func add(_ result: JellyfinSignInFlow.Result) {
         let record = result.record
+        assert(serverID == nil || serverID == record.serverID, "A Jellyfin account holds one server")
         if let previous = state.records.first(where: { $0.id == record.id }), previous.deviceID != record.deviceID {
             // The old token is bound to the old device id; this sign-in replaced it.
             jellyfinAccountLogger.notice("Replacing a saved Jellyfin user's session")
@@ -190,10 +208,22 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         state.records.append(record)
         state.tokens[record.id] = result.accessToken
         state.activeAccountID = record.id
+        state.activeUserNeedsSignIn = false
         state.profileSelectionRequested = false
-        JellyfinAccountStore.saveToken(result.accessToken, accountID: record.id)
-        JellyfinAccountStore.saveRecords(state.records)
-        JellyfinAccountStore.saveActiveAccountID(record.id)
+        if !isEphemeral {
+            JellyfinAccountStore.saveToken(result.accessToken, recordID: record.id, secrets: storage.secrets)
+        }
+        persist()
+    }
+
+    /// Writes this account's entry of `JellyfinAccounts.v2`.
+    @MainActor
+    private func persist() {
+        guard !isEphemeral, let serverID = serverID ?? state.records.first?.serverID else { return }
+        JellyfinAccountStore.save(
+            JellyfinStoredServer(serverID: serverID, users: state.records, activeUserID: state.activeAccountID),
+            defaults: storage.defaults
+        )
     }
 
     // MARK: - MediaAccountProvider
@@ -224,6 +254,8 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         return await probe(candidate)
     }
 
+    /// Removes this account: every saved user is forgotten here and logged
+    /// out on the server.
     func signOut() async {
         await signOutAll()
     }
@@ -299,6 +331,8 @@ final class JellyfinAccountProvider: MediaAccountProvider {
 
     @MainActor var isSignedIn: Bool { !storedAccounts.isEmpty }
 
+    /// The active user's scope, `jellyfin-<server>-<user>`. Kept while the
+    /// server refuses its token: the record is the cached user.
     @MainActor var activeProfileID: String? {
         guard let active = state.activeRecord, state.tokens[active.id] != nil else { return nil }
         return active.id
@@ -310,10 +344,13 @@ final class JellyfinAccountProvider: MediaAccountProvider {
 
     @MainActor var profileSecret: ProfileSecretKind { .password }
 
+    /// The account's server with the active user's token. Without a usable
+    /// token (refused by the server) the server is listed without one, so
+    /// the pool shows it as not signed in.
     @MainActor
     func accountServers() -> [AccountServer] {
         guard let record = state.activeRecord, let token = state.tokens[record.id] else { return [] }
-        return [Self.accountServer(for: record, token: token)]
+        return [Self.accountServer(for: record, token: state.activeUserNeedsSignIn ? nil : token)]
     }
 
     /// The pool's form of the active user's server: the typed address and the
@@ -360,7 +397,8 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         baseURL: URL? = nil,
         transport: (any JellyfinTransport)? = nil
     ) -> JellyfinClient? {
-        guard let token = token(for: record) else { return nil }
+        guard let token = token(for: record),
+              !(state.activeUserNeedsSignIn && record.id == state.activeAccountID) else { return nil }
         return JellyfinClient(
             baseURL: baseURL ?? recovering?.session(for: record.serverID)?.baseURL ?? record.baseURL,
             identity: .dusk(deviceID: record.deviceID),
@@ -387,9 +425,12 @@ final class JellyfinAccountProvider: MediaAccountProvider {
             await refreshPublicUsers()
         } catch JellyfinError.unauthorized {
             // The token was revoked (signed out from the dashboard, or this
-            // device id signed in again elsewhere): this user needs a new sign-in.
+            // device id signed in again elsewhere): this user needs a new
+            // sign-in. Nothing is removed: the account stays on the cached
+            // user until it signs in again.
             jellyfinAccountLogger.notice("A saved Jellyfin user's token was revoked")
-            forget(record.id)
+            state.activeUserNeedsSignIn = true
+            state.profileSelectionRequested = false
             throw MediaServiceError.unauthorized
         } catch let error as JellyfinError {
             if case .transport = error { return }
@@ -420,6 +461,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
 
     @MainActor
     func switchProfile(_ profile: Profile, secret: String?) async throws {
+        guard !state.activeUserNeedsSignIn else { throw MediaServiceError.unauthorized }
         if let saved = state.records.first(where: { $0.id == profile.id }), state.tokens[saved.id] != nil {
             activate(saved.id)
             return
@@ -471,7 +513,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     }
 
     /// Logs every saved user out on the server (`POST /Sessions/Logout`, best
-    /// effort) and forgets them here.
+    /// effort) and forgets them here: the account's entry and tokens go.
     @MainActor
     func signOutAll() async {
         await forgetAllUsers()()
@@ -484,16 +526,21 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         let clients = state.records.compactMap { record in
             client(for: record, baseURL: record.baseURL)
         }
-        for id in state.records.map(\.id) {
-            JellyfinAccountStore.deleteToken(accountID: id)
+        if !isEphemeral {
+            for id in state.records.map(\.id) {
+                JellyfinAccountStore.deleteToken(recordID: id, secrets: storage.secrets)
+            }
+            if let serverID = serverID ?? state.records.first?.serverID {
+                JellyfinAccountStore.remove(serverID: serverID, defaults: storage.defaults)
+            }
         }
         state.records = []
         state.tokens = [:]
         state.activeAccountID = nil
+        state.activeUserNeedsSignIn = false
         state.profileSelectionRequested = false
         state.publicUsers = []
-        JellyfinAccountStore.saveRecords([])
-        JellyfinAccountStore.saveActiveAccountID(nil)
+        state.libraryViews = [:]
         let logouts = clients.map { client in
             JellyfinClient(
                 baseURL: client.baseURL, identity: client.identity,
@@ -509,6 +556,18 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         }
     }
 
+    /// Logs out a sign-in that is not kept (best effort).
+    @MainActor
+    func discard(_ result: JellyfinSignInFlow.Result) async {
+        let client = JellyfinClient(
+            baseURL: result.record.baseURL,
+            identity: .dusk(deviceID: result.record.deviceID),
+            credentials: JellyfinCredentials(accessToken: result.accessToken, userID: result.record.userID),
+            transport: sessions.probeTransport
+        )
+        _ = try? await client.send(JellyfinAPI.logout())
+    }
+
     // MARK: - Helpers
 
     nonisolated static func accountID(for user: JellyfinPublicUser, on server: JellyfinAccountRecord) -> String {
@@ -519,33 +578,14 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     private func activate(_ id: String) {
         state.activeAccountID = id
         state.profileSelectionRequested = false
-        JellyfinAccountStore.saveActiveAccountID(id)
+        persist()
     }
 
     @MainActor
     private func replace(_ record: JellyfinAccountRecord) {
-        guard let index = state.records.firstIndex(where: { $0.id == record.id }) else { return }
+        guard let index = state.records.firstIndex(where: { $0.id == record.id }),
+              state.records[index] != record else { return }
         state.records[index] = record
-        JellyfinAccountStore.saveRecords(state.records)
-    }
-
-    /// Drops one saved user whose token no longer works. Another saved user of
-    /// the same server becomes the picker's choice.
-    @MainActor
-    private func forget(_ id: String) {
-        state.records.removeAll { $0.id == id }
-        state.tokens[id] = nil
-        JellyfinAccountStore.deleteToken(accountID: id)
-        JellyfinAccountStore.saveRecords(state.records)
-        if state.activeAccountID == id {
-            state.activeAccountID = nil
-            JellyfinAccountStore.saveActiveAccountID(nil)
-            if let next = state.records.first(where: { state.tokens[$0.id] != nil }) {
-                state.activeAccountID = next.id
-                state.profileSelectionRequested = true
-                JellyfinAccountStore.saveActiveAccountID(next.id)
-            }
-        }
+        persist()
     }
 }
-

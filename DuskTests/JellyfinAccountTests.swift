@@ -2,10 +2,12 @@ import Foundation
 import Testing
 @testable import Dusk
 
-/// J-01: the Jellyfin account layer. Address normalisation, the stored
-/// records, permissions from `Policy`, the pool's probe, the sign-in flow's
-/// address race, profiles, and the facade's session state with a Jellyfin
-/// primary account. Every request goes to a stub; nothing reaches a server.
+/// J-01, EA-02J: the Jellyfin account layer. Address normalisation, the
+/// stored accounts (one per server, `JellyfinAccounts.v2`) and the drop of
+/// the 2.0 keys, permissions from `Policy`, the pool's probe, the sign-in
+/// flow's address race, profiles and Switch User, a refused token, and
+/// Jellyfin accounts as peers on the facade. Every request goes to a stub;
+/// nothing reaches a server.
 @Suite("Jellyfin accounts", .serialized)
 @MainActor
 struct JellyfinAccountTests {
@@ -69,27 +71,52 @@ struct JellyfinAccountTests {
     }
 
     @Test func persistedNamesAreFixed() {
-        #expect(JellyfinAccountStore.defaultsAccountsKey == "JellyfinAccounts")
-        #expect(JellyfinAccountStore.defaultsActiveAccountKey == "JellyfinActiveAccountID")
-        #expect(JellyfinAccountStore.tokenKey(accountID: "jellyfin-a-b") == "JellyfinAccessToken.jellyfin-a-b")
+        #expect(JellyfinAccountStore.defaultsKey == "JellyfinAccounts.v2")
+        #expect(JellyfinAccountStore.tokenKey(recordID: "jellyfin-a-b") == "JellyfinAccessToken.v2.jellyfin-a-b")
+        #expect(JellyfinAccountProvider.accountID(serverID: Self.serverID) == "jellyfin-\(Self.serverID)")
+        #expect(JellyfinAccountProvider.accountID(serverID: Self.serverID)
+            == AccountRosterEntry.mintID(kind: .jellyfin, identity: Self.serverID, taken: []))
+        #expect(JellyfinAccountProvider.serverID(accountID: "jellyfin-\(Self.serverID)") == Self.serverID)
+        #expect(JellyfinAccountProvider.serverID(accountID: "plex") == nil)
+        // The 2.0 names, only ever read to drop them.
+        #expect(JellyfinAccountStore.Legacy.accountsKey == "JellyfinAccounts")
+        #expect(JellyfinAccountStore.Legacy.activeAccountKey == "JellyfinActiveAccountID")
+        #expect(JellyfinAccountStore.Legacy.linkedAccountsKey == "JellyfinLinkedAccounts")
+        #expect(JellyfinAccountStore.Legacy.tokenKey(accountID: "jellyfin-a-b") == "JellyfinAccessToken.jellyfin-a-b")
+        #expect(JellyfinAccountStore.Legacy.linkedTokenKey(accountID: "jellyfin-a-b") == "JellyfinLinkedAccessToken.jellyfin-a-b")
     }
 
-    @Test func recordsRoundTripThroughTheStore() throws {
-        let suite = "JellyfinAccountTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+    @Test func accountsRoundTripThroughTheStoreOneEntryPerServer() throws {
+        try Self.withStorage { storage in
+            let defaults = storage.defaults
+            #expect(JellyfinAccountStore.loadServers(defaults: defaults).isEmpty)
+            let a = Self.record()
+            let b = Self.record(server: Self.otherServerID, user: Self.otherUserID, device: "device-b")
+            JellyfinAccountStore.save(JellyfinStoredServer(serverID: a.serverID, users: [a], activeUserID: a.id), defaults: defaults)
+            JellyfinAccountStore.save(JellyfinStoredServer(serverID: b.serverID, users: [b], activeUserID: b.id), defaults: defaults)
+            #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [a.serverID, b.serverID])
 
-        #expect(JellyfinAccountStore.loadRecords(defaults: defaults).isEmpty)
-        let record = Self.record()
-        JellyfinAccountStore.saveRecords([record], defaults: defaults)
-        JellyfinAccountStore.saveActiveAccountID(record.id, defaults: defaults)
-        #expect(JellyfinAccountStore.loadRecords(defaults: defaults) == [record])
-        #expect(JellyfinAccountStore.activeAccountID(defaults: defaults) == record.id)
+            // Replacing one entry keeps the other and the order.
+            var renamed = a
+            renamed.userName = "renamed"
+            JellyfinAccountStore.save(JellyfinStoredServer(serverID: a.serverID, users: [renamed], activeUserID: nil), defaults: defaults)
+            #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [a.serverID, b.serverID])
+            #expect(JellyfinAccountStore.server(a.serverID, defaults: defaults)?.users.first?.userName == "renamed")
+            #expect(JellyfinAccountStore.server(b.serverID, defaults: defaults)?.activeUserID == b.id)
 
-        JellyfinAccountStore.saveRecords([], defaults: defaults)
-        JellyfinAccountStore.saveActiveAccountID(nil, defaults: defaults)
-        #expect(defaults.object(forKey: JellyfinAccountStore.defaultsAccountsKey) == nil)
-        #expect(JellyfinAccountStore.activeAccountID(defaults: defaults) == nil)
+            JellyfinAccountStore.remove(serverID: a.serverID, defaults: defaults)
+            #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [b.serverID])
+            JellyfinAccountStore.remove(serverID: b.serverID, defaults: defaults)
+            #expect(defaults.object(forKey: JellyfinAccountStore.defaultsKey) == nil)
+
+            // Unreadable data reads as none; an unreadable entry is skipped.
+            defaults.set(Data("garbage".utf8), forKey: JellyfinAccountStore.defaultsKey)
+            #expect(JellyfinAccountStore.loadServers(defaults: defaults).isEmpty)
+            let good = try JSONEncoder().encode(JellyfinStoredServer(serverID: b.serverID, users: [b], activeUserID: nil))
+            let mixed = "[{\"serverID\":1}," + String(decoding: good, as: UTF8.self) + "]"
+            defaults.set(Data(mixed.utf8), forKey: JellyfinAccountStore.defaultsKey)
+            #expect(JellyfinAccountStore.loadServers(defaults: defaults).map(\.serverID) == [b.serverID])
+        }
     }
 
     @Test func policyMapsOntoPermissions() throws {
@@ -271,80 +298,318 @@ struct JellyfinAccountTests {
         #expect(!profiles.canSwitch)
     }
 
-    @Test func registryFindsTheProviderThroughTheAccountThatHoldsTheServer() {
-        let account = JellyfinAccountProvider(sessions: JellyfinSessions(urlProtocolClasses: [JellyfinStubURLProtocol.self]))
-        let registry = ProviderRegistry([JellyfinProviderFactory(account: account)])
-        #expect(registry.kind(for: Self.serverID, registry: ServerRegistry()) == .plex)
+    @Test func registryFindsTheProviderThroughTheAccountThatHoldsTheServer() throws {
+        try Self.withStorage { storage in
+            let factory = Self.factory(storage)
+            let registry = ProviderRegistry([factory])
+            #expect(registry.kind(for: Self.serverID, registry: ServerRegistry()) == .plex)
 
-        let record = Self.record()
-        account.state.records = [record]
-        account.state.tokens = [record.id: "t"]
-        account.state.activeAccountID = record.id
-        #expect(registry.kind(for: Self.serverID, registry: ServerRegistry()) == .jellyfin)
-        // Anything else, and every id persisted before Jellyfin, stays Plex.
-        #expect(registry.kind(for: "a3d5f7e9b1c2d4e6f8a0b2c4d6e8f0a1b3c5d7e9", registry: ServerRegistry()) == .plex)
-        #expect(registry.kind(for: nil, registry: ServerRegistry()) == .plex)
+            factory.directory.store(Self.result())
+            #expect(registry.kind(for: Self.serverID, registry: ServerRegistry()) == .jellyfin)
+            // Anything else, and every id persisted before Jellyfin, stays Plex.
+            #expect(registry.kind(for: "a3d5f7e9b1c2d4e6f8a0b2c4d6e8f0a1b3c5d7e9", registry: ServerRegistry()) == .plex)
+            #expect(registry.kind(for: nil, registry: ServerRegistry()) == .plex)
+        }
+    }
+
+    // MARK: Accounts as peers
+
+    /// Two servers restore as two accounts, each on its own user, token and
+    /// `DeviceId` (docs/accounts/equal-accounts-plan.md, EA-02J).
+    @Test func twoServersRestoreAsTwoAccounts() throws {
+        try Self.withStorage { storage in
+            let a = Self.result()
+            let b = Self.result(server: Self.otherServerID, user: Self.otherUserID, device: "device-b", token: "tok-b")
+            let first = Self.factory(storage)
+            let storedA = first.storeAccount(a.signInResult, id: JellyfinAccountProvider.accountID(serverID: Self.serverID))
+            let storedB = first.storeAccount(b.signInResult, id: JellyfinAccountProvider.accountID(serverID: Self.otherServerID))
+            #expect(storedA !== storedB)
+
+            // The next launch.
+            let factory = Self.factory(storage)
+            #expect(factory.legacyRosterEntries().isEmpty)
+            let entryA = AccountRosterEntry(id: "jellyfin-\(Self.serverID)", kind: .jellyfin, identity: Self.serverID)
+            let entryB = AccountRosterEntry(id: "jellyfin-\(Self.otherServerID)", kind: .jellyfin, identity: Self.otherServerID)
+            let accountA = try #require(factory.restoreAccount(entryA) as? JellyfinAccountProvider)
+            let accountB = try #require(factory.restoreAccount(entryB) as? JellyfinAccountProvider)
+            #expect(factory.restoreAccount(entryA) === accountA)
+            #expect(accountA.account.id == entryA.id)
+            #expect(accountB.account.id == entryB.id)
+
+            #expect(accountA.state.activeRecord == a.record)
+            #expect(accountB.state.activeRecord == b.record)
+            #expect(accountA.token(for: a.record) == "tok")
+            #expect(accountB.token(for: b.record) == "tok-b")
+            #expect(accountA.state.activeRecord?.deviceID == "device-a")
+            #expect(accountB.state.activeRecord?.deviceID == "device-b")
+            #expect(accountA.session.accountIdentity == Self.serverID)
+            #expect(accountB.session.activeUserID == Self.otherUserID)
+            #expect(accountA.session.derivedScopeID == a.record.id)
+            #expect(accountB.session.derivedScopeID == b.record.id)
+            #expect(accountA.session.state == .ready)
+            #expect(accountA.session.storedServers().map(\.clientIdentifier) == [Self.serverID])
+            #expect(accountB.session.storedServers().map(\.usableAccessToken) == ["tok-b"])
+
+            // Each server's requests go out as its own account's user.
+            #expect(factory.ownsServer(Self.serverID) && factory.ownsServer(Self.otherServerID))
+            let provider = try #require(factory.makeServerProvider(Self.seed(Self.otherServerID)) as? JellyfinServerProvider)
+            #expect(provider.account === accountB)
+            #expect(factory.connectionProbe(serverID: Self.otherServerID, credential: "tok-b") != nil)
+            #expect(factory.connectionProbe(serverID: "0123456789abcdef0123456789abcdef", credential: "x") == nil)
+
+            // Removing one account leaves the other.
+            accountA.session.signOut()
+            #expect(JellyfinAccountStore.loadServers(defaults: storage.defaults).map(\.serverID) == [Self.otherServerID])
+            #expect(storage.secrets.string(key: JellyfinAccountStore.tokenKey(recordID: a.record.id)) == nil)
+            #expect(storage.secrets.string(key: JellyfinAccountStore.tokenKey(recordID: b.record.id)) == "tok-b")
+            #expect(Self.factory(storage).restoreAccount(entryA) == nil)
+            #expect(Self.factory(storage).restoreAccount(entryB) != nil)
+        }
+    }
+
+    /// Switch User lists the saved users of the account's own server; the
+    /// switch is stored and the next launch opens on that user.
+    @Test func switchUserStaysOnTheAccountsServer() async throws {
+        try await Self.withStorage { storage in
+            let factory = Self.factory(storage)
+            let first = Self.result()
+            let second = Self.result(user: Self.otherUserID, device: "device-a2", token: "tok-2", name: "family")
+            let other = Self.result(server: Self.otherServerID, user: Self.otherUserID, device: "device-b", token: "tok-b")
+            factory.directory.store(first)
+            let account = factory.directory.store(second)
+            factory.directory.store(other)
+
+            #expect(account.state.activeRecord == second.record)
+            #expect(account.session.profiles.map(\.id) == [first.record.id, second.record.id])
+            #expect(account.session.canSwitchProfiles)
+            let target = try #require(account.session.profiles.first { $0.id == first.record.id })
+            try await account.session.switchProfile(target, secret: nil, remember: true)
+            #expect(account.session.derivedScopeID == first.record.id)
+            #expect(JellyfinAccountStore.server(Self.serverID, defaults: storage.defaults)?.activeUserID == first.record.id)
+
+            let relaunched = try #require(Self.factory(storage).directory.account(forServer: Self.serverID))
+            #expect(relaunched.session.derivedScopeID == first.record.id)
+            // The other server's account has its one user only.
+            let otherAccount = try #require(Self.factory(storage).directory.account(forServer: Self.otherServerID))
+            #expect(otherAccount.session.profiles.map(\.id) == [other.record.id])
+            #expect(!otherAccount.session.canSwitchProfiles)
+        }
+    }
+
+    /// A refused token leaves the account in place on its cached user, which
+    /// keeps the scope; signing in again restores it (plan §4.3).
+    @Test func revokedTokenNeedsSignInAndKeepsTheUser() async throws {
+        let host = "revoked-\(UUID().uuidString.prefix(8).lowercased()).test"
+        JellyfinStubURLProtocol.register(host: host) { request in
+            request.url?.path == "/Users/Me" ? (401, "") : (404, "")
+        }
+        defer { JellyfinStubURLProtocol.unregister(host: host) }
+        try await Self.withStorage { storage in
+            let factory = Self.factory(storage, stubbed: true)
+            let revoked = Self.result(baseURL: "http://\(host)")
+            let saved = Self.result(user: Self.otherUserID, device: "device-a2", token: "tok-2", name: "family", baseURL: "http://\(host)")
+            factory.directory.store(saved)
+            let account = factory.directory.store(revoked)
+
+            await #expect(throws: MediaServiceError.unauthorized) {
+                try await account.session.refreshActiveUser()
+            }
+            #expect(account.session.state == .needsSignIn)
+            #expect(account.session.derivedScopeID == revoked.record.id)
+            #expect(account.session.accountIdentity == Self.serverID)
+            #expect(account.session.activeUserID == Self.userID)
+            #expect(!account.session.canSwitchProfiles)
+            #expect(!account.session.hasActiveCredential)
+            #expect(account.session.storedServers().map(\.accessToken) == [nil])
+            #expect(account.client(for: revoked.record) == nil)
+            // Nothing was removed.
+            #expect(JellyfinAccountStore.server(Self.serverID, defaults: storage.defaults)?.users.count == 2)
+            #expect(storage.secrets.string(key: JellyfinAccountStore.tokenKey(recordID: revoked.record.id)) == "tok")
+
+            // Sign In Again: the same account takes the new session.
+            let again = Self.result(device: "device-a3", token: "tok-new", baseURL: "http://\(host)")
+            let stored = factory.storeAccount(again.signInResult, id: account.account.id)
+            #expect(stored === account)
+            #expect(account.session.state == .ready)
+            #expect(account.session.canSwitchProfiles)
+            #expect(account.session.storedServers().map(\.accessToken) == ["tok-new"])
+        }
+    }
+
+    /// A container a 2.0 build wrote (Jellyfin first, or linked Jellyfin
+    /// next to Plex) starts signed out of Jellyfin, with the old keys gone
+    /// and nothing else touched. A 1.9 container is not written to.
+    @Test func earlierBuildsJellyfinKeysAreDroppedAtLaunch() throws {
+        try Self.withStorage { storage in
+            let defaults = storage.defaults
+            let saved = Self.record()
+            let linked = Self.record(server: Self.otherServerID, user: Self.otherUserID, device: "device-b")
+            defaults.set(try JSONEncoder().encode([saved]), forKey: "JellyfinAccounts")
+            defaults.set(saved.id, forKey: "JellyfinActiveAccountID")
+            defaults.set(try JSONEncoder().encode([linked]), forKey: "JellyfinLinkedAccounts")
+            defaults.set(["x"], forKey: "LinkedAccounts.scope")
+            defaults.set("keep", forKey: "PlexServerID")
+            storage.secrets.save(key: "JellyfinAccessToken.\(saved.id)", data: Data("old".utf8))
+            storage.secrets.save(key: "JellyfinLinkedAccessToken.\(linked.id)", data: Data("old-linked".utf8))
+            storage.secrets.save(key: "PlexAuthToken", data: Data("plex".utf8))
+
+            let factory = Self.factory(storage)
+            #expect(factory.droppedServerIDs == [Self.serverID, Self.otherServerID])
+            #expect(factory.legacyRosterEntries().isEmpty)
+            #expect(factory.restoreAccount(AccountRosterEntry(id: "jellyfin-\(Self.serverID)", kind: .jellyfin)) == nil)
+            #expect(factory.storedAccounts().isEmpty)
+            for key in ["JellyfinAccounts", "JellyfinActiveAccountID", "JellyfinLinkedAccounts", JellyfinAccountStore.defaultsKey] {
+                #expect(defaults.object(forKey: key) == nil, "\(key)")
+            }
+            #expect(storage.secrets.load(key: "JellyfinAccessToken.\(saved.id)") == nil)
+            #expect(storage.secrets.load(key: "JellyfinLinkedAccessToken.\(linked.id)") == nil)
+            // Not Jellyfin's to drop.
+            #expect(defaults.stringArray(forKey: "LinkedAccounts.scope") == ["x"])
+            #expect(defaults.string(forKey: "PlexServerID") == "keep")
+            #expect(storage.secrets.string(key: "PlexAuthToken") == "plex")
+
+            // Unreadable 2.0 data goes too, without a crash.
+            defaults.set(Data("{".utf8), forKey: "JellyfinAccounts")
+            #expect(Self.factory(storage).droppedServerIDs.isEmpty)
+            #expect(defaults.object(forKey: "JellyfinAccounts") == nil)
+        }
+        try Self.withStorage { storage in
+            storage.defaults.set("1.9", forKey: "PlexServerID")
+            let before = storage.defaults.dictionaryRepresentation()
+            let factory = Self.factory(storage)
+            #expect(factory.droppedServerIDs.isEmpty)
+            #expect(factory.storedAccounts().isEmpty)
+            #expect(storage.defaults.dictionaryRepresentation().keys.sorted() == before.keys.sorted())
+            #expect((storage.secrets as? InMemorySecretStore)?.keys.isEmpty == true)
+        }
     }
 
     // MARK: Facade
 
-    /// A Plex install (no Jellyfin keys) is untouched: no account session.
-    /// With a Jellyfin user added, the facade's session state, profile scope,
-    /// nil-id routing and Plex Home gates follow that user; sign-out clears it.
-    @Test func facadeFollowsAJellyfinPrimaryAndPlexStaysAsItWas() async throws {
-        let service = MediaService(urlProtocolClasses: [FakeNetworkRecorder.self])
+    /// Jellyfin through the roster (EA-02): the first sign-in drives; a
+    /// second server joins as its own account without Switch User; the
+    /// same server is refused; removing the driving account hands Switch
+    /// User to the next one; signing out of everything leaves no account.
+    @Test func facadeRunsJellyfinAccountsAsPeers() async throws {
+        let suite = "JellyfinAccountTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let storage = AccountStorage(secrets: InMemorySecretStore(), defaults: defaults)
+        let service = MediaService(urlProtocolClasses: [FakeNetworkRecorder.self], accountStorage: storage)
         defer {
             service.session.invalidateAndCancel()
             service.probeSession.invalidateAndCancel()
             service.bootstrapSession.invalidateAndCancel()
+            defaults.removePersistentDomain(forName: suite)
         }
-        let flow = try #require(service.jellyfinSignInFlow)
-        // The test host may hold a Plex sign-in or a saved Jellyfin user from
-        // another run; this test only owns a clean install.
-        guard service.plexAccount.state.primaryAccountToken == nil, flow.account.state.records.isEmpty else { return }
-
-        #expect(service.drivingSession === service.plexAccount.plexSession)
+        service.pool.clear(forgetCredentials: false)
+        let factory = try #require(service.providers.factory(for: .jellyfin) as? JellyfinProviderFactory)
         #expect(service.sessionState == .signedOut)
         #expect(service.serverProvider(for: nil).descriptor.kind == .plex)
 
-        let record = Self.record()
-        service.completeJellyfinSignIn(JellyfinSignInFlow.Result(record: record, accessToken: "tok"))
-
-        #expect(service.drivingSession === flow.account.userSession)
-        #expect(service.isAuthenticated)
+        let a = Self.result()
+        try await service.completeJellyfinSignIn(a)
+        let accountA = try #require(factory.directory.account(forServer: Self.serverID))
+        #expect(service.drivingSession === accountA.userSession)
         #expect(service.sessionState == .ready)
-        #expect(service.isSessionReady)
-        #expect(service.activeProfileID == record.id)
-        #expect(service.homeBootstrapCompleted)
-        #expect(!service.needsHomeUserSelection)
+        #expect(service.activeProfileID == a.record.id)
         #expect(service.profileSecret == .password)
         #expect(service.serverProvider(for: nil).descriptor.kind == .jellyfin)
-        #expect(service.serverProvider(for: record.serverID).descriptor.id == record.serverID)
-        #expect(service.accounts.primary?.kind == .jellyfin)
+        #expect(service.serverProvider(for: Self.serverID).descriptor.id == Self.serverID)
 
-        await flow.account.signOutAll()
-        service.tearDownServerSessions(forgetServers: true)
-        #expect(service.drivingSession === service.plexAccount.plexSession)
+        // A second server joins; it has two saved users, but Switch User is
+        // the driving account's.
+        let b = Self.result(server: Self.otherServerID, user: Self.otherUserID, device: "device-b", token: "tok-b")
+        try await service.linkJellyfinAccount(b)
+        let accountB = try #require(factory.directory.account(forServer: Self.otherServerID))
+        accountB.add(Self.result(server: Self.otherServerID, user: Self.userID, device: "device-b2", token: "tok-b2", name: "family"))
+        #expect(service.drivingSession === accountA.userSession)
+        #expect(service.activeProfileID == a.record.id)
+        #expect(service.profiles.map(\.id) == [a.record.id])
+        #expect(!service.canSwitchProfiles)
+        #expect(service.accountRows.map(\.id) == [accountA.account.id, accountB.account.id])
+
+        // Another user of a server in Dusk is that account's Switch User.
+        await #expect(throws: JellyfinSignInFlow.Failure.serverAlreadyAdded) {
+            try await service.linkJellyfinAccount(Self.result(user: Self.otherUserID, device: "device-a2", token: "tok-2"))
+        }
+
+        // The driving account leaves: the next one drives, the scope stays.
+        await service.removeAccount(accountA.account.id)
+        #expect(service.drivingSession === accountB.userSession)
+        #expect(service.activeProfileID == a.record.id)
+        #expect(service.canSwitchProfiles)
+        #expect(JellyfinAccountStore.server(Self.serverID, defaults: defaults) == nil)
+
+        await service.signOutOfEverything()
         #expect(service.sessionState == .signedOut)
-        #expect(JellyfinAccountStore.loadRecords().isEmpty)
-        #expect(JellyfinAccountStore.token(accountID: record.id) == nil)
+        #expect(JellyfinAccountStore.loadServers(defaults: defaults).isEmpty)
     }
 
     // MARK: Fixtures
 
-    nonisolated static func record() -> JellyfinAccountRecord {
+    nonisolated private static let otherServerID = "0d1c2b3a49586776a5b4c3d2e1f00f1e"
+    nonisolated private static let otherUserID = "7e6d5c4b3a2918f7e6d5c4b3a2918f7e"
+
+    nonisolated static func record(
+        server: String = serverID,
+        user: String = userID,
+        device: String = "device-a",
+        name: String = "duskcompare",
+        baseURL: String = "http://jellyfin-demo"
+    ) -> JellyfinAccountRecord {
         JellyfinAccountRecord(
-            serverID: serverID,
+            serverID: server,
             serverName: "Demo",
             serverVersion: "12.4.0",
-            userID: userID,
-            userName: "duskcompare",
-            baseURL: URL(string: "http://jellyfin-demo")!,
+            userID: user,
+            userName: name,
+            baseURL: URL(string: baseURL)!,
             localAddress: URL(string: "http://172.19.0.31:8096"),
-            deviceID: "device-a",
+            deviceID: device,
             policy: .serverDefaults,
             hasPrimaryImage: false
         )
+    }
+
+    nonisolated static func result(
+        server: String = serverID,
+        user: String = userID,
+        device: String = "device-a",
+        token: String = "tok",
+        name: String = "duskcompare",
+        baseURL: String = "http://jellyfin-demo"
+    ) -> JellyfinSignInFlow.Result {
+        JellyfinSignInFlow.Result(
+            record: record(server: server, user: user, device: device, name: name, baseURL: baseURL),
+            accessToken: token
+        )
+    }
+
+    nonisolated static func seed(_ server: String) -> ServerSessionSeed {
+        ServerSessionSeed(serverID: server, name: "Demo", version: nil, owned: true, sourceTitle: nil)
+    }
+
+    /// A launch's factory on `storage`.
+    static func factory(_ storage: AccountStorage, stubbed: Bool = false) -> JellyfinProviderFactory {
+        JellyfinProviderFactory(
+            sessions: stubbed ? JellyfinSessions(urlProtocolClasses: [JellyfinStubURLProtocol.self]) : .standard,
+            storage: storage
+        )
+    }
+
+    /// A scratch defaults domain and an in-memory Keychain.
+    static func withStorage<T>(_ body: (AccountStorage) throws -> T) throws -> T {
+        let suite = "JellyfinAccountTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        return try body(AccountStorage(secrets: InMemorySecretStore(), defaults: defaults))
+    }
+
+    static func withStorage<T>(_ body: (AccountStorage) async throws -> T) async throws -> T {
+        let suite = "JellyfinAccountTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        return try await body(AccountStorage(secrets: InMemorySecretStore(), defaults: defaults))
     }
 
     nonisolated static func publicInfo(id: String) -> String {

@@ -37,6 +37,19 @@ struct JellyfinSignInFlow: SignInFlow {
     struct Result: Sendable {
         let record: JellyfinAccountRecord
         let accessToken: String
+
+        /// What the roster adds (`MediaService.addAccount`): the account is
+        /// the server, the record rides along for the account to store.
+        var signInResult: SignInResult {
+            SignInResult(
+                kind: .jellyfin,
+                identity: record.serverID,
+                userName: record.userName,
+                serverName: record.serverName,
+                credential: accessToken,
+                payload: JellyfinSignInPayload(record: record)
+            )
+        }
     }
 
     enum Failure: Error, Equatable, LocalizedError {
@@ -268,6 +281,12 @@ struct JellyfinSignInFlow: SignInFlow {
 
     /// The account a finished sign-in stands for.
     func storedAccount(for result: Result) -> StoredAccount {
-        JellyfinAccountProvider.storedAccount(for: result.record)
+        StoredAccount(
+            id: JellyfinAccountProvider.accountID(serverID: result.record.serverID),
+            kind: .jellyfin,
+            displayName: result.record.userName,
+            credentialRef: JellyfinAccountStore.tokenKey(recordID: result.record.id),
+            deviceID: result.record.deviceID
+        )
     }
 }
