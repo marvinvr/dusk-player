@@ -419,14 +419,16 @@ def cmd_signin(args):
             if not any("Waiting for approval" in l for l in labels):
                 ui(name, "tap", label="Sign in with Plex", type="button")
                 time.sleep(6)
-            # SFSafariViewController covers the code; its Done keeps polling.
-            done = ui(name, "wait", label="Done", type="button", timeout=8)
-            if done.get("ok"):
-                ui(name, "tap", label="Done", type="button")
-                time.sleep(2)
+            # SFSafariViewController covers the code (its controls are not in
+            # Dusk's accessibility tree); polling runs on underneath.
         code = None
         for _ in range(10):
             code = link_code(ui(name, "elements")["elements"])
+            if not code:
+                # Behind the Safari sheet the snapshot walk sees nothing, but
+                # the debug tree still lists the code's text.
+                found = re.findall(r"StaticText, [^\n]*label: '([A-Z0-9]{4})'", ui(name, "tree").get("tree", ""))
+                code = found[0] if found else None
             if code:
                 break
             time.sleep(1)
