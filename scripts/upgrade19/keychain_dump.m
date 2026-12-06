@@ -21,8 +21,59 @@ static NSString *Hex(NSData *data) {
     return out;
 }
 
+// Copy mode (rig.py copy-token): UPGRADE19_KEYCHAIN_ACCOUNT names one item of
+// service com.dusk-player.app. With UPGRADE19_KEYCHAIN_COPY_OUT the value is
+// written to that host file (mode 0600); with UPGRADE19_KEYCHAIN_COPY_IN it is
+// read from that file and stored with KeychainHelper.save's attributes, the
+// way 1.9 stores a sign-in. Nothing is printed.
+static void Upgrade19KeychainCopy(NSDictionary<NSString *, NSString *> *env) {
+    NSString *account = env[@"UPGRADE19_KEYCHAIN_ACCOUNT"];
+    NSString *outPath = env[@"UPGRADE19_KEYCHAIN_COPY_OUT"];
+    NSString *inPath = env[@"UPGRADE19_KEYCHAIN_COPY_IN"];
+    NSString *statusPath = env[@"UPGRADE19_KEYCHAIN_STATUS"];
+    OSStatus status = errSecParam;
+    if (outPath.length) {
+        NSDictionary *query = @{
+            (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+            (__bridge id)kSecAttrService: @"com.dusk-player.app",
+            (__bridge id)kSecAttrAccount: account,
+            (__bridge id)kSecReturnData: @YES,
+            (__bridge id)kSecMatchLimit: (__bridge id)kSecMatchLimitOne,
+        };
+        CFTypeRef result = NULL;
+        status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &result);
+        if (status == errSecSuccess) {
+            NSData *value = (__bridge_transfer NSData *)result;
+            [NSFileManager.defaultManager createFileAtPath:outPath contents:value
+                                                attributes:@{NSFilePosixPermissions: @0600}];
+        }
+    } else if (inPath.length) {
+        NSData *value = [NSData dataWithContentsOfFile:inPath];
+        if (value.length) {
+            NSDictionary *match = @{
+                (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+                (__bridge id)kSecAttrService: @"com.dusk-player.app",
+                (__bridge id)kSecAttrAccount: account,
+            };
+            SecItemDelete((__bridge CFDictionaryRef)match);
+            NSMutableDictionary *add = [match mutableCopy];
+            add[(__bridge id)kSecValueData] = value;
+            add[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlock;
+            status = SecItemAdd((__bridge CFDictionaryRef)add, NULL);
+        }
+    }
+    [[NSString stringWithFormat:@"%d", (int)status] writeToFile:statusPath atomically:YES
+                                                       encoding:NSUTF8StringEncoding error:nil];
+    _exit(0);
+}
+
 __attribute__((constructor)) static void Upgrade19KeychainDump(void) {
-    NSString *path = NSProcessInfo.processInfo.environment[@"UPGRADE19_KEYCHAIN_DUMP"];
+    NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
+    if (env[@"UPGRADE19_KEYCHAIN_ACCOUNT"].length && env[@"UPGRADE19_KEYCHAIN_STATUS"].length) {
+        Upgrade19KeychainCopy(env);
+        return;
+    }
+    NSString *path = env[@"UPGRADE19_KEYCHAIN_DUMP"];
     if (path.length == 0) return;
     NSDictionary *query = @{
         (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,

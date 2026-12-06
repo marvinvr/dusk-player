@@ -551,6 +551,49 @@ def keychain_inventory(udid, platform, dest):
     return json.loads(dest.read_text())
 
 
+def keychain_copy_step(udid, platform, account, direction, path, status):
+    """One launch of Dusk with the library in copy mode; returns the OSStatus."""
+    simctl("terminate", udid, BUNDLE_ID, check=False)
+    if status.exists():
+        status.unlink()
+    env = dict(os.environ, SIMCTL_CHILD_DYLD_INSERT_LIBRARIES=str(keychain_dylib(platform)),
+               SIMCTL_CHILD_UPGRADE19_KEYCHAIN_ACCOUNT=account,
+               SIMCTL_CHILD_UPGRADE19_KEYCHAIN_STATUS=str(status),
+               **{f"SIMCTL_CHILD_UPGRADE19_KEYCHAIN_COPY_{direction}": str(path)})
+    run(["xcrun", "simctl", "launch", udid, BUNDLE_ID], env=env, timeout=120)
+    deadline = time.time() + 30
+    while not status.exists() and time.time() < deadline:
+        time.sleep(0.5)
+    simctl("terminate", udid, BUNDLE_ID, check=False)
+    return int(status.read_text()) if status.exists() else None
+
+
+def cmd_copy_token(args):
+    """Copies Dusk's Plex account token from one simulator's Keychain to
+    another's, stored as 1.9 stores a completed sign-in. For when plex.tv/link
+    cannot complete on a simulator. The value never leaves RIG/secret (0600)
+    and is deleted at once; nothing prints it."""
+    state = load_state()
+    source, target = sim(state, args.source), sim(state, args.target)
+    for entry in (source, target):
+        boot(entry["udid"], entry["platform"])
+    secret_dir = RIG / "secret"
+    secret_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    secret, status = secret_dir / "token", secret_dir / "status"
+    try:
+        out = keychain_copy_step(source["udid"], source["platform"], args.account, "OUT", secret, status)
+        if out != 0 or not secret.exists():
+            raise SystemExit(f"{args.source}: no {args.account} in the Keychain (OSStatus {out})")
+        result = keychain_copy_step(target["udid"], target["platform"], args.account, "IN", secret, status)
+        if result != 0:
+            raise SystemExit(f"{args.target}: storing {args.account} failed (OSStatus {result})")
+    finally:
+        for leftover in (secret, status):
+            if leftover.exists():
+                leftover.unlink()
+    log(f"{args.target}: {args.account} copied from {args.source} (as 1.9 stores a sign-in)")
+
+
 def capture(name, out, note=""):
     """Everything an upgrade could change, with Dusk terminated: the defaults
     domain (through cfprefsd, not the possibly stale plist), the container and
@@ -1472,6 +1515,11 @@ def main():
     s.add_argument("--append", help="also append '<sim> <CODE>' to this file as each code appears")
     s.set_defaults(func=cmd_signin)
 
+    s = sub.add_parser("copy-token", help="copy Dusk's Plex token between simulators (when plex.tv/link cannot complete)")
+    s.add_argument("source")
+    s.add_argument("target")
+    s.add_argument("--account", default="PlexAuthToken")
+    s.set_defaults(func=cmd_copy_token)
     s = sub.add_parser("shots", help="screenshots of " + ", ".join(SHOT_SCREENS) + " (needs the driver)")
     s.add_argument("sim")
     s.add_argument("out")
