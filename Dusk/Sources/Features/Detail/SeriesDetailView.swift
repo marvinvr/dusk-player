@@ -32,6 +32,10 @@ struct SeriesDetailView: View {
     /// The version picked in the hero dropdown for the focused episode; it
     /// only counts while that episode stays focused.
     @State private var pickedEpisodeVersion: EpisodeVersionPick?
+    /// The last focused episode's dropdown options, held (hidden) while the
+    /// next episode's details load, so zapping a multi-version season never
+    /// resizes Play and the icon row.
+    @State private var heldVersionOptions: [DetailHeroVersionDropdown<String>.Option] = []
     /// The page scroll, so Up out of the rows can bring the banner and the
     /// tab bar back (`returnToBanner()`).
     @State private var pagePosition = ScrollPosition()
@@ -473,6 +477,9 @@ struct SeriesDetailView: View {
 
             WatchlistHeroButton(details: viewModel.show?.details)
         }
+        .onChange(of: focusedEpisodeVersions(in: season).map(\.id), initial: true) { _, _ in
+            holdVersionOptions(season)
+        }
     }
 
     /// Beside Play when the focused episode has several versions: shows what
@@ -480,21 +487,42 @@ struct SeriesDetailView: View {
     @ViewBuilder
     private func versionDropdown(_ season: SeasonDetailViewModel, episode: Episode) -> some View {
         let versions = focusedEpisodeVersions(in: season)
-        if versions.count > 1, !season.constrainsPlaybackToOfflineAvailability {
-            DetailHeroVersionDropdown<String>(
-                options: versions.map {
-                    .init(
-                        id: $0.id,
-                        title: MediaTextFormatter.playbackVersionTitle($0),
-                        detail: MediaTextFormatter.playbackVersionDetail($0)
-                    )
-                },
-                selection: (pickedVersion(for: episode, in: season) ?? defaultVersion(in: versions))?.id
-            ) { mediaID in
-                pickedEpisodeVersion = mediaID == defaultVersion(in: versions)?.id
-                    ? nil
-                    : EpisodeVersionPick(itemID: episode.itemID, mediaID: mediaID)
+        let options = versionOptions(versions)
+        if !season.constrainsPlaybackToOfflineAvailability {
+            if options.count > 1 {
+                DetailHeroVersionDropdown<String>(
+                    options: options,
+                    selection: (pickedVersion(for: episode, in: season) ?? defaultVersion(in: versions))?.id
+                ) { mediaID in
+                    pickedEpisodeVersion = mediaID == defaultVersion(in: versions)?.id
+                        ? nil
+                        : EpisodeVersionPick(itemID: episode.itemID, mediaID: mediaID)
+                }
+            } else if focusedEpisodeDetails(in: season) == nil, heldVersionOptions.count > 1 {
+                // Still loading: keep the slot so Play keeps its width.
+                DetailHeroVersionDropdown<String>(options: heldVersionOptions, selection: nil) { _ in }
+                    .hidden()
             }
+        }
+    }
+
+    /// Keeps `heldVersionOptions` on the last loaded episode's versions.
+    private func holdVersionOptions(_ season: SeasonDetailViewModel) {
+        let options = versionOptions(focusedEpisodeVersions(in: season))
+        if options.count > 1 {
+            heldVersionOptions = options
+        } else if focusedEpisodeDetails(in: season) != nil {
+            heldVersionOptions = []
+        }
+    }
+
+    private func versionOptions(_ versions: [MediaVersion]) -> [DetailHeroVersionDropdown<String>.Option] {
+        versions.map {
+            .init(
+                id: $0.id,
+                title: MediaTextFormatter.playbackVersionTitle($0),
+                detail: MediaTextFormatter.playbackVersionDetail($0)
+            )
         }
     }
 
