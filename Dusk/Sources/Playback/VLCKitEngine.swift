@@ -300,6 +300,12 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     @ObservationIgnored private var stutterTranscodeFallback = VLCStutterTranscodeFallback()
     var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { stutterTranscodeFallback.request }
     private(set) var currentVideoQuality: PlaybackVideoQuality?
+    #if os(tvOS)
+    /// The output channel count this engine last asked the shared session
+    /// for. `AVPlayerEngine` undoes exactly this request (and nothing a
+    /// default or the system set) when it loads.
+    static var requestedPreferredOutputChannels: Int?
+    #endif
     @ObservationIgnored private var lastVideoQualityRefresh: Date?
     @ObservationIgnored private var smoothedVideoBitrate: Double?
     var videoEnhancementStatus: VideoEnhancementStatus {
@@ -3226,6 +3232,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
                session.preferredOutputNumberOfChannels != desiredPreferredChannels {
                 do {
                     try session.setPreferredOutputNumberOfChannels(desiredPreferredChannels)
+                    Self.requestedPreferredOutputChannels = desiredPreferredChannels
                 } catch {
                     vlcKitEngineLogger.debug(
                         "Failed to set preferred output channel count \(desiredPreferredChannels, privacy: .public): \(error.localizedDescription, privacy: .public)"

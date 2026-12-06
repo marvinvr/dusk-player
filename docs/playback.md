@@ -789,11 +789,15 @@ Same ladder, same acceptance rules; only the request differs
   session route (`HDMI · 6ch (max 8, preferred 8)`): 2ch with a higher
   max means a system downmix. The tvOS info panel's Audio row shows the
   delivered format with the source in brackets.
-- tvOS route (2026-12-06): `AVPlayerEngine.restoreMultichannelAudioSession`
-  also raises a `preferredOutputNumberOfChannels` below the route maximum
-  back to it. VLCKit sets 2 for a stereo title and nothing undid it, so a
-  later AVPlayer remux could reach HDMI as stereo for the rest of the
-  launch. Found by reading the code; not seen on a device.
+- tvOS route (2026-12-06): VLCKit sets `preferredOutputNumberOfChannels`
+  (2 for a stereo title) and nothing undid it, so a later AVPlayer remux
+  could reach HDMI as stereo for the rest of the launch. VLCKit now records
+  the count it set (`VLCKitEngine.requestedPreferredOutputChannels`), and
+  `AVPlayerEngine.restoreMultichannelAudioSession` raises it to the route
+  maximum only while the session still holds exactly that value. The
+  system's own default is never touched: the tvOS 27 simulator starts at
+  preferred 2 / max 2 with no VLCKit title played. Found by reading the
+  code; not seen on a device.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
   spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the

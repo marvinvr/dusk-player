@@ -384,8 +384,10 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// The same goes for the channel count: VLCKit asks for 2 output channels
     /// for a stereo title (`configureAudioOutputPolicy`) and only resets
     /// requests of its own, so a later AVPlayer title (a 5.1 remux) would
-    /// reach the HDMI route as stereo. A request below the route's maximum is raised back to it;
-    /// none at all (0) is left alone.
+    /// reach the HDMI route as stereo. Only that request is undone: while the
+    /// session still holds the count VLCKit set and it is below the route's
+    /// maximum, it is raised back to the maximum. A count VLCKit did not set
+    /// (the system's default) is left alone.
     private func restoreMultichannelAudioSession() {
         let session = AVAudioSession.sharedInstance()
         do {
@@ -397,13 +399,15 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         }
         // Read the ceiling after the opt-in: a session declared stereo-only
         // reports a stereo maximum.
+        guard let requested = VLCKitEngine.requestedPreferredOutputChannels else { return }
         let maximum = session.maximumOutputNumberOfChannels
         let preferred = session.preferredOutputNumberOfChannels
-        guard preferred > 0, preferred < maximum else { return }
+        guard preferred == requested, preferred < maximum else { return }
         do {
             try session.setPreferredOutputNumberOfChannels(maximum)
+            VLCKitEngine.requestedPreferredOutputChannels = nil
             avPlayerEngineLogger.notice(
-                "Raised the preferred output channel count left by an earlier title from \(preferred, privacy: .public) to \(maximum, privacy: .public)"
+                "Raised the preferred output channel count VLCKit left from \(preferred, privacy: .public) to \(maximum, privacy: .public)"
             )
         } catch {
             avPlayerEngineLogger.debug(
