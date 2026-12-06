@@ -10,6 +10,7 @@
    1 [pms] GET /hubs/sections/2/recentlyAdded?X-Plex-Container-Size=15&X-Plex-Container-Start=0&includeGuids=1
    1 [pms] GET /hubs?includeGuids=1
    1 [pms] GET /identity
+   1 [pms] GET /library/collections/800000/children?X-Plex-Container-Size=50&X-Plex-Container-Start=0
    1 [pms] GET /library/metadata/1004?includeGuids=1&includeMarkers=1
    1 [pms] GET /library/metadata/1056?includeGuids=1&includeMarkers=1
    1 [pms] GET /library/metadata/1066?includeGuids=1&includeMarkers=1
@@ -47,7 +48,6 @@
    1 [pms] GET /library/metadata/1415?includeGuids=1&includeMarkers=1
    1 [pms] GET /library/metadata/1418?includeGuids=1&includeMarkers=1
    1 [pms] GET /library/metadata/800000
-   1 [pms] GET /library/metadata/800000/children?X-Plex-Container-Size=50&X-Plex-Container-Start=0
    1 [pms] GET /library/metadata/800000?includeGuids=1&includeMarkers=1
    3 [pms] GET /library/sections
    1 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=102
@@ -108,9 +108,9 @@
    1 [pms] GET /photo/:/transcode?height=1908&minSize=1&upscale=0&url=/library/metadata/1409/art/<now>&width=1206
    1 [pms] GET /photo/:/transcode?height=1908&minSize=1&upscale=0&url=/library/metadata/1410/art/<now>&width=1206
    1 [pms] GET /photo/:/transcode?height=1908&minSize=1&upscale=0&url=/library/metadata/1412/art/<now>&width=1206
-   1 [pms] GET /photo/:/transcode?height=504&minSize=1&upscale=0&url=/library/metadata/1039/thumb/<now>&width=336
-   1 [pms] GET /photo/:/transcode?height=504&minSize=1&upscale=0&url=/library/metadata/1104/thumb/<now>&width=336
-   1 [pms] GET /photo/:/transcode?height=504&minSize=1&upscale=0&url=/library/metadata/1248/thumb/<now>&width=336
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/metadata/1039/thumb/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/metadata/1104/thumb/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/metadata/1248/thumb/<now>&width=345
    1 [pms] GET /photo/:/transcode?height=585&minSize=1&upscale=0&url=/library/metadata/1051/thumb/<now>&width=390
    1 [pms] GET /photo/:/transcode?height=585&minSize=1&upscale=0&url=/library/metadata/1160/thumb/<now>&width=390
    1 [pms] GET /photo/:/transcode?height=585&minSize=1&upscale=0&url=/library/metadata/1289/thumb/<now>&width=390

@@ -1,5 +1,5 @@
    1 [plextv] GET /api/v2/home/users
- 1-2 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
+   1 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
    2 [plextv] GET /api/v2/user
    2 [plextv] GET /api/v2/user?includeProviders=1&includeSettings=1&includeSharedSettings=1&includeSubscriptions=1
    2 [plextv] GET /api/v2/user?includeSettings=1
@@ -111,12 +111,12 @@
    1 [pms] GET /photo/:/transcode?height=1908&minSize=1&upscale=0&url=/library/metadata/1409/art/<now>&width=1206
    1 [pms] GET /photo/:/transcode?height=1908&minSize=1&upscale=0&url=/library/metadata/1410/art/<now>&width=1206
    1 [pms] GET /photo/:/transcode?height=1908&minSize=1&upscale=0&url=/library/metadata/1412/art/<now>&width=1206
-   1 [pms] GET /photo/:/transcode?height=531&minSize=1&upscale=0&url=/library/collections/800000/composite/<now>&width=354
-   1 [pms] GET /photo/:/transcode?height=531&minSize=1&upscale=0&url=/library/collections/800001/composite/<now>&width=354
-   1 [pms] GET /photo/:/transcode?height=531&minSize=1&upscale=0&url=/library/collections/800002/composite/<now>&width=354
-   1 [pms] GET /photo/:/transcode?height=531&minSize=1&upscale=0&url=/library/collections/800003/composite/<now>&width=354
-   1 [pms] GET /photo/:/transcode?height=531&minSize=1&upscale=0&url=/library/collections/800004/composite/<now>&width=354
-   1 [pms] GET /photo/:/transcode?height=531&minSize=1&upscale=0&url=/library/collections/800005/composite/<now>&width=354
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/collections/800000/composite/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/collections/800001/composite/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/collections/800002/composite/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/collections/800003/composite/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/collections/800004/composite/<now>&width=345
+   1 [pms] GET /photo/:/transcode?height=519&minSize=1&upscale=0&url=/library/collections/800005/composite/<now>&width=345
    1 [pms] GET /photo/:/transcode?height=585&minSize=1&upscale=0&url=/library/metadata/1051/thumb/<now>&width=390
    1 [pms] GET /photo/:/transcode?height=585&minSize=1&upscale=0&url=/library/metadata/1160/thumb/<now>&width=390
    1 [pms] GET /photo/:/transcode?height=585&minSize=1&upscale=0&url=/library/metadata/1289/thumb/<now>&width=390

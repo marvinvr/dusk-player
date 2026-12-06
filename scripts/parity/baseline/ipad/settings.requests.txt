@@ -1,5 +1,5 @@
    1 [plextv] GET /api/v2/home/users
- 1-2 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
+   1 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
    2 [plextv] GET /api/v2/user
    2 [plextv] GET /api/v2/user?includeProviders=1&includeSettings=1&includeSharedSettings=1&includeSubscriptions=1
    2 [plextv] GET /api/v2/user?includeSettings=1
@@ -108,7 +108,6 @@
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1151/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1160/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1187/thumb/<now>&width=260
-   1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1202/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1233/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1259/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1289/thumb/<now>&width=260

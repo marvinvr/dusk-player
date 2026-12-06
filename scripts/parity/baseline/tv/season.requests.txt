@@ -7,78 +7,78 @@
    1 [plextv] GET /user
    2 [pms] GET /hubs/continueWatching?includeGuids=1
    2 [pms] GET /hubs/sections/1/recentlyAdded?X-Plex-Container-Size=15&X-Plex-Container-Start=0&includeGuids=1
-   2 [pms] GET /hubs/sections/2/recentlyAdded?X-Plex-Container-Size=15&X-Plex-Container-Start=0&includeGuids=1
+ 1-2 [pms] GET /hubs/sections/2/recentlyAdded?X-Plex-Container-Size=15&X-Plex-Container-Start=0&includeGuids=1
    2 [pms] GET /hubs?includeGuids=1
    1 [pms] GET /identity
-   2 [pms] GET /library/metadata/1004?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1056?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1066?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1077?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1089?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1098?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1152?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1153?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1154?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1176?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1179?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1191?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1199?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1217?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1242?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1255?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1260?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1265?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1301/children
+ 1-2 [pms] GET /library/metadata/1004?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1056?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1066?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1077?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1089?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1098?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1152?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1153?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1154?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1176?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1179?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1191?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1199?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1217?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1242?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1255?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1260?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1265?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1301/children
    1 [pms] GET /library/metadata/1301/extras
-   2 [pms] GET /library/metadata/1301?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1311?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1313?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1314?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1319?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1332?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1333?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1335?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1343?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1349?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1357?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1364?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1368?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1378?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1385?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1407?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1413?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1415?includeGuids=1&includeMarkers=1
-   2 [pms] GET /library/metadata/1418?includeGuids=1&includeMarkers=1
-   4 [pms] GET /library/metadata/750001/children
+ 1-2 [pms] GET /library/metadata/1301?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1311?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1313?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1314?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1319?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1332?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1333?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1335?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1343?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1349?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1357?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1364?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1368?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1378?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1385?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1407?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1413?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1415?includeGuids=1&includeMarkers=1
+ 1-2 [pms] GET /library/metadata/1418?includeGuids=1&includeMarkers=1
+ 2-4 [pms] GET /library/metadata/750001/children
    1 [pms] GET /library/metadata/750001/extras
-   3 [pms] GET /library/metadata/750001?includeGuids=1&includeMarkers=1
+ 2-3 [pms] GET /library/metadata/750001?includeGuids=1&includeMarkers=1
    1 [pms] GET /library/metadata/750002/extras
-   4 [pms] GET /library/metadata/750002?includeGuids=1&includeMarkers=1
+ 2-4 [pms] GET /library/metadata/750002?includeGuids=1&includeMarkers=1
    3 [pms] GET /library/sections
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=102
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=108
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=113
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=122
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=102&sort=titleSort
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=108&sort=titleSort
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=113&sort=titleSort
-   2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=122&sort=titleSort
+ 1-2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=102
+ 1-2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=108
+ 1-2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=113
+   1 [pms] GET /library/sections/1/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=122
+   1 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=102&sort=titleSort
+ 1-2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=108&sort=titleSort
+ 1-2 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=113&sort=titleSort
+   1 [pms] GET /library/sections/1/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=122&sort=titleSort
    1 [pms] GET /library/sections/1/all?X-Plex-Container-Size=30&X-Plex-Container-Start=0&sort=addedAt:desc
    1 [pms] GET /library/sections/1/all?X-Plex-Container-Size=80&X-Plex-Container-Start=0&sort=lastViewedAt:desc
    2 [pms] GET /library/sections/1/filters
-   2 [pms] GET /library/sections/1/genre
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=112
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=113
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=114
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=122
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=112&sort=titleSort
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=113&sort=titleSort
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=114&sort=titleSort
-   2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=122&sort=titleSort
+ 1-2 [pms] GET /library/sections/1/genre
+ 1-2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=112
+ 1-2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=113
+   1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=114
+   1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=122
+ 1-2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=112&sort=titleSort
+ 1-2 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=113&sort=titleSort
+   1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=114&sort=titleSort
+   1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=120&X-Plex-Container-Start=0&genre=122&sort=titleSort
    1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=30&X-Plex-Container-Start=0&sort=addedAt:desc
    1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=80&X-Plex-Container-Start=0&sort=lastViewedAt:desc
    2 [pms] GET /library/sections/2/filters
-   2 [pms] GET /library/sections/2/genre
+ 1-2 [pms] GET /library/sections/2/genre
    1 [pms] GET /media/providers
    1 [pms] GET /photo/:/transcode?height=1080&minSize=1&upscale=0&url=/library/metadata/1010/art/<now>&width=1920
    1 [pms] GET /photo/:/transcode?height=1080&minSize=1&upscale=0&url=/library/metadata/1012/art/<now>&width=1920
@@ -102,14 +102,14 @@
    1 [pms] GET /photo/:/transcode?height=203&minSize=1&upscale=0&url=/library/metadata/750003/thumb/<now>&width=360
    1 [pms] GET /photo/:/transcode?height=203&minSize=1&upscale=0&url=/library/metadata/750004/thumb/<now>&width=360
    1 [pms] GET /photo/:/transcode?height=203&minSize=1&upscale=0&url=/library/metadata/750005/thumb/<now>&width=360
-   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1002/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1023/thumb/<now>&width=232
-   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1024/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1029/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1035/thumb/<now>&width=232
+   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1036/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1041/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1048/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1051/thumb/<now>&width=232
+   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1062/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1065/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1073/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1075/thumb/<now>&width=232
@@ -123,9 +123,8 @@
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1105/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1108/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1116/thumb/<now>&width=232
-   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1121/thumb/<now>&width=232
+   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1129/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1131/thumb/<now>&width=232
-   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1140/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1147/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1151/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1156/thumb/<now>&width=232
@@ -140,8 +139,11 @@
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1201/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1202/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1206/thumb/<now>&width=232
+   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1210/thumb/<now>&width=232
+   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1231/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1233/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1234/thumb/<now>&width=232
+   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1249/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1252/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1258/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1259/thumb/<now>&width=232
@@ -149,7 +151,6 @@
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1277/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1289/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1292/thumb/<now>&width=232
-   1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1296/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1302/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1303/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1304/thumb/<now>&width=232
@@ -187,13 +188,13 @@
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1416/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1417/thumb/<now>&width=232
    1 [pms] GET /photo/:/transcode?height=348&minSize=1&upscale=0&url=/library/metadata/1418/thumb/<now>&width=232
- 1-2 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1010/thumb/<now>&width=380
+   1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1010/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1012/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1051/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1068/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1087/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1109/thumb/<now>&width=380
-   1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1115/thumb/<now>&width=380
+ 1-2 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1115/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1116/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1117/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1151/thumb/<now>&width=380
@@ -217,7 +218,7 @@
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1369/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1374/thumb/<now>&width=380
    1 [pms] GET /photo/:/transcode?height=570&minSize=1&upscale=0&url=/library/metadata/1417/thumb/<now>&width=380
-   1 [pms] GET /photo/:/transcode?height=657&minSize=1&upscale=0&url=/library/metadata/1301/art/<now>&width=1920
+   1 [pms] GET /photo/:/transcode?height=757&minSize=1&upscale=0&url=/library/metadata/1301/art/<now>&width=1920
    1 [pms] GET /playlists?playlistType=video
-   2 [pms] GET /status/sessions/history/all?X-Plex-Container-Size=200&X-Plex-Container-Start=0&accountId=1&librarySectionID=1&sort=viewedAt:desc&viewedAt>=<now-30d>
-   2 [pms] GET /status/sessions/history/all?X-Plex-Container-Size=200&X-Plex-Container-Start=0&accountId=1&librarySectionID=2&sort=viewedAt:desc&viewedAt>=<now-30d>
+ 1-2 [pms] GET /status/sessions/history/all?X-Plex-Container-Size=200&X-Plex-Container-Start=0&accountId=1&librarySectionID=1&sort=viewedAt:desc&viewedAt>=<now-30d>
+ 1-2 [pms] GET /status/sessions/history/all?X-Plex-Container-Size=200&X-Plex-Container-Start=0&accountId=1&librarySectionID=2&sort=viewedAt:desc&viewedAt>=<now-30d>

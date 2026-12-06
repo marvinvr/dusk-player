@@ -1,49 +1,19 @@
 {
-  "commit": "55a2ef6 (main; recorded from a local commit with identical app sources)",
+  "commit": "ad9c10a6e400296fbb7ff9ade865185fadc5ff0a",
   "app_trees": {
-    "Dusk": "a70c2b7cc596efa51ed6152396217dfe0659f45b",
+    "Dusk": "01e5d6edf427e8e38ea01ffdfc80b649749a2190",
     "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
-    "project.yml": "35f2ca6bc79071ad2dc406feec8a29c84cc43cbe"
+    "project.yml": "7ebc86cb9240dfce9979c392a89a5325f21c3d3e"
   },
   "app_sources_dirty": false,
   "xcode": "Xcode 27.2 Build version 27B52",
   "vlckit": "3.7.3-dusk3",
-  "date": "2026-11-28",
+  "vlckit_installed": "3.7.3-dusk3",
+  "date": "2026-12-06",
   "platforms": [
     "iphone",
     "ipad",
     "tv"
   ],
-  "runs": 3,
-  "vlckit_installed": "3.7.3-stock",
-  "verified_against": {
-    "commit": "2955518 (main, after J-00a and the 2026-11-27 player/search fixes)",
-    "app_trees": {
-      "Dusk": "80a4738c8ed184a8d8227548f89f826b149c438e",
-      "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
-      "project.yml": "35f2ca6bc79071ad2dc406feec8a29c84cc43cbe"
-    },
-    "date": "2026-11-28",
-    "result": "screens check: no difference on iphone, ipad, tv"
-  },
-  "rerecorded": [
-    {
-      "screen": "server-priority",
-      "platforms": [
-        "iphone",
-        "ipad",
-        "tv"
-      ],
-      "files": "png only (request logs unchanged)",
-      "date": "2026-11-28",
-      "package": "J-14",
-      "commit": "293de2cf (main, J-13) + J-14's uncommitted app changes, none of which touch Server Priority",
-      "app_trees_of_commit": {
-        "Dusk": "81df11d8f19b2addedd316f389a745345fc808db",
-        "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
-        "project.yml": "5554cf15ad691dd4ede4758cfa07bc6f8db9ac8b"
-      },
-      "why": "J-13 added the Add Server row, the one new Plex-visible row the plan allows (05-plan J-13). Merged from 3 runs; on Apple TV run 2 is stored because run 1 put the launch focus on the new row instead of the tab bar."
-    }
-  ]
+  "runs": 3
 }

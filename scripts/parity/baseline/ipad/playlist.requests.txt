@@ -1,5 +1,5 @@
    1 [plextv] GET /api/v2/home/users
- 1-2 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
+   1 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
    2 [plextv] GET /api/v2/user
    2 [plextv] GET /api/v2/user?includeProviders=1&includeSettings=1&includeSharedSettings=1&includeSubscriptions=1
    2 [plextv] GET /api/v2/user?includeSettings=1
@@ -106,8 +106,6 @@
    1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1409/art/<now>&width=2064
    1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1410/art/<now>&width=2064
    1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1412/art/<now>&width=2064
-   * [pms] GET /photo/:/transcode?height=310&minSize=1&upscale=0&url=/playlists/850001/composite/<now>&width=310
-   * [pms] GET /photo/:/transcode?height=310&minSize=1&upscale=0&url=/playlists/850002/composite/<now>&width=310
    1 [pms] GET /photo/:/transcode?height=360&minSize=1&upscale=0&url=/library/metadata/1001/art/<now>&width=640
    1 [pms] GET /photo/:/transcode?height=360&minSize=1&upscale=0&url=/library/metadata/1002/art/<now>&width=640
    1 [pms] GET /photo/:/transcode?height=360&minSize=1&upscale=0&url=/library/metadata/1003/art/<now>&width=640
@@ -116,11 +114,12 @@
    1 [pms] GET /photo/:/transcode?height=360&minSize=1&upscale=0&url=/library/metadata/1006/art/<now>&width=640
    1 [pms] GET /photo/:/transcode?height=360&minSize=1&upscale=0&url=/library/metadata/1007/art/<now>&width=640
    1 [pms] GET /photo/:/transcode?height=360&minSize=1&upscale=0&url=/library/metadata/1008/art/<now>&width=640
+   1 [pms] GET /photo/:/transcode?height=370&minSize=1&upscale=0&url=/playlists/850001/composite/<now>&width=370
+   1 [pms] GET /photo/:/transcode?height=370&minSize=1&upscale=0&url=/playlists/850002/composite/<now>&width=370
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1051/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1151/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1160/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1187/thumb/<now>&width=260
-   1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1202/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1233/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1259/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1289/thumb/<now>&width=260
