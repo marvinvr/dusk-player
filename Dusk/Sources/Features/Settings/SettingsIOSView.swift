@@ -295,7 +295,7 @@ struct SettingsIOSView: View {
                     titleVisibility: .visible
                 ) {
                     Button("Sign Out of Everything", role: .destructive) {
-                        media.signOutOfEverything()
+                        SettingsAccounts.signOutOfEverything(media, downloads: downloadManager)
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
@@ -325,10 +325,6 @@ struct SettingsIOSView: View {
                         media.signOut()
                     }
                     Button("Cancel", role: .cancel) {}
-                } message: {
-                    if let message = SettingsAccounts.soleAccountMessage(downloads: downloadManager) {
-                        Text(message)
-                    }
                 }
             }
             .listRowBackground(Color.duskSurface)
@@ -1252,7 +1248,7 @@ private struct SettingsAccountPage: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(SettingsAccounts.signOutMessage(row, media: media, downloads: downloadManager))
+                        Text(SettingsAccounts.signOutMessage(row, downloads: downloadManager))
                     }
                 } header: {
                     Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)

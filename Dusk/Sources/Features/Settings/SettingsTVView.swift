@@ -223,7 +223,7 @@ struct SettingsTVView: View {
                     titleVisibility: .visible
                 ) {
                     Button("Sign Out of Everything", role: .destructive) {
-                        media.signOutOfEverything()
+                        SettingsAccounts.signOutOfEverything(media, downloads: downloadManager)
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
@@ -665,7 +665,7 @@ private struct TVSettingsAccountPage: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(SettingsAccounts.signOutMessage(row, media: media, downloads: downloadManager))
+                        Text(SettingsAccounts.signOutMessage(row, downloads: downloadManager))
                     }
                 }
             }

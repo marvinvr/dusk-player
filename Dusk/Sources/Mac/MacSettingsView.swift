@@ -660,7 +660,7 @@ private struct MacAccountSettingsPane: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(soleAccountMessage)
+            Text("Dusk forgets this \(media.accountProductName) session and returns to sign-in.")
         }
         .confirmationDialog(
             pendingSignOut.map(SettingsAccounts.signOutTitle) ?? "",
@@ -676,7 +676,7 @@ private struct MacAccountSettingsPane: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { row in
-            Text(SettingsAccounts.signOutMessage(row, media: media, downloads: downloadManager))
+            Text(SettingsAccounts.signOutMessage(row, downloads: downloadManager))
         }
         .confirmationDialog(
             SettingsAccounts.signOutEverythingTitle,
@@ -684,7 +684,7 @@ private struct MacAccountSettingsPane: View {
             titleVisibility: .visible
         ) {
             Button("Sign Out of Everything", role: .destructive) {
-                media.signOutOfEverything()
+                SettingsAccounts.signOutOfEverything(media, downloads: downloadManager)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -734,13 +734,6 @@ private struct MacAccountSettingsPane: View {
         } header: {
             Text("Accounts")
         }
-    }
-
-    /// Today's message, plus the downloads that go with the account (D3).
-    private var soleAccountMessage: String {
-        let base = "Dusk forgets this \(media.accountProductName) session and returns to sign-in."
-        guard let downloads = SettingsAccounts.soleAccountMessage(downloads: downloadManager) else { return base }
-        return "\(base) \(downloads)"
     }
 
     private var homeUserPickerPresented: Binding<Bool> {

@@ -339,9 +339,10 @@ struct ContentView: View {
         isBootstrappingHome = false
     }
 
-    /// Signs out of the driving account (with one account, of everything).
-    /// Its downloads go with it (plan D3), so the user confirms first when
-    /// there are any; otherwise this is today's immediate sign-out.
+    /// Signs out of the driving account; with one account that is today's
+    /// immediate sign-out, which keeps the downloads. While other accounts
+    /// stay, the driving account's downloads go with it (plan D3), so the
+    /// user confirms first when there are any.
     private func signOut() {
         if SettingsAccounts.drivingAccountMessage(media: media, downloads: downloadManager) != nil {
             confirmsSigningOut = true

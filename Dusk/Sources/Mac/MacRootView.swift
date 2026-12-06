@@ -85,8 +85,14 @@ struct MacRootView: View {
         }
         #endif
         .alert(signOutTitle, isPresented: $bindableRouter.isSignOutConfirmationPresented) {
-            Button(media.accountRows.count > 1 ? "Sign Out of Everything" : "Sign Out", role: .destructive) {
-                media.signOutOfEverything()
+            if media.accountRows.count > 1 {
+                Button("Sign Out of Everything", role: .destructive) {
+                    SettingsAccounts.signOutOfEverything(media, downloads: downloadManager)
+                }
+            } else {
+                Button("Sign Out", role: .destructive) {
+                    media.signOut()
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -173,7 +179,7 @@ struct MacRootView: View {
     private var signOutMessage: String? {
         media.accountRows.count > 1
             ? SettingsAccounts.signOutEverythingMessage(downloads: downloadManager)
-            : SettingsAccounts.soleAccountMessage(downloads: downloadManager)
+            : nil
     }
 
     // MARK: - Split view

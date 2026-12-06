@@ -41,7 +41,7 @@ struct ServerPrioritySettingsView: View {
             } message: { row in
                 // Removing the server signs out of its account, whose
                 // downloads go with it (plan D3).
-                if let message = SettingsAccounts.removeServerMessage(serverID: row.id, downloads: downloadManager) {
+                if let message = SettingsAccounts.removeServerMessage(serverID: row.id, media: media, downloads: downloadManager) {
                     Text(message)
                 }
             }

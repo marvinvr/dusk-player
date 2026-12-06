@@ -1,9 +1,11 @@
 import Foundation
 
-/// The confirmation copy for signing out (docs/accounts/equal-accounts-plan.md
-/// §5, D3): one account, every account, or a Server Priority row that is its
-/// own account. Removing an account deletes the downloads from its servers, so
-/// a dialog that leads there says so whenever there are any.
+/// The confirmation copy and actions for signing out
+/// (docs/accounts/equal-accounts-plan.md §5, D3). Removing one of several
+/// accounts deletes the downloads from its servers, and Sign Out of
+/// Everything deletes every download (`DownloadManager`'s footprints), so a
+/// dialog that leads there says so whenever there are any. The one-account
+/// Sign Out keeps today's dialog and deletes nothing.
 @MainActor
 enum SettingsAccounts {
     /// "Sign out of ‹account›?"
@@ -14,44 +16,41 @@ enum SettingsAccounts {
     static let signOutEverythingTitle = "Sign out of everything?"
 
     /// One account of several: its servers leave, plus its downloads.
-    static func signOutMessage(_ row: AccountRow, media: MediaService, downloads: DownloadManager) -> String {
-        let summary = summary(of: downloads.storedRecords, onServers: serverIDs(of: row.id, media: media))
-        return ["Its servers leave Dusk.", summary.map { "Its \($0) will be deleted from this device." }]
-            .compactMap { $0 }
-            .joined(separator: " ")
+    static func signOutMessage(_ row: AccountRow, downloads: DownloadManager) -> String {
+        join("Its servers leave Dusk.", deletion(downloads.downloadFootprint(ofAccount: row.id), lead: "Its"))
     }
 
     static func signOutEverythingMessage(downloads: DownloadManager) -> String {
-        let summary = summary(of: downloads.storedRecords, onServers: nil)
-        return ["Dusk forgets every account and returns to sign-in.", summary.map { "All \($0) will be deleted from this device." }]
-            .compactMap { $0 }
-            .joined(separator: " ")
+        join(
+            "Dusk forgets every account and returns to sign-in.",
+            deletion(downloads.downloadFootprintOfEveryAccount, lead: "Your")
+        )
     }
 
-    /// The only account (the dialog that is otherwise today's, with no
-    /// message): nil unless there are downloads to delete.
-    static func soleAccountMessage(downloads: DownloadManager) -> String? {
-        summary(of: downloads.storedRecords, onServers: nil).map { "Your \($0) will be deleted from this device." }
+    /// Sign Out of Everything, confirmed: every download goes first, then
+    /// every account (EA-08's order).
+    static func signOutOfEverything(_ media: MediaService, downloads: DownloadManager) {
+        downloads.deleteDownloadsOfEveryAccount()
+        media.signOutOfEverything()
     }
 
-    /// The driving account leaves (the profile picker's and the recovery
-    /// screen's Sign Out): nil unless it has downloads.
+    /// The driving account leaving from the profile picker or the recovery
+    /// screen while other accounts stay: its downloads go with it. nil with
+    /// one account (a plain sign-out keeps them) or nothing to delete.
     static func drivingAccountMessage(media: MediaService, downloads: DownloadManager) -> String? {
         let rows = media.accountRows
-        guard rows.count > 1 else { return soleAccountMessage(downloads: downloads) }
-        guard let driving = rows.first(where: \.isDriving) else { return nil }
-        return summary(of: downloads.storedRecords, onServers: serverIDs(of: driving.id, media: media))
-            .map { "Its \($0) will be deleted from this device." }
+        guard rows.count > 1, let driving = rows.first(where: \.isDriving) else { return nil }
+        return deletion(downloads.downloadFootprint(ofAccount: driving.id), lead: "Its")
     }
 
     /// Server Priority's Remove (D4): the row is its own account.
-    static func removeServerMessage(serverID: String, downloads: DownloadManager) -> String? {
-        summary(of: downloads.storedRecords, onServers: [serverID])
-            .map { "Its \($0) will be deleted from this device." }
+    static func removeServerMessage(serverID: String, media: MediaService, downloads: DownloadManager) -> String? {
+        let account = media.owningAccount(forServer: serverID)
+        return deletion(downloads.downloadFootprint(ofAccount: account.account.id), lead: "Its")
     }
 
-    /// Signs out of the driving account; with one account that is signing
-    /// out of everything.
+    /// Signs out of the driving account; with one account that is today's
+    /// sign-out, which keeps the downloads.
     static func signOutOfDrivingAccount(_ media: MediaService) {
         let rows = media.accountRows
         guard rows.count > 1, let driving = rows.first(where: \.isDriving) else {
@@ -61,23 +60,20 @@ enum SettingsAccounts {
         Task { await media.removeAccount(driving.id) }
     }
 
-    // MARK: - Downloads
+    // MARK: - Copy
 
-    /// The servers whose downloads go with the account.
-    private static func serverIDs(of accountID: String, media: MediaService) -> Set<String> {
-        guard let account = media.signedInAccount(id: accountID) else { return [] }
-        return media.serverIDs(of: account)
+    /// "Its 3 downloads (4.2 GB) will be deleted from this device."; nil when
+    /// nothing would be.
+    private static func deletion(_ footprint: AccountDownloads.Footprint, lead: String) -> String? {
+        guard footprint.count > 0 else { return nil }
+        var downloads = footprint.count == 1 ? "1 download" : "\(footprint.count) downloads"
+        if footprint.bytes > 0 {
+            downloads += " (\(ByteCountFormatter.string(fromByteCount: footprint.bytes, countStyle: .file)))"
+        }
+        return "\(lead) \(downloads) will be deleted from this device."
     }
 
-    /// "3 downloads (4.2 GB)", "1 download"; nil when there are none. Every
-    /// profile's downloads count: they go with the account's servers.
-    /// `servers` nil: every download.
-    static func summary(of records: [DownloadedMediaRecord], onServers servers: Set<String>?) -> String? {
-        let matching = records.filter { servers?.contains($0.serverID) ?? true }
-        guard !matching.isEmpty else { return nil }
-        let count = matching.count == 1 ? "1 download" : "\(matching.count) downloads"
-        let bytes = matching.reduce(Int64(0)) { $0 + max($1.downloadedBytes, 0) }
-        guard bytes > 0 else { return count }
-        return "\(count) (\(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)))"
+    private static func join(_ first: String, _ second: String?) -> String {
+        [first, second].compactMap { $0 }.joined(separator: " ")
     }
 }
