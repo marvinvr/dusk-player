@@ -48,6 +48,7 @@ enum ScreenshotMode {
         static let guideMoves = "DuskScreenshotGuideMoves"
         static let guideOffset = "DuskScreenshotGuideOffsetMinutes"
         static let guideRow = "DuskScreenshotGuideRow"
+        static let recommendationDay = "DuskScreenshotRecommendationDay"
     }
 
     private static var defaults: UserDefaults { .standard }
@@ -210,6 +211,14 @@ enum ScreenshotMode {
     static var frozenUpNextSeconds: Int? {
         guard isActive, defaults.object(forKey: Key.upNext) != nil else { return nil }
         return max(defaults.integer(forKey: Key.upNext), 1)
+    }
+
+    /// The day Home and library recommendations seed their daily rotation
+    /// with. Pinned in screenshot mode so the same rows load on every day;
+    /// `-DuskScreenshotRecommendationDay yyyy-MM-dd` picks another.
+    static var recommendationDay: String? {
+        guard isActive else { return nil }
+        return defaults.string(forKey: Key.recommendationDay)?.nilIfEmpty ?? "2026-01-01"
     }
 
     /// `-DuskScreenshotHeroIndex <n>`: the iOS/iPadOS Home hero opens on that

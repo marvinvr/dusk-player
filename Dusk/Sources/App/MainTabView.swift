@@ -536,6 +536,11 @@ private extension MainTabView {
                 }
                 if selectedTab != destination.tab {
                     selectedTab = destination.tab
+                    // iPad Settings sets its sidebar inset from its root page,
+                    // so that page appears first, as when someone opens a row.
+                    if destination.tab == .settings, !destination.routes.isEmpty {
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
                 }
                 setPath(NavigationPath(destination.routes), for: destination.tab)
                 ScreenshotMode.pendingSheet = destination.sheet

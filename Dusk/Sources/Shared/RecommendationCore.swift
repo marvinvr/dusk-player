@@ -124,8 +124,17 @@ struct RecommendationSeededRandomizer {
             seedParts.append(seedScope)
         }
         seedParts.append(value)
-        seedParts.append(formatter.string(from: nowProvider()))
+        seedParts.append(Self.pinnedDay ?? formatter.string(from: nowProvider()))
         return stableHash(seedParts.joined(separator: "|"))
+    }
+
+    /// Screenshot mode's fixed day, so captures do not change at midnight.
+    private static var pinnedDay: String? {
+        #if DEBUG
+        ScreenshotMode.recommendationDay
+        #else
+        nil
+        #endif
     }
 
     func rotatedPageOrder(pageCount: Int, seed: UInt64) -> [Int] {

@@ -35,6 +35,7 @@ by launch arguments:
 | `-DuskScreenshotUpNext <seconds>` | Episode player shot: raises the full-screen Up Next for the next episode; every Up Next countdown stops at that many seconds |
 | `-DuskScreenshotHeroIndex <n>` | iOS/iPadOS Home hero opens on item `n` instead of the first (rotation is off in screenshot mode) |
 | `-DuskScreenshotHeroRotation <seconds>` | the Home hero auto-rotates in screenshot mode at that interval (min 0.5 s), for checking rotation and wraps in the simulator |
+| `-DuskScreenshotRecommendationDay yyyy-MM-dd` | the day Home and library recommendations seed their daily rotation with; screenshot mode pins it to 2026-01-01 so captures and the parity gates load the same rows every day |
 | `-DuskScreenshotTVInputs "wait:3500,up,panel:subtitles"` | tvOS player: synthetic Siri Remote input (`pan:<points>` leaves the play bar scrubbing) |
 | `-DuskScreenshotCaptureFile <png>` / `-DuskScreenshotCaptureAfter <s>` | Mac: after `s` seconds the app writes its main window (plus its own menus over it) to `<png>` via ScreenCaptureKit and quits (`Mac/MacScreenshotRouting.swift`) |
 | `-DuskScreenshotPlayerMenu media\|more` | Mac player: that play-bar menu opens on its own once its rows settle and stays open |
