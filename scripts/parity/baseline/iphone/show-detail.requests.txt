@@ -1,5 +1,5 @@
    1 [plextv] GET /api/v2/home/users
- 1-2 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
+   2 [plextv] GET /api/v2/resources?includeHttps=1&includeRelay=1
    2 [plextv] GET /api/v2/user
    2 [plextv] GET /api/v2/user?includeProviders=1&includeSettings=1&includeSharedSettings=1&includeSubscriptions=1
    2 [plextv] GET /api/v2/user?includeSettings=1

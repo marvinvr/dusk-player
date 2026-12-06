@@ -1,7 +1,7 @@
 {
-  "commit": "ad9c10a6e400296fbb7ff9ade865185fadc5ff0a",
+  "commit": "b924ca45 (ea/baseline before its rebase on main af4526dd; app_trees name the recorded sources)",
   "app_trees": {
-    "Dusk": "01e5d6edf427e8e38ea01ffdfc80b649749a2190",
+    "Dusk": "0ec18e59394d665b98044392b153c902738b31aa",
     "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
     "project.yml": "7ebc86cb9240dfce9979c392a89a5325f21c3d3e"
   },
@@ -15,5 +15,70 @@
     "ipad",
     "tv"
   ],
-  "runs": 3
+  "runs": 3,
+  "why": "Main changed these screens on purpose after 55a2ef6 (iPhone, iPad and Apple TV layouts, detail heroes, smart collections, Server Priority rows, tvOS detail actions); screenshot mode now pins the recommendation day",
+  "more_runs": {
+    "iphone/playlist.requests.txt": "merged from 6 runs on the same tree: the Playlists list behind the pushed playlist loads both list covers in about 4 runs of 6, and the 3 recorded runs had none"
+  },
+  "verified_against": {
+    "commit": "9681916b (ea/baseline rebased on main af4526dd, with EA-01)",
+    "app_trees": {
+      "Dusk": "cb161f024a21b0c23b99c5113e5056d72e703676",
+      "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
+      "project.yml": "7ebc86cb9240dfce9979c392a89a5325f21c3d3e"
+    },
+    "date": "2026-12-06",
+    "result": "screens check: no difference on iphone, ipad, tv"
+  },
+  "history": [
+    {
+      "commit": "55a2ef6 (main; recorded from a local commit with identical app sources)",
+      "app_trees": {
+        "Dusk": "a70c2b7cc596efa51ed6152396217dfe0659f45b",
+        "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
+        "project.yml": "35f2ca6bc79071ad2dc406feec8a29c84cc43cbe"
+      },
+      "app_sources_dirty": false,
+      "xcode": "Xcode 27.2 Build version 27B52",
+      "vlckit": "3.7.3-dusk3",
+      "date": "2026-11-28",
+      "platforms": [
+        "iphone",
+        "ipad",
+        "tv"
+      ],
+      "runs": 3,
+      "vlckit_installed": "3.7.3-stock",
+      "verified_against": {
+        "commit": "2955518 (main, after J-00a and the 2026-11-27 player/search fixes)",
+        "app_trees": {
+          "Dusk": "80a4738c8ed184a8d8227548f89f826b149c438e",
+          "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
+          "project.yml": "35f2ca6bc79071ad2dc406feec8a29c84cc43cbe"
+        },
+        "date": "2026-11-28",
+        "result": "screens check: no difference on iphone, ipad, tv"
+      },
+      "rerecorded": [
+        {
+          "screen": "server-priority",
+          "platforms": [
+            "iphone",
+            "ipad",
+            "tv"
+          ],
+          "files": "png only (request logs unchanged)",
+          "date": "2026-11-28",
+          "package": "J-14",
+          "commit": "293de2cf (main, J-13) + J-14's uncommitted app changes, none of which touch Server Priority",
+          "app_trees_of_commit": {
+            "Dusk": "81df11d8f19b2addedd316f389a745345fc808db",
+            "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
+            "project.yml": "5554cf15ad691dd4ede4758cfa07bc6f8db9ac8b"
+          },
+          "why": "J-13 added the Add Server row, the one new Plex-visible row the plan allows (05-plan J-13). Merged from 3 runs; on Apple TV run 2 is stored because run 1 put the launch focus on the new row instead of the tab bar."
+        }
+      ]
+    }
+  ]
 }

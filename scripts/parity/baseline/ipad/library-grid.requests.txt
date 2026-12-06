@@ -68,7 +68,7 @@
    4 [pms] GET /library/sections/1/filters
    1 [pms] GET /library/sections/1/firstCharacter
    3 [pms] GET /library/sections/1/genre
-   1 [pms] GET /library/sections/1/prefs
+ 1-2 [pms] GET /library/sections/1/prefs
    1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=112
    1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=113
    1 [pms] GET /library/sections/2/all?X-Plex-Container-Size=1&X-Plex-Container-Start=0&genre=114
@@ -98,57 +98,57 @@
    1 [pms] GET /photo/:/transcode?height=2236&minSize=1&upscale=0&url=/library/metadata/1409/art/<now>&width=2064
    1 [pms] GET /photo/:/transcode?height=2236&minSize=1&upscale=0&url=/library/metadata/1410/art/<now>&width=2064
    1 [pms] GET /photo/:/transcode?height=2236&minSize=1&upscale=0&url=/library/metadata/1412/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1010/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1012/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1068/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1087/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1109/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1115/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1117/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1259/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1310/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1322/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1361/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1364/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1365/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1409/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1410/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1412/art/<now>&width=2064
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1003/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1005/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1007/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1010/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1018/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1027/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1049/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1061/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1069/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1085/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1087/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1093/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1096/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1102/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1129/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1131/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1134/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1135/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1144/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1146/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1148/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1158/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1177/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1213/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1238/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1246/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1253/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1254/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1256/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1270/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1273/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1277/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1291/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1294/thumb/<now>&width=256
-   1 [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1297/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1010/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1012/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1068/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1087/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1109/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1115/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1117/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1259/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1310/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1322/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1361/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1364/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1365/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1409/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1410/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=2340&minSize=1&upscale=0&url=/library/metadata/1412/art/<now>&width=2064
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1003/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1005/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1007/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1010/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1018/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1027/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1049/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1061/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1069/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1085/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1087/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1093/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1096/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1102/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1129/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1131/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1134/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1135/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1144/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1146/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1148/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1158/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1177/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1213/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1238/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1246/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1253/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1254/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1256/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1270/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1273/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1277/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1291/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1294/thumb/<now>&width=256
+   * [pms] GET /photo/:/transcode?height=384&minSize=1&upscale=0&url=/library/metadata/1297/thumb/<now>&width=256
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1051/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1151/thumb/<now>&width=260
    1 [pms] GET /photo/:/transcode?height=390&minSize=1&upscale=0&url=/library/metadata/1160/thumb/<now>&width=260
@@ -163,7 +163,7 @@
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1018/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1027/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1049/thumb/<now>&width=296
-   1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1061/thumb/<now>&width=296
+   * [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1061/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1069/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1085/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1087/thumb/<now>&width=296
@@ -174,22 +174,22 @@
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1131/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1134/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1135/thumb/<now>&width=296
-   1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1144/thumb/<now>&width=296
+   * [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1144/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1146/thumb/<now>&width=296
-   1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1148/thumb/<now>&width=296
+   * [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1148/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1158/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1177/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1213/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1238/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1246/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1253/thumb/<now>&width=296
-   1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1254/thumb/<now>&width=296
+   * [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1254/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1256/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1270/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1273/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1277/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1291/thumb/<now>&width=296
-   1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1294/thumb/<now>&width=296
+   * [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1294/thumb/<now>&width=296
    1 [pms] GET /photo/:/transcode?height=444&minSize=1&upscale=0&url=/library/metadata/1297/thumb/<now>&width=296
    1 [pms] GET /playlists?playlistType=video
    2 [pms] GET /status/sessions/history/all?X-Plex-Container-Size=200&X-Plex-Container-Start=0&accountId=1&librarySectionID=1&sort=viewedAt:desc&viewedAt>=<now-30d>

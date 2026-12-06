@@ -1,19 +1,32 @@
 # Phase 0 parity gate
 
 Tools for the "zero behaviour change" gate in
-[`docs/jellyfin/05-plan.md` §3](../../docs/jellyfin/05-plan.md). The baseline
-was recorded on the tree before P0-01. A difference means the package has a
-bug. Never re-record to make one go away. Re-recording is only legitimate on
-app sources identical to the baseline, for example after an Xcode or
-simulator runtime update. `baseline/recorded.json` names them by tree hash
-(`app_trees` for `Dusk/`, `DuskTopShelf/`, `project.yml`). The tree was main
-at `55a2ef6`. Check out such a tree, record, then return.
+[`docs/jellyfin/05-plan.md` §3](../../docs/jellyfin/05-plan.md). A difference
+means the change has a bug. Never re-record to make one go away. Re-recording
+is only legitimate on app sources identical to the baseline, for example after
+an Xcode or simulator runtime update, or on main after commits that change
+screens on purpose, each difference traced to its commit.
+`baseline/recorded.json` names the recorded tree by hash (`app_trees` for
+`Dusk/`, `DuskTopShelf/`, `project.yml`). Record mode moves the recording it
+replaces into `history`, with its notes, and keeps `--why`.
+
+The baseline was first recorded on main at `55a2ef6`, the tree before P0-01.
+On 2026-12-06 it was re-recorded on main for the screens main had changed
+on purpose since then: the iPhone, iPad and Apple TV layouts (30d02d55,
+9dce7b87, 89b1cc09, 11f14d32), the detail heroes (f0e88ef7), smart
+collections (5855bd86) and the tvOS detail actions (b0c7f976).
+
+Screenshot mode seeds the daily recommendation rotation with a fixed day
+(2026-01-01, `-DuskScreenshotRecommendationDay`). Before that, Home and library
+recommendations changed at midnight, and so did every Apple TV screen, which
+keeps Home mounted underneath.
 
 The one exception is a screen that Phase J changes on purpose, for a
 Plex-only install as well. It is re-recorded on the tree that made the change,
 and only its PNGs are replaced. Its request log and `recorded.json` keep
 describing the original tree; `recorded.json` → `rerecorded` lists each such
-screen with its tree and the reason:
+screen with its tree and the reason. Since the 2026-12-06 re-record this
+entry is in `history`:
 
 - 2026-11-28, J-14: `server-priority` on iPhone, iPad and Apple TV. J-13 added
   the Add Server row (05-plan J-13, "a Plex-only install shows no new UI
@@ -90,7 +103,9 @@ diff images plus `.requests.diff`.
   Apple TV). Across the 3 baseline runs the worst noise was 1, 28 and 8 px.
   The capture waits for two frames 1.5 s apart to agree, so a running
   transition is never stored. `masks` black out the app version on Settings,
-  which `main` bumps independently. `record` refuses near-uniform frames,
+  which `main` bumps independently; `platform_masks` black out the iPad
+  status bar date and the iPhone home indicator, which is on screen or not
+  depending on when the capture lands. `record` refuses near-uniform frames,
   such as black pushes or blank launches.
 - **`check`.** It refuses to compare when Xcode differs from `recorded.json`.
 
@@ -154,8 +169,9 @@ and server ids, so it stays in `~/.cache/dusk-parity`. Plex-demo is live and
 shared, so after T-0 changes its data or the comparison user's state,
 re-record the G6 baseline on the baseline commit first.
 
-The baseline was recorded on iPhone from two runs on 2026-11-27. Record
-Apple TV with `PLATFORMS=tv smoke_plex.sh record` if you need it.
+The baseline was re-recorded on iPhone from three runs on 2026-12-06 on main
+(the 2026-11-27 recording is in `recorded.json` → `history`). Record Apple TV
+with `PLATFORMS=tv smoke_plex.sh record` if you need it.
 
 On the simulator, `play-remux` (title 10, E-AC-3 JOC HDR10) direct-plays: the
 simulator's display is SDR (`AVPlayer.eligibleForHDRPlayback` is false), so the
@@ -168,8 +184,9 @@ The remux path is covered by `play-dv7-atmos` (item 17) and `play-dv7-truehd`
 ladder treat the display as HDR. Their logs show the part stream selection
 (`PUT /library/parts/<id>`, answered by the proxy itself and never sent to
 plex-demo), the `/video/:/transcode/universal/decision`, `start.m3u8`,
-segments and `stop`. Their baseline is separate, recorded on 2026-11-28 from
-three runs on the tree just before P0-19 plus the same seam, in
+segments and `stop`. Since 9d55fd93 the decision asks for FLAC first. Their
+baseline is separate, re-recorded on 2026-12-06 from the same three runs as
+the main G6 baseline (first recorded on 2026-11-28, now in its `history`), in
 `~/.cache/dusk-parity/smoke-baseline-remux`:
 
 ```bash
@@ -177,9 +194,8 @@ scripts/parity/smoke_plex.sh check --screens play-dv7-atmos,play-dv7-truehd \
   --baseline ~/.cache/dusk-parity/smoke-baseline-remux
 ```
 
-Their two request logs are also copied into the main G6 baseline, so a plain
-`smoke_plex.sh check` includes them (`recorded.json` there still describes
-the other screens). What the simulator still cannot show is what a device does after the
+The main G6 baseline records them as well, so a plain `smoke_plex.sh check`
+includes them. What the simulator still cannot show is what a device does after the
 decision (HDR output, the Dolby Vision 7 → 8.1 proxy's loopback connection).
 
 Not covered by G6 yet: the steps of the 05 §3 G6 list that need UI input
