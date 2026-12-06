@@ -18,6 +18,9 @@ final class SeerrService {
     private(set) var configuredPlexServerID: String?
     private(set) var currentUser: SeerrUser?
     private(set) var publicSettings: SeerrPublicSettings?
+    /// The settings of the Seerr the connect prompt is about to connect to,
+    /// read by `resolveServerURL`: they pick the account that signs in.
+    private var probedSettings: SeerrPublicSettings?
     private(set) var isConnecting = false
     private(set) var lastConnectionError: String?
 
@@ -87,20 +90,30 @@ final class SeerrService {
         return "Not configured"
     }
 
-    /// The signed-in account's product name ("Plex", "Jellyfin"), for copy.
+    /// The account that signs in to this Seerr (`MediaService.seerrAccount`):
+    /// the one owning the bound server, else the first that Seerr accepts.
+    private var signInAccount: any MediaAccountProvider {
+        media.seerrAccount(
+            boundTo: configuredPlexServerID ?? media.seerrBindingServerID,
+            settings: probedSettings ?? publicSettings
+        )
+    }
+
+    /// The signing-in account's product name ("Plex", "Jellyfin"), for copy.
     var accountName: String {
-        media.accountProductName
+        signInAccount.account.displayName
     }
 
     /// Set when connecting asks for the account's password (Jellyfin): the
     /// connect prompt shows a password field for this user name.
     var passwordPrompt: SeerrPasswordPrompt? {
-        media.seerrAuth.passwordPrompt
+        signInAccount.seerrAuth.passwordPrompt
     }
 
     func contextDidChange() async {
         currentUser = nil
         publicSettings = nil
+        probedSettings = nil
         lastConnectionError = nil
 
         guard media.isAuthenticated else {
@@ -123,11 +136,7 @@ final class SeerrService {
     /// has a `passwordPrompt`; it is kept with the session for re-signing in.
     func connect(serverURLString: String, password: String? = nil) async throws {
         guard !isConnecting else { return }
-        let auth = media.seerrAuth
-        let storedPassword = auth.passwordPrompt != nil ? password : nil
-        guard let profileID = media.activeProfileID,
-              let serverID = media.seerrBindingServerID,
-              let login = auth.login(password: storedPassword) else {
+        guard let profileID = media.activeProfileID else {
             throw SeerrServiceError.notConnected(account: accountName)
         }
 
@@ -142,6 +151,17 @@ final class SeerrService {
             path: "api/v1/settings/public",
             cookies: &cookies
         )
+        let account = media.seerrAccount(
+            boundTo: configuredPlexServerID ?? media.seerrBindingServerID,
+            settings: settings
+        )
+        let auth = account.seerrAuth
+        let accountName = account.account.displayName
+        let storedPassword = auth.passwordPrompt != nil ? password : nil
+        guard let serverID = media.seerrServerID(for: account),
+              let login = auth.login(password: storedPassword) else {
+            throw SeerrServiceError.notConnected(account: accountName)
+        }
 
         let user: SeerrUser
         do {
@@ -163,6 +183,7 @@ final class SeerrService {
         configuredBaseURL = baseURL
         configuredPlexServerID = serverID
         publicSettings = settings
+        probedSettings = nil
         currentUser = user
         persistConfiguration()
         storedSessions.removeAll {
@@ -196,9 +217,14 @@ final class SeerrService {
             )
             // A fresh Seerr has no media server yet. Its first sign-in creates
             // the admin, so `initialized` is not required here.
-            guard media.seerrAuth.accepts(resolved.settings) else {
-                throw SeerrServiceError.mediaServerLoginUnavailable(account: accountName)
+            let account = media.seerrAccount(
+                boundTo: configuredPlexServerID ?? media.seerrBindingServerID,
+                settings: resolved.settings
+            )
+            guard account.seerrAuth.accepts(resolved.settings) else {
+                throw SeerrServiceError.mediaServerLoginUnavailable(account: account.account.displayName)
             }
+            probedSettings = resolved.settings
             return resolved.baseURL
         } catch let error as SeerrServiceError {
             if permission == .denied, error.isReachabilityFailure {
@@ -239,6 +265,7 @@ final class SeerrService {
         configuredPlexServerID = nil
         currentUser = nil
         publicSettings = nil
+        probedSettings = nil
         lastConnectionError = nil
         UserDefaults.standard.removeObject(forKey: Self.defaultsBaseURLKey)
         UserDefaults.standard.removeObject(forKey: Self.defaultsServerIDKey)
@@ -440,7 +467,9 @@ final class SeerrService {
         baseURL: URL,
         stored: inout SeerrStoredSession
     ) async throws {
-        guard let login = media.seerrAuth.login(password: stored.password) else {
+        let account = media.seerrAccount(boundTo: stored.serverID, settings: publicSettings)
+        let accountName = account.account.displayName
+        guard let login = account.seerrAuth.login(password: stored.password) else {
             throw SeerrServiceError.notConnected(account: accountName)
         }
         stored.cookies.removeValue(forKey: "connect.sid")

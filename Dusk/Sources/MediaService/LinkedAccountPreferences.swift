@@ -1,10 +1,10 @@
 import Foundation
 
-/// Library order and hidden libraries across the signed-in accounts
-/// (docs/jellyfin/04-architecture.md §17): the driving account's route first,
-/// then one per other account (`MediaService.accountPreferences`). Used only
-/// with more than one account; otherwise the account's own facet is used
-/// directly, unchanged.
+/// Library order, hidden libraries and language defaults across the
+/// signed-in accounts (docs/jellyfin/04-architecture.md §17, plan §4.3): one
+/// route per account, the driving account's first
+/// (`MediaService.accountPreferences`). Used only with more than one account;
+/// otherwise the account's own facet is used directly, unchanged.
 ///
 /// Each account keeps the relative order and hidden flags of its own servers'
 /// libraries where it always has (plex.tv, Jellyfin's `OrderedViews`). How the
@@ -13,12 +13,12 @@ import Foundation
 struct LinkedAccountPreferences: AccountPreferencesProviding {
     struct Route: Sendable {
         /// The account's servers. nil: every server no other route claims
-        /// (the primary account).
+        /// (the driving account).
         let serverIDs: Set<String>?
         let preferences: any AccountPreferencesProviding
     }
 
-    /// The primary account first.
+    /// The driving account first, then the roster order.
     let routes: [Route]
     /// The layout already in the store, for the accounts a write leaves alone.
     let current: AccountLibraryLayout
@@ -33,8 +33,8 @@ struct LinkedAccountPreferences: AccountPreferencesProviding {
         return !claimed.contains(serverID)
     }
 
-    /// The primary account's layout, then each linked account's. Only the
-    /// primary account's read failing is a failure; a linked account that
+    /// The driving account's layout, then each other account's. Only the
+    /// driving account's read failing is a failure; another account that
     /// cannot be read leaves its libraries in server order.
     @MainActor func libraryLayout() async throws -> AccountLibraryLayout {
         var entries: [AccountLibraryLayout.Entry] = []
@@ -46,7 +46,7 @@ struct LinkedAccountPreferences: AccountPreferencesProviding {
                 do {
                     layout = try await route.preferences.libraryLayout()
                 } catch {
-                    LibraryOrderStore.logFailure("read (linked account)", error: error)
+                    LibraryOrderStore.logFailure("read (other account)", error: error)
                     continue
                 }
             }
@@ -95,15 +95,23 @@ struct LinkedAccountPreferences: AccountPreferencesProviding {
         return combined()
     }
 
-    /// The primary account's, as before.
+    /// D5: the first account in the roster that offers language defaults.
+    /// Dusk writes none back to an account. An account whose read fails ends
+    /// the search with that failure, so a later account's languages never
+    /// stand in for an earlier one that is only unreachable.
     @MainActor func languageDefaults() async throws -> AccountLanguageDefaults? {
-        try await routes.first?.preferences.languageDefaults()
+        for route in routes {
+            if let defaults = try await route.preferences.languageDefaults() {
+                return defaults
+            }
+        }
+        return nil
     }
 }
 
 /// How the accounts' libraries interleave in the profile's library order
 /// (04 §17): the last order written from Dusk, as `Library.id`s. Device-local,
-/// per profile scope, written only while the profile has a linked account.
+/// per profile scope, written only while more than one account is signed in.
 ///
 /// - UserDefaults `LibraryInterleave.<scopeID>`: `[String]`.
 enum LibraryInterleaveStore {
@@ -128,7 +136,8 @@ enum LibraryInterleaveStore {
 struct LibraryInterleave: Sendable, Equatable {
     /// The stored order (`Library.id`s).
     let slots: [String]
-    /// The account a server belongs to (`"primary"` or a linked account id).
+    /// The account a server belongs to: another account's id; a server not
+    /// listed is the driving account's (`primaryOwner`).
     let owners: [String: String]
 
     static let primaryOwner = "primary"
