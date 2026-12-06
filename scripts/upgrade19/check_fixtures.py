@@ -47,6 +47,11 @@ IPV4 = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.]
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 URL_HOST = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://([^/:\s\"'?#]+)")
 LOCAL_HOST = re.compile(r"(?i)^(127\.\d+\.\d+\.\d+|localhost|\[?::1\]?|.*\.invalid|192\.0\.2\.\d+|198\.51\.100\.\d+|203\.0\.113\.\d+)$")
+# Anything that reads as a domain name. File names (.json, .jpg …) are not.
+DOMAIN = re.compile(r"(?i)\b(?:[a-z0-9-]+\.)+(?:bz|ch|com|net|org|io|de|tv|me|app|dev|cloud|co|uk|eu|xyz|lan|"
+                    r"local|home|arpa|direct|link|info|biz|us|nl|fr|at|it)\b")
+ALLOWED_DOMAIN = re.compile(r"(?i)(^|\.)(example\.(com|org|net)|plex\.tv|getdusk\.app|apple\.com|"
+                            r"com\.dusk-player\.app|dusk-player\.app)$|^com\.apple\.")
 # Hex ids (sha256 file names, machine identifiers) and UUID pieces are not tokens.
 NOT_A_TOKEN = re.compile(r"^[0-9a-f]+$|^[0-9A-F]+$|^[0-9]+$")
 
@@ -109,6 +114,9 @@ def check_file(path, hashes):
                 findings.append(f"{path.name}: URL host {match.group(1)}")
         if key in ("address", "host") and re.search(r"[A-Za-z]", value) and not LOCAL_HOST.match(value):
             findings.append(f"{path.name}: host name under '{key}'")
+        for match in DOMAIN.finditer(value):
+            if not ALLOWED_DOMAIN.search(match.group(0)):
+                findings.append(f"{path.name}: domain name {match.group(0)}")
         if PLEX_DIRECT.search(value):
             findings.append(f"{path.name}: plex.direct host")
         for match in IPV4.finditer(value):

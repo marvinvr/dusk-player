@@ -180,6 +180,7 @@ def cmd_sim(args):
         simctl("shutdown", entry["udid"], check=False, timeout=180)
         udid = simctl("clone", entry["udid"], SIM_PREFIX + args.target, timeout=900).stdout.strip()
         state["sims"][args.target] = {"udid": udid, "platform": entry["platform"], "from": args.name,
+                                      "installed": entry.get("installed"),
                                       "note": args.note or "",
                                       "created": datetime.datetime.now().isoformat(timespec="seconds")}
         save_state(state)
@@ -1245,6 +1246,7 @@ class Scrubber:
             user = json.loads(home) if isinstance(home, bytes) else {}
         except json.JSONDecodeError:
             user = {}
+        self.user_ids = {user["id"]} if isinstance(user.get("id"), int) else set()
         if user.get("uuid") and user["uuid"] not in self.map:
             self.map[user["uuid"]] = "u19member"
         for name in ("username", "title", "friendlyName", "email"):
@@ -1283,17 +1285,21 @@ class Scrubber:
         return host if self.LOCAL_HOSTS.match(host) else "u19-host.example.invalid"
 
     def text(self, value):
+        # Hosts first: a server named like its host name must not turn the
+        # host into a pseudonym with the domain left behind.
+        value = re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://)([^/:\s\"'?#]+)",
+                       lambda m: m.group(1) + self.host(m.group(2)), value)
         for original, pseudonym in sorted(self.map.items(), key=lambda kv: -len(kv[0])):
             value = value.replace(original, pseudonym)
         value = re.sub(r"(?i)(x-plex-token=)[^&\"'\s]+", r"\1<redacted>", value)
-        value = re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://)([^/:\s\"'?#]+)",
-                       lambda m: m.group(1) + self.host(m.group(2)), value)
         value = re.sub(r"(?i)[a-z0-9-]+(\.[a-z0-9-]+)*\.plex\.direct", "u19-host.example.invalid", value)
         value = re.sub(r"(?<![\d.])(?!127\.)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\d.])", "203.0.113.19", value)
         value = re.sub(r"[A-Za-z0-9._%+-]+@(?!example\.invalid)[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "u19@example.invalid", value)
         return value
 
     def value(self, value, key=""):
+        if key == "id" and isinstance(value, int) and value in self.user_ids:
+            return 19  # the account's Plex user id
         if isinstance(value, dict):
             return {self.text(k): self.value(v, k) for k, v in value.items()}
         if isinstance(value, list):
