@@ -16,6 +16,10 @@ struct MovieDetailView: View {
     /// geometry alone would open the page on it and drop Down onto whichever
     /// action is nearest its centre (as on the series page).
     @FocusState private var focusesPlay: Bool
+    #if os(tvOS)
+    /// The version picked in the hero dropdown; nil plays Play's own pick.
+    @State private var pickedVersionID: MoviePlaybackVersion.ID?
+    #endif
 
     private let horizontalPadding: CGFloat = DuskPosterMetrics.detailHorizontalPadding
 
@@ -300,9 +304,12 @@ struct MovieDetailView: View {
     @ViewBuilder
     private func actionButtons(_ details: MediaDetails) -> some View {
         #if os(tvOS)
-        HStack(spacing: detailHeroActionSpacing) {
+        // Like the iPad hero: Play (and the version dropdown) over the icon row.
+        DetailHeroTVActionStack {
             playButton(details)
                 .focused($focusesPlay)
+            versionDropdown(details)
+        } secondary: {
             trailerButton(details)
             downloadButton(details)
             subtitleSearchButton()
@@ -333,6 +340,19 @@ struct MovieDetailView: View {
     private func playButton(_ details: MediaDetails) -> some View {
         Button {
             guard !viewModel.isUsingCachedData || viewModel.isPlayableOffline else { return }
+            #if os(tvOS)
+            if let version = pickedVersion(details) {
+                Task {
+                    await playback.playVersion(
+                        id: version.details.id,
+                        mediaID: version.media.id,
+                        resumeOffsetMilliseconds: viewModel.resumeDetails?.resumeOffsetMs,
+                        placeholder: PlaybackPlaceholder(details: details)
+                    )
+                }
+                return
+            }
+            #endif
             Task {
                 await playback.play(
                     id: viewModel.resumeDetails?.id ?? details.id,
@@ -346,7 +366,8 @@ struct MovieDetailView: View {
             DetailHeroPrimaryActionButtonLabel(
                 title: viewModel.formattedResume.map { "Resume from \($0)" } ?? "Play",
                 systemImage: "play.fill",
-                fillsWidth: fillsActionWidth
+                fillsWidth: fillsActionWidth,
+                compactTitle: viewModel.formattedResume == nil ? nil : "Resume"
             )
         }
         .detailHeroNativePrimaryButtonStyle()
@@ -391,6 +412,40 @@ struct MovieDetailView: View {
             #endif
         }
     }
+
+    #if os(tvOS)
+    /// Beside Play when the movie has several versions (copies included):
+    /// shows what Play starts and lets the user pick another.
+    @ViewBuilder
+    private func versionDropdown(_ details: MediaDetails) -> some View {
+        let versions = viewModel.versions
+        if versions.count > 1, !viewModel.isUsingCachedData || viewModel.isPlayableOffline {
+            DetailHeroVersionDropdown<MoviePlaybackVersion.ID>(
+                options: versions.map { .init(id: $0.id, title: $0.label, detail: $0.detail) },
+                selection: (pickedVersion(details) ?? defaultVersion(details))?.id
+            ) { id in
+                pickedVersionID = id == defaultVersion(details)?.id ? nil : id
+            }
+        }
+    }
+
+    /// What Play starts with nothing picked: playback's own choice.
+    private func defaultVersion(_ details: MediaDetails) -> MoviePlaybackVersion? {
+        MoviePlaybackVersion.playDefault(
+            in: viewModel.versions,
+            playing: viewModel.resumeDetails?.id ?? details.id,
+            maxResolution: preferences.maxResolution,
+            preference: preferences.preferredVersion
+        )
+    }
+
+    /// The dropdown's pick while it still names a version of this movie (a
+    /// refresh can drop a copy) and the dropdown is shown.
+    private func pickedVersion(_ details: MediaDetails) -> MoviePlaybackVersion? {
+        guard let pickedVersionID, viewModel.versions.count > 1 else { return nil }
+        return viewModel.versions.first { $0.id == pickedVersionID }
+    }
+    #endif
 
     private func trailerButton(_ details: MediaDetails) -> some View {
         DetailTrailerHeroButton(
@@ -442,15 +497,9 @@ struct MovieDetailView: View {
         usesFullWidthDetailActionButtons(for: sizeClass)
     }
 
-    // The primary label fills its container on all iOS layouts (the action stack
-    // owns the final width); tvOS keeps content-sized buttons in an inline row.
-    private var fillsActionWidth: Bool {
-        #if os(tvOS)
-        false
-        #else
-        true
-        #endif
-    }
+    // The primary label fills its container: the action stack owns the final
+    // width on every platform (tvOS: the icon row's width, minus the dropdown).
+    private var fillsActionWidth: Bool { true }
 
     // MARK: - Summary
 

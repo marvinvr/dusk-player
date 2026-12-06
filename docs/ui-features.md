@@ -1200,8 +1200,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   Secondary actions (download, watched, go-to-show/season) are **icon-only**
   everywhere via `DetailHeroSecondaryIconLabel` + `detailHeroNativeSecondaryButtonStyle()`
   with an `.accessibilityLabel` (capsule pills on iOS, circles on tvOS). Pass the
-  same string as the label's `title`: on tvOS the focused button expands to icon +
-  title (#72) while the others stay round. On iOS wrap
+  same string as the label's `title` (the Mac tooltip). tvOS buttons keep their
+  circle when focused: the #72 label reveal was removed because the growing pill
+  read as a glitch. On iOS wrap
   the action block in `detailHeroActionStackFrame(isCompactPhone:)`. iPhone: one
   centered block as wide as the wider of 80% of the text column and the icon
   row's natural width; Play and the icon buttons (stretched through
@@ -1212,7 +1213,21 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   six 48 pt icons 12 apart) with a 24 pt gutter to the synopsis, the first
   section 40 pt under the actions, a taller hero (0.84 × the height, 520–900)
   and bigger rows (season posters ~131, extras 248, cast 88 in a 96 pt card,
-  episode stills up to 384 × 216). tvOS lays the icons out to the right
+  episode stills up to 384 × 216). The tvOS movie and series pages stack them
+  like the iPad (`DetailHeroTVActionStack`, `DetailHeroTVActions.swift`): Play
+  on top, the icons in one row under it, one width. The block is the wider of
+  the icon row's natural width and the top row's smallest width (Play at its
+  `compactTitle` "Resume" plus the dropdown); a wider top row spreads the icons
+  evenly, and secondaries that render nothing take no slot. When the item has
+  several versions, `DetailHeroVersionDropdown` sits right of Play: a native
+  menu of `playbackVersionTitle`s (a shared title gets the size appended) that
+  shows the version Play starts. With nothing picked that is
+  `MoviePlaybackVersion.playDefault` (movie: the copies on the played copy's
+  server, Preferred Version rules) or `StreamResolver.selectMediaVersion`
+  (episode), and Play keeps its normal `play(...)` call; a pick (kept per page,
+  per focused episode on the series page) makes Play call `playVersion` with
+  that media and the page's resume offset. The long-press "Play Version…"
+  pop-up is unchanged. Other tvOS detail pages lay the icons out to the right
   of the primary. Movie/Show/Season/Episode all expose a watched toggle; Show/Season
   toggle the whole show/season. Never fill or tint primary actions with a colour.
 - On tvOS, keep focusable detail rows in separate `.focusSection()` groups. Hero

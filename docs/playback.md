@@ -1330,7 +1330,8 @@ Same ladder, same acceptance rules; only the request differs
   part `size`, else lowest bitrate). No match (no 1080p version, no size or
   bitrate) falls back to Automatic. Only the playback coordinator's
   `resolveMediaVersion` passes it; pre-rolls and downloads stay on their own
-  targets, and Play Version still picks an exact version per play. Online movies
+  targets, and Play Version (and the tvOS hero version dropdown) still picks an
+  exact version per play. Online movies
   compare all copies on the selected server, including separate libraries;
   matching-duration copies carry the most advanced progress into the chosen file.
   Movie details list resolution, HDR/SDR (when known), total part size and library

@@ -143,8 +143,10 @@ poster** on every platform. Action buttons use the **native Liquid Glass** style
 * **iPad:** **two columns** — left: title artwork, the primary button, and the
   secondary icon row beneath it; right: the season/episode marker, metadata, and
   the synopsis. The synopsis renders here instead of as a section below the hero.
-* **tvOS:** a **left-aligned** column (title artwork, metadata) with a single
-  action row beneath it — primary plus the secondary icons to its right.
+* **tvOS:** a **left-aligned** column (title artwork, metadata) with the
+  actions beneath it. Movie and series pages stack them like the iPad: the
+  primary on top, the secondary icons in one row under it, both rows one width
+  (`DetailHeroTVActionStack`). Other tvOS detail pages keep one inline row.
 
 **Primary action (Play / Resume).**
 
@@ -163,8 +165,17 @@ poster** on every platform. Action buttons use the **native Liquid Glass** style
 * **Height:** `.controlSize(.regular)`, `.capsule` — deliberately short (tvOS used
   to be `.large`; it is now `.regular` too).
 * **Width:** iPhone → ~60% of the screen, **centered**; iPad → fills the hero's
-  left column (`detailHeroRegularActionMaxWidth` cap, ≈460pt); tvOS → a contained
-  `minWidth` (~260pt) so it does not hug the short label, leaving space to its right.
+  left column (`detailHeroRegularActionMaxWidth` cap, ≈460pt); tvOS movie/series
+  → the width of the icon row under it (the icons spread out evenly when the top
+  row needs more); other tvOS pages → a contained `minWidth` (~260pt) so it does
+  not hug the short label.
+* **Version dropdown (tvOS movie/series):** when the item has several versions,
+  a compact `.glass` menu button sits right of Play (`DetailHeroVersionDropdown`):
+  the short version title (resolution + HDR, as in Play Version) and a
+  `chevron.down`, sized to its widest option. It shows the version Play starts
+  (playback's own pick until the user chooses another) and a native menu with a
+  checkmark. Play + dropdown together take the icon row's width. A tight top row
+  shortens "Resume from 1h 12m" to "Resume" before it widens the block.
 * **Label:** keep it simple. Show and Season say **"Play"**; **Resume** names the
   episode it picks up on iOS ("Resume S1 · E3" on a show, "Resume Episode 3" on a
   season). The tvOS series page keeps a plain "Resume".
@@ -173,15 +184,15 @@ poster** on every platform. Action buttons use the **native Liquid Glass** style
 
 * **Icon-only everywhere** — use `DetailHeroSecondaryIconLabel` (SF Symbol plus a
   `title`, the same string as the button's `.accessibilityLabel`); no text crowds
-  the row. On tvOS only the **focused** button grows into icon + title (smooth
-  width animation, height pinned), so the remote user can read what it does; the
-  row is leading-aligned, so Play never moves.
+  the row. On tvOS the focused button keeps its size and shape: only the system
+  focus effect, never a label reveal or any other layout change.
 * **Style:** neutral Liquid Glass — `.buttonStyle(.glass)` (fallback `.bordered`),
   `.tint(Color.primary)` on iOS / no tint on tvOS, `.controlSize(.regular)`. **Shape:** `.capsule` pills on
-  iOS; on tvOS a `.capsule` whose unfocused label gives back the extra horizontal
-  inset so it reads as a **circle**, stretching into a pill when focused.
+  iOS; on tvOS a `.capsule` whose label gives back the extra horizontal inset so
+  it reads as a **circle**, focused or not.
 * **Placement:** a compact row **below** the primary on iOS (centered on iPhone,
-  leading on iPad); **to the right** of the primary on tvOS. Movie, Show, Season,
+  leading on iPad) and on the tvOS movie/series pages; **to the right** of the
+  primary on the other tvOS detail pages. Movie, Show, Season,
   and Episode all expose a watched toggle; Show/Season mark the whole show/season.
 
 **Watched state stays neutral.** A watched movie, episode or video carries

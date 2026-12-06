@@ -86,7 +86,50 @@ struct PreferredVersionSelectionTests {
         }
     }
 
+    // MARK: - Hero version dropdown default
+
+    @Test func dropdownDefaultStaysOnThePlayedServer() throws {
+        // Startup never crosses servers, so another server's 4K copy is not
+        // what Play starts even under Highest Quality.
+        let local = try Self.details(ratingKey: "10", server: "a")
+        let remote = try Self.details(ratingKey: "20", server: "b")
+        let versions = [
+            MoviePlaybackVersion(details: remote, media: uhd),
+            MoviePlaybackVersion(details: local, media: fullHD),
+            MoviePlaybackVersion(details: local, media: hd),
+        ]
+        let pick = MoviePlaybackVersion.playDefault(
+            in: versions, playing: local.id, maxResolution: .fourK, preference: .highestQuality
+        )
+        #expect(pick?.id == MoviePlaybackVersion.ID(item: local.id, mediaID: "2"))
+    }
+
+    @Test func dropdownDefaultFollowsThePreference() throws {
+        let a = try Self.details(ratingKey: "10", server: "a")
+        let b = try Self.details(ratingKey: "11", server: "a")
+        let versions = [
+            MoviePlaybackVersion(details: a, media: uhd),
+            MoviePlaybackVersion(details: b, media: fullHD),
+            MoviePlaybackVersion(details: b, media: hd),
+        ]
+        let automatic = MoviePlaybackVersion.playDefault(
+            in: versions, playing: a.id, maxResolution: .sevenTwentyP, preference: .automatic
+        )
+        #expect(automatic?.id == MoviePlaybackVersion.ID(item: b.id, mediaID: "3"))
+        let best = MoviePlaybackVersion.playDefault(
+            in: versions, playing: a.id, maxResolution: .sevenTwentyP, preference: .highestQuality
+        )
+        #expect(best?.id == MoviePlaybackVersion.ID(item: a.id, mediaID: "1"))
+    }
+
     // MARK: - Fixtures
+
+    private static func details(ratingKey: String, server: String) throws -> MediaDetails {
+        let decoder = JSONDecoder()
+        decoder.userInfo[.duskServerID] = server
+        let json = #"{ "ratingKey": "\#(ratingKey)", "key": "/library/metadata/\#(ratingKey)", "type": "movie", "title": "T" }"#
+        return try decoder.decode(MediaDetails.self, from: Data(json.utf8))
+    }
 
     private static func version(
         id: Int,

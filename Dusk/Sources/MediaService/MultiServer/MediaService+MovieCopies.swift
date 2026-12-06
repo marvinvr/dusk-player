@@ -42,6 +42,23 @@ struct MoviePlaybackVersion: Identifiable, Sendable {
         // Selection is per server; media IDs on a Plex server are unique.
         return versions.first { $0.media.id == media.id }
     }
+
+    /// The version Play starts when nothing was picked, the way playback picks
+    /// it: among the versions on the server of the copy Play opens (startup
+    /// never crosses servers), with the same Preferred Version rules.
+    static func playDefault(
+        in versions: [MoviePlaybackVersion],
+        playing target: MediaItemID,
+        maxResolution: MaxResolution,
+        preference: PreferredMediaVersion
+    ) -> MoviePlaybackVersion? {
+        let sameServer = versions.filter { $0.details.serverID == target.serverID }
+        let pool = sameServer.isEmpty ? versions.filter { $0.details.id == target } : sameServer
+        guard let media = StreamResolver.selectMediaVersion(
+            from: pool.map(\.media), preferredMaxResolution: maxResolution, preferredVersion: preference
+        ) else { return nil }
+        return pool.first { $0.media.id == media.id }
+    }
 }
 
 extension MediaService {

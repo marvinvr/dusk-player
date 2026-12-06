@@ -12,6 +12,7 @@ struct SeriesDetailView: View {
     @Environment(DownloadManager.self) private var downloadManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.blursUnwatchedEpisodes) private var hidesSpoilers
+    @Environment(UserPreferences.self) private var preferences
     @State private var viewModel: SeriesDetailViewModel
     @State private var focusedEpisodeKey: String?
     /// The show's extras, shared by its Extras row and the hero's Trailer button.
@@ -28,6 +29,9 @@ struct SeriesDetailView: View {
     /// geometry alone would open the page on it and drop Down onto whichever
     /// action is nearest its centre.
     @FocusState private var focusesPlay: Bool
+    /// The version picked in the hero dropdown for the focused episode; it
+    /// only counts while that episode stays focused.
+    @State private var pickedEpisodeVersion: EpisodeVersionPick?
     /// The page scroll, so Up out of the rows can bring the banner and the
     /// tab bar back (`returnToBanner()`).
     @State private var pagePosition = ScrollPosition()
@@ -409,13 +413,19 @@ struct SeriesDetailView: View {
     // it in sync with the banner the user is reading.
     @ViewBuilder
     private func actionButtons(_ season: SeasonDetailViewModel, episode: Episode) -> some View {
-        HStack(spacing: detailHeroActionSpacing) {
+        // Like the iPad hero: Play (and the version dropdown) over the icon row.
+        DetailHeroTVActionStack {
             Button {
-                play(episode, in: season)
+                if let version = pickedVersion(for: episode, in: season) {
+                    play(episode, version: version, in: season)
+                } else {
+                    play(episode, in: season)
+                }
             } label: {
                 DetailHeroPrimaryActionButtonLabel(
                     title: season.isPartiallyWatched(episode) ? "Resume" : "Play",
-                    systemImage: "play.fill"
+                    systemImage: "play.fill",
+                    fillsWidth: true
                 )
             }
             .detailHeroNativePrimaryButtonStyle()
@@ -433,6 +443,8 @@ struct SeriesDetailView: View {
                 }
             }
 
+            versionDropdown(season, episode: episode)
+        } secondary: {
             DetailTrailerHeroButton(
                 model: showExtras,
                 primaryExtraKey: viewModel.show?.details?.primaryExtraKey,
@@ -461,6 +473,46 @@ struct SeriesDetailView: View {
 
             WatchlistHeroButton(details: viewModel.show?.details)
         }
+    }
+
+    /// Beside Play when the focused episode has several versions: shows what
+    /// Play starts and lets the user pick another for this episode.
+    @ViewBuilder
+    private func versionDropdown(_ season: SeasonDetailViewModel, episode: Episode) -> some View {
+        let versions = focusedEpisodeVersions(in: season)
+        if versions.count > 1, !season.constrainsPlaybackToOfflineAvailability {
+            DetailHeroVersionDropdown<String>(
+                options: versions.map {
+                    .init(
+                        id: $0.id,
+                        title: MediaTextFormatter.playbackVersionTitle($0),
+                        detail: MediaTextFormatter.playbackVersionDetail($0)
+                    )
+                },
+                selection: (pickedVersion(for: episode, in: season) ?? defaultVersion(in: versions))?.id
+            ) { mediaID in
+                pickedEpisodeVersion = mediaID == defaultVersion(in: versions)?.id
+                    ? nil
+                    : EpisodeVersionPick(itemID: episode.itemID, mediaID: mediaID)
+            }
+        }
+    }
+
+    /// What Play starts with nothing picked: playback's own choice.
+    private func defaultVersion(in versions: [MediaVersion]) -> MediaVersion? {
+        StreamResolver.selectMediaVersion(
+            from: versions,
+            preferredMaxResolution: preferences.maxResolution,
+            preferredVersion: preferences.preferredVersion
+        )
+    }
+
+    private func pickedVersion(for episode: Episode, in season: SeasonDetailViewModel) -> MediaVersion? {
+        guard let pick = pickedEpisodeVersion, pick.itemID == episode.itemID,
+              !season.constrainsPlaybackToOfflineAvailability else { return nil }
+        let versions = focusedEpisodeVersions(in: season)
+        guard versions.count > 1 else { return nil }
+        return versions.first { $0.id == pick.mediaID }
     }
 
     // MARK: - Season Pills
@@ -756,6 +808,24 @@ struct SeriesDetailView: View {
             )
         }
     }
+
+    /// Play with the version picked in the hero dropdown.
+    private func play(_ episode: Episode, version: MediaVersion, in season: SeasonDetailViewModel) {
+        playbackStartedFromEpisodeRow = true
+        Task {
+            await playback.playVersion(
+                id: episode.id,
+                mediaID: version.id,
+                resumeOffsetMilliseconds: episode.resumeOffsetMs,
+                placeholder: PlaybackPlaceholder(episode: episode)
+            )
+        }
+    }
+}
+
+private struct EpisodeVersionPick: Equatable {
+    let itemID: String
+    let mediaID: String
 }
 
 private struct EpisodeFollowRequest {
