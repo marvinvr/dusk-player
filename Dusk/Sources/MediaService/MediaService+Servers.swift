@@ -260,6 +260,15 @@ extension MediaService {
         ServerPool.pendingHandovers = pending
         let gone = waiting.subtracting(listed)
         if !gone.isEmpty {
+            // Not shared after all: they leave as the removed account's did,
+            // downloads included (plan D3).
+            let heldElsewhere = signedInAccounts
+                .filter { $0.account.id != accountID }
+                .reduce(into: Set<String>()) { $0.formUnion(serverIDs(of: $1)) }
+            let leaving = gone.subtracting(heldElsewhere)
+            if !leaving.isEmpty {
+                onAccountServersLeaving?(leaving)
+            }
             forgetServers(gone)
         }
         accountsLogger.notice("Settled \(waiting.count, privacy: .public) handed-over server(s); \(gone.count, privacy: .public) left")

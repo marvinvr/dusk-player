@@ -36,6 +36,12 @@ struct MainTabView: View {
     @Environment(TopShelfLinkRouter.self) private var topShelfLinks
     @State private var homeScrollReport = HomeScrollReport()
     @State private var homeScrollToTopRevision = 0
+    /// The tab bar as it was when Settings was opened, kept while Settings
+    /// stays selected. Adding or removing an account there changes the tabs,
+    /// and tvOS rebuilding them under the open Settings stack left it blank
+    /// for good. Like the iPhone's guard below, the new tabs show once
+    /// another tab is selected.
+    @State private var tabsWhileInSettings: [MainTabItem]?
     #endif
 
     var body: some View {
@@ -260,6 +266,9 @@ struct MainTabView: View {
         let desiredTabs = desiredAvailableTabs
 
         #if os(tvOS)
+        if selectedTab == .settings, let tabsWhileInSettings {
+            return tabsWhileInSettings
+        }
         return desiredTabs
         #else
         guard UIDevice.current.userInterfaceIdiom != .pad else {
@@ -436,6 +445,9 @@ struct MainTabView: View {
         if !desiredAvailableTabs.contains(selectedTab) {
             setPath(NavigationPath(), for: selectedTab)
         }
+        #if os(tvOS)
+        tabsWhileInSettings = tab == .settings ? availableTabs : nil
+        #endif
         selectedTab = tab
     }
 

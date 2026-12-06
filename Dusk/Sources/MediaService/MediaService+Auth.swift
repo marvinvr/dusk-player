@@ -163,7 +163,8 @@ extension MediaService {
     /// Signs out of one account; its servers leave Dusk. Removing the last
     /// account is signing out of everything. When it was the driving account
     /// the next one drives, on the same profile (takeover). Deletes no
-    /// profile data.
+    /// profile data except the downloads from its servers (plan D3), which
+    /// the confirmation said.
     func removeAccount(_ accountID: String) async {
         let current = signedInAccounts
         guard let account = current.first(where: { $0.account.id == accountID }) else { return }
@@ -219,6 +220,9 @@ extension MediaService {
             }
         }
 
+        // Downloads leave with the servers that leave (plan D3), not with
+        // the ones another account takes over.
+        accountServersWillLeave(with: account, keeping: kept)
         forgetServers(serverIDs.subtracting(kept))
         account.session.signOut()
         accounts.remove(id: accountID)

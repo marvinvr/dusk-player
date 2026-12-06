@@ -30,6 +30,45 @@ extension MediaService {
         })
     }
 
+    // MARK: - Accounts leaving (plan D3)
+
+    /// The servers whose downloads leave Dusk with `account`: every server it
+    /// brought into the pool or remembers, except one another signed-in
+    /// account also holds or listed this launch (that server stays, under the
+    /// other account: `removeAccount`'s hand-over).
+    func downloadServerIDs(leavingWith account: any MediaAccountProvider) -> Set<String> {
+        let kept = signedInAccounts
+            .filter { $0 !== account }
+            .reduce(into: Set<String>()) { kept, other in
+                kept.formUnion(serverIDs(of: other))
+                if other.account.kind == account.account.kind, other.session.accountServerID == nil,
+                   account.session.accountServerID == nil {
+                    kept.formUnion(listedServerIDs[other.account.id] ?? [])
+                }
+            }
+        return serverIDs(of: account).subtracting(kept)
+    }
+
+    /// The same by account id, for the removal dialog's count. Empty for an
+    /// account that is not signed in.
+    func downloadServerIDs(leavingWithAccount accountID: String) -> Set<String> {
+        guard let account = signedInAccount(id: accountID) else { return [] }
+        return downloadServerIDs(leavingWith: account)
+    }
+
+    /// `removeAccount` calls this while the account and its servers are still
+    /// known. Signing out of everything does not: only its dialog's own
+    /// action deletes (`DownloadManager.deleteDownloadsOfEveryAccount`), so a
+    /// recovery screen's Sign In or the picker's Sign Out keeps them.
+    ///
+    /// - Parameter keeping: servers another account takes over after all
+    ///   (asked just now, or waiting for its next discovery).
+    func accountServersWillLeave(with account: any MediaAccountProvider, keeping: Set<String> = []) {
+        let serverIDs = downloadServerIDs(leavingWith: account).subtracting(keeping)
+        guard !serverIDs.isEmpty else { return }
+        onAccountServersLeaving?(serverIDs)
+    }
+
     // MARK: - Original file, sidecars, snapshot
 
     /// The original file's transfer request on the item's server.

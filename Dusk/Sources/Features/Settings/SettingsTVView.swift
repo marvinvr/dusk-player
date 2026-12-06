@@ -7,9 +7,14 @@ struct SettingsTVView: View {
     @Environment(IPTVService.self) private var iptvService
     @Environment(UserPreferences.self) private var preferences
     @Environment(SupporterStore.self) private var supporterStore
+    @Environment(DownloadManager.self) private var downloadManager
     let viewModel: SettingsViewModel
     @State private var showsSupporterSheet = false
     @State private var confirmsSigningOut = false
+    @State private var confirmsSigningOutOfEverything = false
+    /// The account rows' focus, so it lands on a row that is still there
+    /// after an account page signed its account out.
+    @FocusState private var focusedAccountRow: AccountFocus?
 
     var body: some View {
         SettingsContainer(viewModel: viewModel) {
@@ -173,30 +178,99 @@ struct SettingsTVView: View {
 
                 privacySection
 
-                TVSettingsSection(title: "Account") {
-                    TVSettingsActionRow(
-                        title: "Sign Out",
-                        tint: .red,
-                        role: .destructive
-                    ) {
-                        confirmsSigningOut = true
-                    }
-                    .confirmationDialog(
-                        "Sign out of \(media.accountProductName)?",
-                        isPresented: $confirmsSigningOut,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Sign Out", role: .destructive) {
-                            media.signOut()
-                        }
-                        Button("Cancel", role: .cancel) {}
-                    }
-                }
+                accountSection
             }
             .frame(maxWidth: 980, alignment: .leading)
             .padding(.horizontal, 60)
             .padding(.top, 48)
             .padding(.bottom, 88)
+        }
+    }
+
+    /// The account section. One account: Sign Out, as before there could be
+    /// several. Several: one row per account, each opening its page, and Sign
+    /// Out of Everything (docs/accounts/equal-accounts-plan.md §5).
+    @ViewBuilder
+    private var accountSection: some View {
+        let rows = media.accountRows
+        if rows.count > 1 {
+            TVSettingsSection(title: "Accounts") {
+                ForEach(rows) { row in
+                    TVSettingsNavigationRow(
+                        title: row.title,
+                        detail: SettingsAccounts.detail(row)
+                    ) {
+                        TVSettingsAccountPage(accountID: row.id) {
+                            focusAfterRemoving(row.id, from: rows)
+                        }
+                    }
+                    .focused($focusedAccountRow, equals: .account(row.id))
+
+                    tvRowDivider
+                }
+
+                TVSettingsActionRow(
+                    title: "Sign Out of Everything",
+                    tint: .red,
+                    role: .destructive
+                ) {
+                    confirmsSigningOutOfEverything = true
+                }
+                .focused($focusedAccountRow, equals: .signOut)
+                .confirmationDialog(
+                    SettingsAccounts.signOutEverythingTitle,
+                    isPresented: $confirmsSigningOutOfEverything,
+                    titleVisibility: .visible
+                ) {
+                    Button("Sign Out of Everything", role: .destructive) {
+                        SettingsAccounts.signOutOfEverything(media, downloads: downloadManager)
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    if let message = SettingsAccounts.signOutEverythingMessage(downloads: downloadManager) {
+                        Text(message)
+                    }
+                }
+            }
+        } else {
+            TVSettingsSection(title: "Account") {
+                TVSettingsActionRow(
+                    title: "Sign Out",
+                    tint: .red,
+                    role: .destructive
+                ) {
+                    confirmsSigningOut = true
+                }
+                .focused($focusedAccountRow, equals: .signOut)
+                .confirmationDialog(
+                    "Sign out of \(media.accountProductName)?",
+                    isPresented: $confirmsSigningOut,
+                    titleVisibility: .visible
+                ) {
+                    Button("Sign Out", role: .destructive) {
+                        media.signOut()
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
+            }
+        }
+    }
+
+    /// An account page signed its account out and popped: focus goes to the
+    /// row that took the removed one's place, else the one above it, else
+    /// the section's Sign Out row (the last other account left).
+    private func focusAfterRemoving(_ accountID: String, from rows: [AccountRow]) {
+        let ids = rows.map(\.id)
+        guard let index = ids.firstIndex(of: accountID) else { return }
+        let remaining = ids.filter { $0 != accountID }
+        let target: AccountFocus = remaining.count > 1
+            ? .account(remaining[min(index, remaining.count - 1)])
+            : .signOut
+        Task {
+            // After the pop: the row that pushed the page is gone, and tvOS
+            // would otherwise move focus to the tab bar.
+            try? await Task.sleep(for: .milliseconds(450))
+            focusedAccountRow = target
         }
     }
 
@@ -542,5 +616,81 @@ private struct TVSettingsPage<Content: View>: View {
             .padding(.bottom, 88)
         }
         .background(Color.duskBackground.ignoresSafeArea())
+    }
+}
+
+/// A focus target in the account section.
+private enum AccountFocus: Hashable {
+    case account(String)
+    case signOut
+}
+
+/// One account's page on Apple TV, while there are several: Sign In Again
+/// while its credential is not accepted, and Sign Out of this account alone.
+/// plex.tv's account pages need a browser, so Manage / Delete Plex Account
+/// stay on iPhone, iPad and Mac, as before.
+private struct TVSettingsAccountPage: View {
+    @Environment(MediaService.self) private var media
+    @Environment(DownloadManager.self) private var downloadManager
+    @Environment(\.dismiss) private var dismiss
+    let accountID: String
+    /// After the page popped on its own Sign Out.
+    let onSignedOut: () -> Void
+    @State private var confirmsSigningOut = false
+    @State private var isSigningInAgain = false
+
+    var body: some View {
+        let row = media.accountRows.first { $0.id == accountID }
+        TVSettingsPage(title: row?.title ?? "") {
+            if let row {
+                TVSettingsSection(title: SettingsAccounts.detail(row)) {
+                    if row.needsSignIn {
+                        TVSettingsActionRow(title: "Sign In Again", showsChevron: true) {
+                            isSigningInAgain = true
+                        }
+
+                        Rectangle()
+                            .fill(Color.duskTextSecondary.opacity(0.16))
+                            .frame(height: 1)
+                    }
+
+                    TVSettingsActionRow(title: "Sign Out", tint: .red, role: .destructive) {
+                        confirmsSigningOut = true
+                    }
+                    .confirmationDialog(
+                        SettingsAccounts.signOutTitle(row),
+                        isPresented: $confirmsSigningOut,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Sign Out", role: .destructive) {
+                            signOut()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        if let message = SettingsAccounts.signOutMessage(row, downloads: downloadManager) {
+                            Text(message)
+                        }
+                    }
+                }
+            }
+        }
+        .onChange(of: row == nil) { _, isGone in
+            if isGone { dismiss() }
+        }
+        #if os(macOS)
+        .sheet(isPresented: $isSigningInAgain) {
+            SignInAgainView(accountID: accountID) { isSigningInAgain = false }
+        }
+        #else
+        .fullScreenCover(isPresented: $isSigningInAgain) {
+            SignInAgainView(accountID: accountID) { isSigningInAgain = false }
+        }
+        #endif
+    }
+
+    private func signOut() {
+        dismiss()
+        onSignedOut()
+        Task { await media.removeAccount(accountID) }
     }
 }
