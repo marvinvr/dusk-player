@@ -862,6 +862,15 @@ private struct HomeUserPasswordView: View {
             fieldIsFocused = true
             #endif
         }
+        #if !os(tvOS)
+        // Disabled while it is checked, which drops the keyboard: a wrong
+        // password gets it back for the next try.
+        .onChange(of: isSubmitting) { _, submitting in
+            if !submitting {
+                fieldIsFocused = true
+            }
+        }
+        #endif
     }
 
     private var avatarSize: CGFloat {
