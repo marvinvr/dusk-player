@@ -1,0 +1,61 @@
+{
+ "automaticSignIn": true,
+ "build": {
+  "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+  "label": "1.9"
+ },
+ "captured": "2026-12-06T13:15:34",
+ "homeMigrationCompleted": true,
+ "keychainAccounts": [
+  "IPTVSourceHeaderValues",
+  "PlexAuthToken",
+  "PlexServerAuthToken.u19server1"
+ ],
+ "note": "same as a; the first launch after the update is offline; Apple TV: account token and IPTV source copied from the iPad (plex.tv/link did not complete on tvOS).",
+ "platform": "tv",
+ "primaryProfileID": "u19account",
+ "provenance": "real",
+ "reference": {
+  "diff": {
+   "before": {
+    "capture": "d/tv/after-1.9-20261206-1420",
+    "captured": "2026-12-06T14:21:13",
+    "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+    "installed": "1.9",
+    "note": "-AppleLanguages (en) -AppleLocale en_US -showsClock <false/> -DuskDebugNetwork offline"
+   },
+   "defaults": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": [
+     "SKTransactionUpdatesLastChecked"
+    ]
+   },
+   "files": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": [
+     "Library/Preferences/com.dusk-player.app.plist"
+    ]
+   },
+   "keychain": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": []
+   },
+   "observed": []
+  },
+  "run": "after-main-20261206-1421"
+ },
+ "scope": "u19account",
+ "scopesWithData": [
+  "u19account"
+ ],
+ "variant": "d"
+}

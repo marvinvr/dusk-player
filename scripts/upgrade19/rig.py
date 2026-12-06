@@ -681,7 +681,11 @@ def tv_focused(name):
 
 def tv_goto(name, label):
     """Up to the tab bar, then sideways until the tab with `label` has focus.
-    Menu only inside a pushed page: at a tab root it would leave Dusk."""
+    Menu only inside a pushed page: at a tab root it would leave Dusk.
+    Offline, tvOS has no Downloads to fall back on and shows "Couldn't Load
+    Plex" without tabs; Menu there would leave Dusk too, so give up."""
+    if any("Couldn’t Load" in l or "Couldn't Load" in l for l in labels(name)):
+        return False
     for attempt in range(4):
         ui(name, "remote", buttons=["up"] * 5, gap=0.35)
         focused = tv_focused(name)
@@ -1600,6 +1604,9 @@ def main():
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
     args = p.parse_args(argv[:argv.index("--")] if "--" in argv else argv)
     args.extra = extra
+    # A `timeout` or Ctrl-C still runs the `finally` blocks, so an upgrade
+    # cut short deletes its disposable simulator.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     args.func(args)
 
 

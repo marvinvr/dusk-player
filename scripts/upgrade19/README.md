@@ -87,6 +87,26 @@ $R signin base-iphone base-ipad base-tv --append /tmp/plexlink-codes.txt
 Someone approves it at plex.tv/link within about two minutes; after that
 1.9 gives up and a new code is needed.
 
+On the Apple TV simulator plex.tv/link did not complete (2026-12-06): the
+page reported the code as linked, but 1.9's poll of the PIN never returned
+a token. Every response stayed the size of an unlinked PIN for the whole
+two minutes, while the same flow worked on iPhone and iPad. `copy-token`
+gives a simulator the account token another simulator holds, stored the way
+1.9 stores a completed sign-in:
+
+```sh
+$R copy-token base-ipad base-tv                                   # PlexAuthToken
+$R copy-token base-ipad base-tv --account IPTVSourceHeaderValues  # with the IPTV source below
+```
+
+The value passes through one 0600 file under `$DUSK_UPGRADE19_HOME/secret`,
+deleted at once.
+
+The tvOS driver cannot type into 1.9's text-entry alerts (the Home PIN
+keypad works, by focus). So the Apple TV's IPTV source is
+the iPad's: its `IPTVSources.<scope>` bytes and its header Keychain item,
+both as 1.9 wrote them for the same account.
+
 Seed only what stays on the device:
 
 - Original-quality downloads (converted quality creates a queue on the
@@ -155,15 +175,21 @@ UI behaviour is the same as 1.9:
 Screenshots differ in under 0.3 % of pixels: clock text in the guide, and
 the new Add Server row on Server Priority.
 
-**a (real account, no Plex Home) on iPhone and iPad**, against a 1.9
-relaunch: no data or Keychain change beyond the noise above. The one Home
-screenshot difference is the hero carousel showing another page.
+**a (real account, no Plex Home) on iPhone, iPad and Apple TV**, against a
+1.9 relaunch: no data or Keychain change beyond the noise above. The one
+Home screenshot difference is the hero carousel showing another page.
 
 **d (offline first launch) on iPhone and iPad**, against a 1.9 offline
 relaunch:
 - no data or Keychain change;
 - main shows the same "Offline / blocked" Home with the Home, Downloads
   and Settings tabs as 1.9 (Live TV is not reachable offline in either).
+
+**d on Apple TV**, against a 1.9 offline relaunch: no data or Keychain
+change. tvOS has no downloads to fall back on, so both builds open on the
+same "Couldn't Load Plex" screen with Retry and Sign Out (identical launch
+screenshots) and no tabs. The rig takes no other screenshots there; pressing
+Menu on that screen would leave Dusk.
 
 **Two known differences:**
 

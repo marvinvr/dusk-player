@@ -34,7 +34,10 @@ variants have no `downloads` part.
 - `real`: 1.9 signed in to a real Plex account. Account, member, server and
   client names are replaced with the pseudonyms `u19account`, `u19member`,
   `u19user`, `u19server1…`, `U19-CLIENT-IDENTIFIER`; tokens with
-  `<redacted>`, hosts and addresses with `203.0.113.19`.
+  `<redacted>`, host names with `u19-host.example.invalid` and IP addresses
+  with `203.0.113.19`. On Apple TV the account token and the IPTV source
+  came from the iPad's 1.9, stored as 1.9 stores them, because plex.tv/link
+  did not complete there; `note` in `expect.json` says so.
 
 ## Parts
 
