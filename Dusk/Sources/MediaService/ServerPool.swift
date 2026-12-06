@@ -106,7 +106,8 @@ final class ServerPool {
                 name: server.name,
                 version: server.productVersion,
                 owned: server.owned,
-                sourceTitle: server.sourceTitle
+                sourceTitle: server.sourceTitle,
+                accountID: server.rosterAccountID
             )
         )
         if let provider, !provider.hasNativeContentIDs {
@@ -428,6 +429,18 @@ final class ServerPool {
         reports[serverID] = nil
         Self.forget(serverID: serverID)
         Self.saveSnapshots(orderedIdentifiers.compactMap { servers[$0] })
+        if Self.pendingHandovers[serverID] != nil {
+            Self.pendingHandovers[serverID] = nil
+        }
+    }
+
+    /// Files a known server under another roster account, its session and
+    /// stored token kept: a removed account's server handed to an account
+    /// that could not be asked yet (`MediaService.removeAccount`).
+    func refile(serverID: String, underAccount accountID: String) {
+        guard let server = servers[serverID] else { return }
+        servers[serverID] = server.filed(underAccount: accountID)
+        Self.saveSnapshots(orderedIdentifiers.compactMap { servers[$0] })
     }
 
     /// Forgets every session. Sign-out and Plex Home switches only — a failing
@@ -444,6 +457,7 @@ final class ServerPool {
                 Self.deleteToken(serverID: serverID)
             }
             UserDefaults.standard.removeObject(forKey: Self.defaultsSnapshotsKey)
+            Self.pendingHandovers = [:]
         }
         generation &+= 1
         states = [:]
@@ -473,6 +487,26 @@ final class ServerPool {
 
     static func tokenKey(serverID: String) -> String {
         "\(MediaService.keychainServerTokenKey).\(serverID)"
+    }
+
+    /// Servers a removed account handed to another account while that one
+    /// could not discover (offline), by server id: the account they wait
+    /// for. Its next discovery keeps those it lists and drops the rest.
+    /// Written only then; absent otherwise.
+    static let defaultsHandoverKey = "DuskServerHandover.v1"
+
+    static var pendingHandovers: [String: String] {
+        get {
+            UserDefaults.standard.data(forKey: defaultsHandoverKey)
+                .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        }
+        set {
+            if newValue.isEmpty {
+                UserDefaults.standard.removeObject(forKey: defaultsHandoverKey)
+            } else if let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: defaultsHandoverKey)
+            }
+        }
     }
 
     static func storedSnapshots() -> [AccountServer] {

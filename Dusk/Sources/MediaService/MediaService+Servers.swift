@@ -144,6 +144,30 @@ extension MediaService {
         return pool.connections
     }
 
+    /// Resolves the users of an account that does not drive, once, without
+    /// gating anything (plan §4.3): it opens on the member chosen when it was
+    /// added, or offline on its cached one. A failure leaves the account as
+    /// it is; its servers come from what it remembers. Joins a bootstrap
+    /// already running for the account.
+    func bootstrapInBackground(_ account: any MediaAccountProvider) async {
+        let id = account.account.id
+        if let running = accountBootstrapTasks[id] {
+            await running.value
+            return
+        }
+        guard account.session.state == .bootstrapping, account.session.isSignedIn else { return }
+        let task = Task { @MainActor in
+            do {
+                try await account.session.bootstrap()
+            } catch {
+                accountsLogger.notice("An account other than the driving one could not resolve its users: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        accountBootstrapTasks[id] = task
+        await task.value
+        accountBootstrapTasks[id] = nil
+    }
+
     /// One account's part of a connect pass. `@unchecked`: `failure` is any
     /// error, read only on the main actor.
     struct AccountPass: @unchecked Sendable {
@@ -168,6 +192,9 @@ extension MediaService {
         func pass(_ servers: [AccountServer], _ failure: (any Error)? = nil) -> AccountPass {
             AccountPass(accountID: id, order: order, servers: servers.map { $0.filed(underAccount: id) }, failure: failure)
         }
+        if !isDriving, account !== drivingAccount {
+            await bootstrapInBackground(account)
+        }
         let canDiscover = session.hasActiveCredential
             && session.canDiscoverServers
             && session.state == .ready
@@ -176,7 +203,9 @@ extension MediaService {
             if !isDriving {
                 try await session.refreshActiveUser()
             }
-            return pass(try await session.discoverServers())
+            let servers = try await session.discoverServers()
+            noteDiscovery(of: id, listed: servers)
+            return pass(servers)
         } catch {
             guard !isDriving else {
                 return Self.isTransportFailure(error) ? pass(storedServers(of: account), error) : pass([], error)
@@ -190,11 +219,22 @@ extension MediaService {
     /// In Again) without a full pass: the others keep running.
     func connectServers(of account: any MediaAccountProvider, trigger: String) async {
         let id = account.account.id
-        let servers: [AccountServer]
+        if account !== drivingAccount {
+            await bootstrapInBackground(account)
+        }
+        var servers: [AccountServer]
         do {
             servers = try await account.session.discoverServers().map { $0.filed(underAccount: id) }
+            noteDiscovery(of: id, listed: servers)
         } catch {
             servers = storedServers(of: account)
+        }
+        // A server another account already brought stays that account's
+        // (the earlier one in the roster owns it, plan §4.3).
+        let present = Set(signedInAccounts.map(\.account.id))
+        servers.removeAll { server in
+            guard let owner = pool.accountID(forServer: server.clientIdentifier) else { return false }
+            return owner != id && present.contains(owner)
         }
         serverPriority.reconcile(discovered: servers)
         for server in servers {
@@ -202,6 +242,27 @@ extension MediaService {
             await pool.connect(to: server, priority: serverPriority, trigger: trigger)
         }
         accountsLogger.notice("Connected an account with \(servers.count, privacy: .public) server(s)")
+    }
+
+    /// An account's discovery answered: what it listed is remembered for a
+    /// hand-over (`removeAccount`), and the servers handed to it while it
+    /// could not be asked are settled: those it lists stay (the pass connects
+    /// them with its own token), the rest leave.
+    func noteDiscovery(of accountID: String, listed servers: [AccountServer]) {
+        let listed = Set(servers.map(\.clientIdentifier))
+        listedServerIDs[accountID] = listed
+        var pending = ServerPool.pendingHandovers
+        let waiting = Set(pending.filter { $0.value == accountID }.keys)
+        guard !waiting.isEmpty else { return }
+        for serverID in waiting {
+            pending[serverID] = nil
+        }
+        ServerPool.pendingHandovers = pending
+        let gone = waiting.subtracting(listed)
+        if !gone.isEmpty {
+            forgetServers(gone)
+        }
+        accountsLogger.notice("Settled \(waiting.count, privacy: .public) handed-over server(s); \(gone.count, privacy: .public) left")
     }
 
     /// Re-discovers one server and re-races its connections. Used when a request
@@ -235,7 +296,7 @@ extension MediaService {
 
         let session = serverSessionToken
 
-        return try await retryAfterFreshAuthentication {
+        return try await retryAfterFreshAuthentication(forServer: serverID) {
             let server: AccountServer
             do {
                 let refreshedServers = try await account.discoverServers()
@@ -350,8 +411,9 @@ extension MediaService {
     private func connectionFailure(for server: AccountServer) -> Error {
         switch pool.state(for: server.clientIdentifier) {
         case .unauthorized:
-            plexAuthLogger.notice("Server connect received 401 for \(server.name, privacy: .public) during bootstrap=\(self.isAuthenticationFresh, privacy: .public)")
-            return isAuthenticationFresh
+            let fresh = isAuthenticationFresh(forServer: server.clientIdentifier)
+            plexAuthLogger.notice("Server connect received 401 for \(server.name, privacy: .public) during bootstrap=\(fresh, privacy: .public)")
+            return fresh
                 ? AuthenticationBootstrapError.waitingForPropagation
                 : MediaServiceError.unauthorized
         case let .offline(reason):

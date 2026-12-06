@@ -210,12 +210,12 @@ struct ShowTrackPreferenceTests {
                 {"id":12,"streamType":3,"languageCode":"eng","codec":"srt","hearingImpaired":true}
                 """#)
             let service = MediaService()
-            service.plexAccount.state.activeHomeUser = nil
-            service.plexAccount.state.currentUser = nil
-            service.plexAccount.state.primaryProfileID = "profile"
-            service.plexAccount.state.primaryAccountToken = "test"
-            service.plexAccount.state.activeAccountToken = "test"
-            service.plexAccount.state.homeSelectionRequested = false
+            service.plexAccounts.legacy.state.activeHomeUser = nil
+            service.plexAccounts.legacy.state.currentUser = nil
+            service.plexAccounts.legacy.state.primaryProfileID = "profile"
+            service.plexAccounts.legacy.state.primaryAccountToken = "test"
+            service.plexAccounts.legacy.state.activeAccountToken = "test"
+            service.plexAccounts.legacy.state.homeSelectionRequested = false
             let playback = PlaybackCoordinator(media: service)
             playback.showTrackPreferenceStore = store
             playback.activeShowTrackScope = scope(details)

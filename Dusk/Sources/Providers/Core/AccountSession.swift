@@ -51,6 +51,10 @@ protocol AccountSession: AnyObject {
     /// container from before the roster holds none, so an offline first
     /// launch has no identity.
     var accountIdentity: String? { get }
+    /// `accountIdentity`, asked of the service when it is not known yet (an
+    /// install from before the roster that has not been online since); nil
+    /// when it cannot be learned now.
+    func resolveAccountIdentity() async -> String?
     /// The active user, as the user part of the driving key
     /// (`ProfileDriverKey`). Set without a Plex Home too, where
     /// `activeUser` is nil. nil while no user is active.
@@ -162,6 +166,8 @@ protocol AccountSession: AnyObject {
 
 extension AccountSession {
     var isSignedIn: Bool { hasActiveCredential || state == .needsSignIn }
+
+    func resolveAccountIdentity() async -> String? { accountIdentity }
 }
 
 /// The pool side of the app an `AccountSession` runs in (the facade). A

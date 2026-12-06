@@ -7,10 +7,10 @@ import Foundation
 /// type.
 enum ProviderSetup {
     struct Standard {
-        /// The one Plex account an install holds (until several Plex accounts
-        /// exist, EA-03): the sign-in flow's account, and the session that
-        /// drives while nobody is signed in.
-        let plexAccount: any MediaAccountProvider
+        /// The first Plex account (`plex`): the session that drives while
+        /// nobody is signed in, and what an install from before the roster
+        /// signed in with. Further Plex accounts come from the roster.
+        let signedOutAccount: any MediaAccountProvider
         let registry: ProviderRegistry
     }
 
@@ -25,14 +25,14 @@ enum ProviderSetup {
         accountStorage: AccountStorage = .standard
     ) -> Standard {
         let client = PlexClient(clientIdentifier: clientIdentifier, urlProtocolClasses: urlProtocolClasses)
-        let plex = PlexAccountProvider(client: client, storage: accountStorage)
+        let plex = PlexAccountDirectory(client: client, storage: accountStorage)
         let jellyfin = JellyfinProviderFactory(
             sessions: urlProtocolClasses.map { JellyfinSessions(urlProtocolClasses: $0) } ?? .standard,
             storage: accountStorage
         )
         return Standard(
-            plexAccount: plex,
-            registry: ProviderRegistry([PlexProviderFactory(account: plex), jellyfin])
+            signedOutAccount: plex.legacy,
+            registry: ProviderRegistry([PlexProviderFactory(directory: plex), jellyfin])
         )
     }
 }

@@ -1,16 +1,20 @@
 import Foundation
 import OSLog
 
-/// The signed-in plex.tv account (docs/jellyfin/04-architecture.md §3, §7).
+/// One signed-in plex.tv account (docs/jellyfin/04-architecture.md §3, §7;
+/// docs/accounts/equal-accounts-plan.md §4.3).
 ///
 /// Owns the account's session (`plexSession`: the credentials and the Plex
-/// Home machine, over the values in `state`), the plex.tv request core with
-/// its fresh-sign-in retry, and server discovery. The facade runs the connect
-/// pass over the session (`MediaService+Servers`) and reads its users through
-/// the neutral session names (`MediaService+Session`).
+/// Home machine, over the values in `state`), its routed send (`router`), the
+/// plex.tv request core with its fresh-sign-in retry, and server discovery.
+/// The facade runs the connect pass over the session (`MediaService+Servers`)
+/// and reads its users through the neutral session names
+/// (`MediaService+Session`).
 ///
-/// One per `MediaService`, alive while signed out too: the sign-in flow and a
-/// later sign-in reuse it. `restoreAccount(_:)` hands back this instance.
+/// One per Plex account in the roster, each with its own keys
+/// (`PlexAccountKeys`): `plex` keeps the legacy names, `plex-<8 hex>` the
+/// suffixed ones. `PlexAccountDirectory` builds and holds them; every one
+/// shares the install's `PlexClient`.
 final class PlexAccountProvider: MediaAccountProvider {
     let client: PlexClient
     /// The account's values. Main-actor bound, observable. The session owns
@@ -20,13 +24,13 @@ final class PlexAccountProvider: MediaAccountProvider {
     let plexSession: PlexAccountSession
     /// The routed send every facet of this account's servers uses.
     let router: PlexServerRouter
-    let account = AccountDescriptor(id: PlexAccountProvider.accountID, kind: .plex, displayName: "Plex")
-
-    /// The one Plex account an install can hold.
-    static let accountID = "plex"
+    let account: AccountDescriptor
+    /// Where the account keeps its state.
+    let keys: PlexAccountKeys
 
     // Persisted names. Never change them (04 §19): they are existing users'
-    // sign-in. The session reads them through `PlexAccountKeys.legacy`.
+    // sign-in. Every account reads its own through `keys`; these are the
+    // `plex` account's (`PlexAccountKeys.legacy`).
     /// Kept at the legacy name so existing users' linked-account credential
     /// migrates without requiring another sign-in.
     static let keychainTokenKey = "PlexAuthToken"
@@ -46,13 +50,23 @@ final class PlexAccountProvider: MediaAccountProvider {
         return "https://plex.tv"
     }
 
-    /// - Parameter storage: Tests only: where the account keeps its sign-in.
+    /// - Parameters:
+    ///   - id: The roster id (`plex`, `plex-<8 hex>`); its keys follow from it.
+    ///   - storage: Where the account keeps its sign-in.
+    ///   - network: The install's WAN state, shared by every Plex account.
     @MainActor
-    init(client: PlexClient, storage: AccountStorage = .standard) {
+    init(
+        client: PlexClient,
+        id: String = PlexAccountKeys.legacyAccountID,
+        storage: AccountStorage = .standard,
+        network: PlexBootstrapNetwork = PlexBootstrapNetwork()
+    ) {
         self.client = client
-        let state = PlexAccountState()
+        self.account = AccountDescriptor(id: id, kind: .plex, displayName: "Plex")
+        self.keys = PlexAccountKeys(accountID: id)
+        let state = PlexAccountState(network: network)
         self.state = state
-        self.plexSession = PlexAccountSession(values: state, storage: storage, keys: .legacy)
+        self.plexSession = PlexAccountSession(values: state, storage: storage, keys: keys)
         self.router = PlexServerRouter(client: client)
         router.account = self
         plexSession.account = self
@@ -70,10 +84,10 @@ final class PlexAccountProvider: MediaAccountProvider {
     @MainActor var storedAccounts: [StoredAccount] {
         guard state.primaryAccountToken != nil else { return [] }
         return [StoredAccount(
-            id: Self.accountID,
+            id: account.id,
             kind: .plex,
             displayName: account.displayName,
-            credentialRef: Self.keychainTokenKey,
+            credentialRef: keys.authToken,
             deviceID: nil
         )]
     }
@@ -417,13 +431,33 @@ final class PlexAccountState {
     var credentialRevoked = false
     /// Plain storage: `PlexAccountSession.automaticSignIn` persists every set.
     var automaticHomeSignIn = true
+    /// The install's WAN state, shared by every Plex account.
+    @ObservationIgnored let network: PlexBootstrapNetwork
+
+    init(network: PlexBootstrapNetwork) {
+        self.network = network
+    }
+
     /// Whether the system reports a network route. Bootstrap requests fail
-    /// fast without one instead of waiting out their timeouts.
-    var bootstrapNetworkAvailable = true
+    /// fast without one instead of waiting out their timeouts. One value for
+    /// every Plex account (`PlexBootstrapNetwork`).
+    var bootstrapNetworkAvailable: Bool {
+        get { network.isAvailable }
+        set { network.isAvailable = newValue }
+    }
 
     var hasPlexHome: Bool { homeUsers.count > 1 }
 
     var needsHomeUserSelection: Bool {
         homeBootstrapCompleted && hasPlexHome && homeSelectionRequested
     }
+}
+
+/// Whether the system reports a WAN route, as the connection coordinator last
+/// saw it: one value for the install, read by every Plex account's Home
+/// bootstrap and discovery.
+@MainActor
+@Observable
+final class PlexBootstrapNetwork {
+    var isAvailable = true
 }

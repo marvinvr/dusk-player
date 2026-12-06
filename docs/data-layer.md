@@ -65,7 +65,9 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   (`restoreAccount(_:)`; a sign-in is stored by `storeAccount(_:id:)` only after
   the roster accepted it). `signedInAccounts` (`MediaService+Accounts`) is the
   roster's accounts whose session `isSignedIn`, plus any account a provider
-  holds in memory without an entry (screenshot mode, tests), never stored; the
+  holds in memory without an entry (screenshot mode, tests), never stored. The
+  list is cached on `AccountRoster.revision` and what the providers hold in
+  memory (`SignedInAccountsKey`); `isSignedIn` is read live. The
   first is the **driving account** (`drivingAccount`, the Plex account while
   nobody is signed in). The facade's session names (`MediaService+Session`:
   `isAuthenticated`, `sessionState`, `profiles`, `switchProfile`,
@@ -82,11 +84,18 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   string. It is a scope, not a user: "which user" is `activeProfile`.
 - **Verbs** (`+Auth`): `addAccount` (first account: the pool starts over;
   another: appended, its servers connected; the same account in `.needsSignIn`:
-  Sign In Again; else `AccountRosterError.duplicate`; Plex only as the first
-  account until EA-03), `removeAccount` (its servers leave the pool, the
+  Sign In Again; else `AccountRosterError.duplicate`, for Plex by plex.tv
+  uuid, asked first of an account that does not know it yet
+  (`resolveAccountIdentity`); an account held without an entry, a 1.9 `plex`, joins the stored
+  roster first), `removeAccount` (its servers leave the pool, the
   priority order and the caches; its session signs out; the driving account's
   scope is rebound to the next driving user, the takeover, so both keys open
-  it; the last account is `signOutOfEverything`), `signOutOfEverything` (every
+  it; a server it shared with another account of the same service is handed
+  to that one, asked first: connected with its token, or, when it cannot be
+  asked (offline), kept on the stored token and settled at its next discovery
+  (`ServerPool.pendingHandovers`, `DuskServerHandover.v1`, written only then);
+  the last account is `signOutOfEverything`),
+  `signOutOfEverything` (every
   session signs out, the roster is stored empty; profiles and scope data stay).
   Server Priority's Remove (`removableServerIDs`, D4) removes a one-server
   account while another stays.
@@ -101,7 +110,11 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   once; one that cannot (offline, revoked, waiting for a user) brings its
   stored servers so they show offline or not authorized, and only the driving
   account's non-transport failure fails the pass. A server two accounts list
-  belongs to the earlier one. A directory account's stored servers
+  belongs to the earlier one, also when an account is added later
+  (`connectServers(of:)`). An account that does not drive and is still
+  `.bootstrapping` is bootstrapped first, without gating anything; one left in
+  `.needsProfile` beside the driver reads as needing sign-in
+  (`accountNeedsSignIn`). A directory account's stored servers
   (`PlexServerSnapshots`) are those filed under it and not another account's
   one server. `reconnectServer` and re-authorization ask the server's own
   account (`owningAccount(forServer:)`).

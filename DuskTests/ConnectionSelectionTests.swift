@@ -337,7 +337,7 @@ struct ConnectionSelectionTests {
         let service = MediaService(urlProtocolClasses: [SelectionStub.self])
         let id = "failover-\(UUID().uuidString.lowercased())"
         defer { tearDown(service, id) }
-        service.plexAccount.state.activeAccountToken = "account-token"
+        service.plexAccounts.legacy.state.activeAccountToken = "account-token"
         let dead = stub.host("dead", .refuse)
         let alive = stub.host("alive", .ok(id))
         stub.refuse(host: "plex.tv")
@@ -363,7 +363,7 @@ struct ConnectionSelectionTests {
         let service = MediaService(urlProtocolClasses: [SelectionStub.self])
         let id = "restored-\(UUID().uuidString.lowercased())"
         defer { tearDown(service, id) }
-        service.plexAccount.state.activeAccountToken = "account-token"
+        service.plexAccounts.legacy.state.activeAccountToken = "account-token"
         stub.hang(host: "100.115.114.92")
         stub.refuse(host: "plex.tv")
         let alive = stub.host("alive", .ok(id))

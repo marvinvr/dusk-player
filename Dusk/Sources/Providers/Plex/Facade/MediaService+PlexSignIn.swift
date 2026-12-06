@@ -5,7 +5,7 @@ import OSLog
 /// screens (`PlexSignInFlow`).
 extension MediaService {
     /// The Plex sign-in flow, for its own screens.
-    var plexSignInFlow: PlexSignInFlow { PlexSignInFlow(account: plexAccount) }
+    var plexSignInFlow: PlexSignInFlow { PlexSignInFlow(account: plexAccounts.signInAccount) }
 
     func generatePin(strong: Bool = false) async throws -> PlexPin {
         try await plexSignInFlow.generatePin(strong: strong)
