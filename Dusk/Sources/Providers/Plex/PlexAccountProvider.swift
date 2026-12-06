@@ -77,21 +77,6 @@ final class PlexAccountProvider: MediaAccountProvider {
         router.recovering = recovering
     }
 
-    // MARK: - Stored account
-
-    /// The signed-in account as a `StoredAccount`, read in place from the
-    /// Keychain credential `restoreCredentials` loaded. Empty while signed out.
-    @MainActor var storedAccounts: [StoredAccount] {
-        guard state.primaryAccountToken != nil else { return [] }
-        return [StoredAccount(
-            id: account.id,
-            kind: .plex,
-            displayName: account.displayName,
-            credentialRef: keys.authToken,
-            deviceID: nil
-        )]
-    }
-
     /// Loads the account's credentials and remembered Home member, as the
     /// previous launch left them (`PlexAccountSession.restore`).
     @MainActor

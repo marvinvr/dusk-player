@@ -1,12 +1,13 @@
 # Equal accounts: plan
 
-Status: plan, nothing built. Written 2026-12-06 against `main` at `94b63c95`.
+Status: built. Written 2026-12-06 against `main` at `94b63c95`; EA-00..EA-09
+merged to `main` the same day. Section 3 describes the code before the plan.
 
 Goal: Plex and Jellyfin accounts are equal. Any mix, any order, several of
 each. Today one account is "primary" and the rest are "linked" under it
 (`docs/jellyfin/04-architecture.md` §7.3); this plan replaces that section.
 
-Contents: [1 Scope](#1-scope) · [2 Decisions](#2-decisions-to-confirm) ·
+Contents: [1 Scope](#1-scope) · [2 Decisions](#2-decisions-confirmed-by-marvin-2026-12-06) ·
 [3 Today](#3-what-the-code-does-today) · [4 Target model](#4-target-model) ·
 [5 UI](#5-ui) · [6 Invariants](#6-invariants) · [7 Packages](#7-work-packages) ·
 [8 Test plan](#8-test-plan) · [9 Risks](#9-risks)
@@ -191,7 +192,7 @@ New keys, all additive. Nothing a 1.9 install wrote is rewritten or renamed.
 | --- | --- |
 | Watchlist | Each account's own. Home shows one merged row; a bookmark is written to the account of the item's server. |
 | Seerr sign-in | The account that owns the Seerr server's media server (`SeerrPlexServerID`), else the first in the roster whose `seerrAuth.accepts(settings)`. |
-| Watch history | Per server, where the server's provider offers it. |
+| Watch history | Per server, where the server's provider offers it, filtered to the user of the account that brought the server (`historyUserIDs(forServers:)`). |
 | Library order, hidden libraries | One route per account (`LinkedAccountPreferences` generalised). |
 | Language defaults | D5. |
 | Manage / Delete Plex Account | On that Plex account's row. |
@@ -459,14 +460,16 @@ The spine EA-01 → EA-02 → EA-03 is sequential: all three rewrite
 
 ### EA-08 Downloads and offline — M, R
 
-- **Does.** Downloads with several accounts on iOS and macOS: records of an
-  removed account's downloads deleted (D3), queue and smart downloads per server's account,
-  offline launch decided by the driving account's session.
+- **Does.** Downloads with several accounts on iOS and macOS: a removed
+  account's downloads are deleted (D3), queue and smart downloads go by each
+  server's account, offline launch is decided by the driving account's
+  session.
 - **Files.** `Downloads/DownloadManager.swift`, `OfflinePlaybackSyncManager.swift`,
   `MediaService+Downloads.swift`, `App/OfflineFallback.swift`.
 - **Accept.**
-  - Remove an account: its downloads leave the list, stay on disk, and return
-    with their progress when the account is added again.
+  - Remove an account: the downloads from its servers are deleted, files and
+    records, after the dialog said so (D3); a server another account still
+    holds keeps its downloads. Other accounts' downloads are untouched.
   - Offline launch with a mixed roster plays downloads of every account.
   - `OfflineFallbackTests` and the G4 tests are green and unchanged.
 

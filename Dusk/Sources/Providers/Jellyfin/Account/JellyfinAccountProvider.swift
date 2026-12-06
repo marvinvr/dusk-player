@@ -108,22 +108,6 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         return String(accountID.dropFirst(prefix.count)).nilIfEmpty.map(JellyfinID.normalized)
     }
 
-    // MARK: - Stored accounts
-
-    /// The account as the pre-roster facade lists it (`ProviderFactory
-    /// .storedAccounts()`): one entry while a user is active and usable.
-    @MainActor var storedAccounts: [StoredAccount] {
-        guard let active = state.activeRecord, state.tokens[active.id] != nil,
-              !state.activeUserNeedsSignIn else { return [] }
-        return [StoredAccount(
-            id: account.id,
-            kind: .jellyfin,
-            displayName: active.userName,
-            credentialRef: JellyfinAccountStore.tokenKey(recordID: active.id),
-            deviceID: active.deviceID
-        )]
-    }
-
     /// The user a server's requests go out as: the active user, else a saved
     /// user of that server. nil for another server.
     @MainActor
@@ -328,7 +312,11 @@ final class JellyfinAccountProvider: MediaAccountProvider {
 
     // MARK: - Active user (read by `JellyfinAccountSession`)
 
-    @MainActor var isSignedIn: Bool { !storedAccounts.isEmpty }
+    /// A user is active, holds a token and the server has not refused it.
+    @MainActor var isSignedIn: Bool {
+        guard let active = state.activeRecord else { return false }
+        return state.tokens[active.id] != nil && !state.activeUserNeedsSignIn
+    }
 
     /// The active user's scope, `jellyfin-<server>-<user>`. Kept while the
     /// server refuses its token: the record is the cached user.

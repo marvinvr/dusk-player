@@ -15,8 +15,8 @@ final class JellyfinAccountDirectory {
     let sessions: JellyfinSessions
     let storage: AccountStorage
     /// The sign-in flow's account: bound to no server, only its transport is
-    /// used. Before the roster it was also the facade's Jellyfin account,
-    /// and it still hands the directory the facade's pool and host.
+    /// used. It hands the directory the facade's pool and host
+    /// (`JellyfinAccountSession.attach(host:)`).
     let signInAccount: JellyfinAccountProvider
     /// false: screenshot mode or `-DuskScreenshotSignedOut`, which never read
     /// a real sign-in.
@@ -33,10 +33,10 @@ final class JellyfinAccountDirectory {
     private weak var host: (any AccountSessionHost)?
     private var restored = false
 
-    init(sessions: JellyfinSessions, storage: AccountStorage, signInAccount: JellyfinAccountProvider? = nil) {
+    init(sessions: JellyfinSessions, storage: AccountStorage) {
         self.sessions = sessions
         self.storage = storage
-        self.signInAccount = signInAccount ?? JellyfinAccountProvider(sessions: sessions, storage: storage)
+        self.signInAccount = JellyfinAccountProvider(sessions: sessions, storage: storage)
         self.readsStoredSignIn = Self.readsStoredSignInByDefault
         self.signInAccount.directory = self
         restore(readsStoredSignIn: readsStoredSignIn)

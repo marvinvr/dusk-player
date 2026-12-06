@@ -1163,82 +1163,30 @@ Shelf entry and a Siri phrase open a Jellyfin title.
 
 ### J-13 Several accounts, mixed Plex + Jellyfin — L, R
 
-"Add Server" row, linked accounts per profile scope, content-key
-canonicalisation switched on, cross-provider watched fan-out and playback
-alternates, library interleave, Server Priority with both kinds. **Why
-risky:** first time two providers share one merge; profile switching with
-linked accounts. **Accept:** with `plex-demo` and `jellyfin-demo` both
-connected, the shared films appear once on Home, in search and in grids;
-disabling one server plays the other copy; a Plex-only install shows no new
-UI anywhere except the one "Add Server" row.
+**Superseded** by docs/accounts/equal-accounts-plan.md (EA-00..EA-09, on
+`main` 2026-12-06). J-13 built a primary account with Jellyfin servers linked
+under it per profile scope; that model, its keys (`JellyfinLinkedAccounts`,
+`LinkedAccounts.<scope>`) and its code (`AccountLinking`,
+`LinkedAccountStore`, `MediaService+LinkedAccounts`) are gone, and the 2.0
+keys are dropped at first launch. Accounts are now peers in one roster
+(04 §7.3).
 
-- **As built (2026-11-28).**
-  - Linked accounts: `AccountLinking` (Core), adopted by
-    `JellyfinAccountProvider` (`JellyfinLinkedAccounts.swift`): records and
-    tokens in new keys (`JellyfinLinkedAccounts`, Keychain
-    `JellyfinLinkedAccessToken.<id>`), never the primary account, never in
-    Switch User. Per-scope membership is `LinkedAccountStore`
-    (`LinkedAccounts.<scopeID>`). `MediaService+LinkedAccounts` adds / removes;
-    every connect pass appends the scope's linked servers, `reconnectServer`
-    reconnects them from their own account; `ServerPool.remove(serverID:)`.
-    Sign-out unlinks every scope's linked accounts. Nothing an existing Plex
-    install has stored is read or written differently.
-  - Only Jellyfin can be linked: Add Server opens the Jellyfin flow straight
-    (`SignInAddServerView`), no host picker. A Jellyfin primary with a linked
-    Plex account is not built (every facade getter reads a Plex token as
-    "Plex is primary").
-  - Canonicalisation: `MediaItemMerge.canonicalPrimaryKeys`, gated on
-    `MediaServerProvider.hasNativeContentIDs` per server id
-    (`ContentIdentityRegistry`, filled by the pool). Movies already bridged
-    through `movieContentKeys`; shows, seasons and episodes now do too. A
-    re-keyed copy stays in its native group in `ContentAlternatesIndex`.
-    jellyfin-demo: 244 of 255 episodes carry ids, 11 none (heuristic only,
-    never an alternate); 1 of 4 series, 1 of 16 seasons without ids.
-  - Home: plex-demo's shared user gets type-wide Recently Added rows, Jellyfin
-    one per library, so the same film sat in two rows. A provider without
-    native ids now folds its library rows into another server's type-wide row
-    of the same kind (`HubMerge`); Plex-only merging is unchanged.
-  - Library order: `LinkedAccountPreferences` (each account's layout, one
-    write per account with only its libraries) plus the device-local
-    interleave (`LibraryInterleaveStore`, `LibraryInterleave.<scopeID>`,
-    written only while a linked account exists).
-  - Server Priority: Add Server row (iOS/macOS end of the list, tvOS first row
-    of All Servers); linked rows can be removed (swipe / edit / context menu,
-    tvOS "Remove" row) after a confirmation; Jellyfin rows say "Jellyfin"
-    instead of "Your server".
-  - Verified on iPhone and Apple TV simulators (`~/dusk-qa/jellyfin/J-13/`),
-    Plex through the G6 smoke proxy (screenshot mode, so linked accounts live
-    for the session only), jellyfin-demo linked by Add Server + Quick Connect:
-    Plex-only screen shows only the new row; linking; Home with Knives Out,
-    The Office, Severance once; search "Knives" one result and "Office" one
-    show; Movies tab Continue Watching once each; Plex disabled → Big Buck Bunny
-    opened from the Plex detail page plays the Jellyfin copy; remove (iOS and
-    tvOS) logs that session out.
-  - Open:
-    - Cold-launch restore of a Plex primary with a linked Jellyfin server is
-      not verified (no live run, no unit test of the restore): the simulator
-      could not be signed in to plex.tv outside screenshot mode, and
-      screenshot mode never restores Jellyfin.
-    - Cross-provider watched fan-out and the mixed library-order write were
-      not run live (the smoke proxy blocks plex.tv writes); the Library Order
-      screen lists both accounts' libraries. Fan-out, like playback fallback,
-      only reaches copies a Home merge has seen.
-    - G3 differs on server-priority (iPhone, iPad, Apple TV): the expected Add
-      Server row. The baseline was not re-recorded.
-    - Once a server is linked, `PlexServerPriority`, `PlexServerSnapshots` and
-      the per-server token/URL keys also hold that Jellyfin server (by design;
-      nothing changes before Add Server is used).
-    - No second Jellyfin server exists (T-0): two Jellyfin servers merging
-      is unit-tested only.
-    - Watchlist stays the primary account's (04 §17 "each account's own" is
-      not built): under a Plex primary a Jellyfin-only title has no bookmark.
-    - Library tabs' recommendation rows and search do not register playback
-      alternates (as with two Plex servers): a title only seen there falls
-      back to nothing when its server is off.
-    - Recently Added TV can show two different episodes of one show when the
-      servers added them in a different order (Ted Lasso S4E10 / S4E9).
-    - Collections are listed per server on the Movies tab (same as two Plex
-      servers).
+What J-13 built and still stands:
+
+- Content-key canonicalisation across providers
+  (`MediaItemMerge.canonicalPrimaryKeys`, gated per server on
+  `MediaServerProvider.hasNativeContentIDs` via `ContentIdentityRegistry`).
+- Home folds a provider's per-library rows into another server's type-wide
+  row of the same kind (`HubMerge`); Plex-only merging is unchanged.
+- The device-local library interleave (`LibraryInterleaveStore`,
+  `LibraryInterleave.<scopeID>`), written only while there is more than one
+  account.
+- Jellyfin rows in Server Priority say "Jellyfin" instead of "Your server".
+
+Known limits it found that still hold: library-tab recommendation rows and
+search register no playback alternates; Recently Added TV can show two
+different episodes of one show when servers added them in a different order;
+collections are listed per server on the Movies tab.
 
 ### J-14 Parity audit, mock, docs — M
 
@@ -1294,8 +1242,8 @@ no launch-argument gate to remove (§1).
       screenshot routes landed on Movies / TV Shows instead (Videos and
       Photos tabs join after their probes there); `serverPriority` routed
       correctly in a later run. Cause not traced, not fixed.
-    - Still not run live: J-13's cold-launch restore of Plex + linked
-      Jellyfin and cross-provider watched fan-out (no plex.tv sign-in outside
+    - Still not run live: J-13's cold-launch restore of Plex beside
+      Jellyfin (since replaced by the roster, see J-13) and cross-provider watched fan-out (no plex.tv sign-in outside
       screenshot mode; the smoke proxy blocks plex.tv writes).
     - Plex wording left where Jellyfin never reaches it (Plex Home PIN
       screens, smart playlists, Watchlist "Not on your Plex servers",

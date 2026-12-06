@@ -7,8 +7,6 @@
 ^Providers/
 # The sign-in flow may name the provider it signs in to (04 §5.4).
 ^Features/Account/SignIn
-# Screenshot mode drives the mock Plex server.
-^App/ScreenshotMode\.swift$
 
 # Frozen identifiers (04 §18): the App Intents entity and query names are in
 # users' saved Shortcuts, so they keep their Plex names.

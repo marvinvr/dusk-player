@@ -55,7 +55,7 @@ Features/  App/  Siri/  TopShelf/  Downloads/  Playback/     neutral types only
         │
         ▼
 MediaService            @MainActor @Observable facade (today's PlexService role)
-  ├─ AccountStore       signed-in accounts, active profile scope
+  ├─ AccountRoster      signed-in accounts in order; ProfileStore: the scope
   ├─ ServerPool         one ServerSession per connected server, any provider
   ├─ MultiServer/       fan-out, merge, alternates (pure functions, unchanged)
   └─ shared stores      playlists, pinned playlists, library order, watchlist
@@ -74,7 +74,7 @@ Source layout after Phase 0:
 ```text
 Dusk/Sources
   Domain/               neutral models (was Models/, minus Plex response shapes)
-  MediaService/         facade, AccountStore, ServerPool, probe, priority, MultiServer/, stores
+  MediaService/         facade, AccountRoster, ProfileStore, ServerPool, probe, priority, MultiServer/, stores
   Providers/
     Core/               protocols, ProviderRegistry, capability types, request/intent types
     Plex/               client, transport security, DTO/, mappers, facet implementations
@@ -135,7 +135,8 @@ protocol MediaAccountProvider: AnyObject, Sendable {
 protocol ProviderFactory: Sendable {
     var kind: ProviderKind { get }
     func makeSignInFlow() -> any SignInFlow
-    func restoreAccount(from record: StoredAccount) -> any MediaAccountProvider
+    func restoreAccount(_ entry: AccountRosterEntry) -> (any MediaAccountProvider)?
+    func storeAccount(_ result: SignInResult, id: String) -> any MediaAccountProvider
     func makeServerProvider(_ session: ServerSessionSeed) -> any MediaServerProvider
 }
 ```
@@ -390,8 +391,9 @@ ProfileScope    { id: String }                                          the app-
 
 `SignInFlow` is the one provider-specific UI surface. `SignInView` becomes a
 host: a provider picker (two rows: Plex, Jellyfin) and the chosen flow's
-steps. Every flow ends in the same value, a `StoredAccount` handed to
-`AccountStore`.
+steps. Every flow ends in the same value, a `SignInResult` handed to
+`MediaService.addAccount`, which files it in the roster (§7.3). Add Server
+(`SignInAddServerView`) is the same host with another completion.
 
 | | Plex | Jellyfin |
 | --- | --- | --- |
@@ -431,26 +433,43 @@ handed to a player.
 `activeProfileID` scopes downloads, IPTV sources, Trakt, Seerr, pinned
 playlists and remembered tracks. It must not change for anyone who has data.
 
-**Decision: the profile scope belongs to the primary account; other accounts
-are linked under it.**
+**Decision: accounts are peers; the scope is stored**
+(docs/accounts/equal-accounts-plan.md, which replaced the primary/linked
+model this section described before 2.0).
 
-- The **primary account** is the one the user signed in with on the sign-in
-  screen. Its active profile defines `ProfileScope.id`.
-  - Plex primary: exactly today's value (`PlexHomeUser.stableProfileID`,
-    user uuid, or `PlexPrimaryProfileID`). Unchanged for existing users.
-  - Jellyfin primary: `"jellyfin-<serverID>-<userID>"`.
-- **Linked accounts** are added later from Settings › Servers ("Add Server",
-  one row at the end of the list, opens the same sign-in host). They are
-  stored per profile scope, like IPTV sources are, so switching profile also
-  switches which extra servers are present.
-- **Switch User** is the same picker for both providers, fed by
+- **Roster.** `AccountRoster` (`DuskAccounts.v1`; absent with a
+  `PlexAuthToken` = `[plex]`, a 1.9 install) lists every signed-in account in
+  order, Plex and Jellyfin, several of each, device-wide (every profile sees
+  every account, D1). Add Server appends; `removeAccount` takes one out;
+  `signOutOfEverything` empties it. One Plex account is `plex` on the legacy
+  key names; another is `plex-<8 hex>` on suffixed keys
+  (`PlexAccountKeys`). A Jellyfin account is `jellyfin-<serverID>`, one per
+  server, holding that server's saved users (`JellyfinAccounts.v2`).
+- **Driving account.** The first account drives: its session decides
+  `sessionState`, Switch User and who's watching. The others stay on the user
+  they were added with. When it is removed the next one takes over.
+- **Scope.** `activeProfileID` is `ProfileStore.scopeID(for: driverKey)`
+  (`DuskProfiles.v1`), minted from the string the driving user had before
+  (Plex: `PlexHomeUser.stableProfileID`, account uuid,
+  `PlexPrimaryProfileID`; Jellyfin: `"jellyfin-<serverID>-<userID>"`), so a
+  1.9 install keeps its scope. On a takeover the active profile keeps its
+  scope and gains the new driving user's key; nothing is deleted (D2).
+  The scope is not a user id: "which user" asks the account.
+- **Switch User** is the driving account's picker, fed by
   `ProfileProviding`:
   - Plex: Home members, PIN prompt when `isProtected`.
-  - Jellyfin: the accounts already saved for the primary server, plus
-    `/Users/Public` names when the server lists any. Choosing a user that is
-    not saved yet asks for the password in the slot where Plex asks for a PIN
-    (or offers Quick Connect). Each saved user keeps its own token and
-    `DeviceId`; switching never logs the other out.
+  - Jellyfin: the users saved for that server, plus `/Users/Public` names
+    when the server lists any. Choosing a user that is not saved yet asks
+    for the password in the slot where Plex asks for a PIN (or offers Quick
+    Connect). Each saved user keeps its own token and `DeviceId`; switching
+    never logs the other out.
+- **An account that needs sign-in** (revoked token) never takes the app
+  down while another account works: its servers read as not signed in and
+  its Settings page offers Sign In Again. Alone it gets today's recovery
+  screen.
+
+Details, storage keys and invariants: `docs/data-layer.md` → Provider
+Layering and docs/accounts/equal-accounts-plan.md §4, §6.
 
 `ContentView` gates on a neutral `SessionState`
 (`signedOut | bootstrapping | needsProfile | ready`) instead of
@@ -866,8 +885,8 @@ none is not in the tree.
   Dusk's Off/Auto/Always rules for both providers.
 - Account language defaults come from
   `AccountPreferencesProviding.languageDefaults()`: plex.tv `profile` or
-  Jellyfin `User.Configuration`. With several accounts linked, the primary
-  account's values apply. The UserDefaults keys keep their strings
+  Jellyfin `User.Configuration`. With several accounts they are read from
+  the first account that offers them and written to every one (D5). The UserDefaults keys keep their strings
   (`plexAccountAudioLanguage`, …); the Swift properties are renamed.
 - Subtitle search is the optional `SubtitleSearchProviding` facet
   (`search(item, language, hearingImpaired, forced)`, `install(result)`),
@@ -1054,9 +1073,11 @@ for every text track.
 
 ## 16. Seerr and Trakt
 
-**Seerr.** `SeerrService` stops reading `activeAccountToken` and asks the
-binding account's `SeerrAuthProviding` (built since P0-18; the facade's
-`MediaService.seerrAuth` until the account layer holds the credential). The
+**Seerr.** `SeerrService` signs in through one account's
+`SeerrAuthProviding` (`MediaService.seerrAccount(boundTo:settings:)`,
+`+SeerrAuth`): the account that owns the Seerr server's media server (the
+binding `SeerrPlexServerID`), else the first account in the roster whose
+facet `accepts` this Seerr. With one account that is the account. The
 facet describes the sign-in and `SeerrService` sends it, because every Seerr
 request needs that service's cookies, XSRF token and certificate pins:
 `accepts(SeerrPublicSettings)` (checked before anything is sent) and
@@ -1074,9 +1095,8 @@ as is on a 401:
   on a 401**, which is what the Plex path does with its token. Without it a
   Jellyfin user would be asked again whenever the Seerr cookie expires. It is
   a stored password, so it is on the sign-off list (§22).
-- A mismatch (Plex account, Jellyfin-backed Seerr, or the reverse) reports
-  the existing `plexLoginUnavailable` state, renamed
-  `mediaServerLoginUnavailable`.
+- A mismatch (no account Seerr accepts) reports the existing
+  `plexLoginUnavailable` state, renamed `mediaServerLoginUnavailable`.
 - The session binding stays `profileID + serverID` (`seerrBindingServerID`);
   the Keychain account `SeerrSessions` is unchanged. TMDB dedupe and
   missing-season enrichment read `ExternalIDs`.
@@ -1094,11 +1114,12 @@ scalar `guid`.
 
 | Feature | Plex | Jellyfin | Mixed accounts |
 | --- | --- | --- | --- |
-| Library order | plex.tv `experience` blob | `OrderedViews` via `POST /Users/Configuration`; device-local when `EnableUserPreferenceAccess` is false | each account stores the relative order of its own libraries; the interleaving across accounts is a per-profile device-local list, used **only** when more than one account is linked |
+| Library order | plex.tv `experience` blob | `OrderedViews` via `POST /Users/Configuration`; device-local when `EnableUserPreferenceAccess` is false | each account stores the relative order of its own libraries; the interleaving across accounts is a per-profile device-local list, used **only** while more than one account is signed in |
 | Hidden libraries | `pinnedSources[].isHidden` + section `visibility` | `MyMediaExcludes` | per account |
 | Hidden Home rows | `promotedToOwnHome` | `LatestItemsExcludes` | per server (§11) |
-| Language defaults | plex.tv `profile` | `User.Configuration` | primary account |
-| Watchlist | Discover | favourites (§21 row 2) | each account's own |
+| Language defaults | plex.tv `profile` | `User.Configuration` | read from the first account that offers them, written to every one (D5) |
+| Watchlist | Discover | favourites (§21 row 2) | each account's own: Home shows one merged row in roster order; a bookmark goes to the account of the title's server, a removal to every account that lists it (`MediaService+Watchlist`) |
+| Watch history (recommendations) | `/status/sessions/history/all` filtered to the account's plex.tv user | — (Jellyfin offers none; recently viewed instead) | per server: each server's history is filtered to the user of the account that brought it (`historyUserIDs(forServers:)`; a Plex account that does not drive reads its own `/user` once) |
 | Server Priority | device-local | same store | one list, all servers; `PlexServerPriority` key and its `machineIdentifier` field names unchanged |
 
 `LibraryOrderStore`, `HiddenLibraryFilter` and `WatchlistStore` stay the app's
@@ -1141,7 +1162,7 @@ pinned by tests written before the code changes (05, P0-00):
    "what this was before" (`provider` absent = Plex, envelope absent = Plex,
    `ServerRecord` absent = Plex). Renamed Swift properties keep their old
    `CodingKeys`. Ids decode from Int or String.
-3. **Same derived values.** `ProfileScope.id` for a Plex primary account,
+3. **Same derived values.** `ProfileScope.id` for a Plex driving account,
    `MediaItemID.storageKey`, `globalKey`, the metadata cache hash input and
    `ShowTrackPreferences` keys are computed by code that is moved, not
    rewritten, and each has a golden test comparing against values captured

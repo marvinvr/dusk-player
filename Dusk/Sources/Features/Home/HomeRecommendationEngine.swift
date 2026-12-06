@@ -35,11 +35,16 @@ struct HomeRecommendationEngine {
 
         let currentUser = try? await media.getCurrentUser()
         let currentUserID = currentUser?.id
+        let historyUserIDs = await media.historyUserIDs(
+            forServers: Set(libraries.compactMap(\.serverID)),
+            driverUserID: currentUserID
+        )
 
         async let movieShelvesTask = loadShelves(
             for: .movie,
             libraries: movieLibraries,
             currentUserID: currentUserID,
+            historyUserIDs: historyUserIDs,
             viewedSince: viewedSince,
             itemsPerShelf: itemsPerShelf,
             shelfLimit: movieShelfLimit
@@ -48,6 +53,7 @@ struct HomeRecommendationEngine {
             for: .show,
             libraries: showLibraries,
             currentUserID: currentUserID,
+            historyUserIDs: historyUserIDs,
             viewedSince: viewedSince,
             itemsPerShelf: itemsPerShelf,
             shelfLimit: showShelfLimit
@@ -63,6 +69,7 @@ struct HomeRecommendationEngine {
         for libraryType: LibraryKind,
         libraries: [Library],
         currentUserID: Int?,
+        historyUserIDs: [String: Int],
         viewedSince: Date,
         itemsPerShelf: Int,
         shelfLimit: Int
@@ -73,6 +80,7 @@ struct HomeRecommendationEngine {
         let history = try await loadHistory(
             libraries: libraries,
             currentUserID: currentUserID,
+            historyUserIDs: historyUserIDs,
             viewedSince: viewedSince
         )
 
@@ -143,23 +151,24 @@ struct HomeRecommendationEngine {
         return genresByLibrary
     }
 
-    /// Watch history is per server (plan §4.3). The signed-in user's id names
-    /// a user on the driving account's servers only; another account's
-    /// server is read without it, as the empty-history fallback does.
-    private func historyAccountID(_ userID: Int?, serverID: String?) -> Int? {
-        guard let userID, let serverID, media.signedInAccounts.count > 1 else { return userID }
-        return media.isDriving(media.owningAccount(forServer: serverID)) ? userID : nil
+    /// Watch history is per server (plan §4.3): each server's is read as
+    /// the user of the account that brought it (`historyUserIDs`); a library
+    /// without a server is the driving account's.
+    private func historyAccountID(_ userID: Int?, serverID: String?, in ids: [String: Int]) -> Int? {
+        guard let serverID else { return userID }
+        return ids[serverID]
     }
 
     private func loadHistory(
         libraries: [Library],
         currentUserID: Int?,
+        historyUserIDs: [String: Int],
         viewedSince: Date
     ) async throws -> [PlaybackHistoryEntry] {
         var entries: [PlaybackHistoryEntry] = []
 
         for library in libraries {
-            let accountID = historyAccountID(currentUserID, serverID: library.serverID)
+            let accountID = historyAccountID(currentUserID, serverID: library.serverID, in: historyUserIDs)
             var history = (try? await media.getPlaybackHistory(
                 accountId: accountID,
                 librarySectionId: library.key,

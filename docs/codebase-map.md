@@ -285,8 +285,8 @@ Settings:
   `EditButton` + `onMove` + a per-row toggle; tvOS uses position menus. A
   single-server account sees a plain one-row screen with no ordering language.
   The Add Server row presents `Features/Account/SignInAddServerView` (Plex or
-  Jellyfin, ending in `MediaService.addAccount`) and linked rows can be
-  removed (`MediaService+LinkedAccounts`).
+  Jellyfin, ending in `MediaService.addAccount`); a row whose account is that
+  one server can be removed (`MediaService.removeServer`).
   Its last section links `ConnectionDiagnosticsView` (every candidate, outcome,
   latency and the winner per server; see `docs/data-layer.md` → Multi-Server Model).
 - `LibraryOrderSettingsView`/`LibraryOrderSettingsViewModel` edit the order of

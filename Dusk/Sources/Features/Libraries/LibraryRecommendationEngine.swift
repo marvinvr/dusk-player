@@ -64,7 +64,7 @@ struct LibraryRecommendationEngine {
         }
 
         let currentUser = try? await media.getCurrentUser()
-        let accountID = historyAccountID(currentUser?.id, serverID: library.serverID)
+        let accountID = await historyAccountID(currentUser?.id, serverID: library.serverID)
         var history = try await media.getPlaybackHistory(
             accountId: accountID,
             librarySectionId: library.key,
@@ -171,12 +171,12 @@ struct LibraryRecommendationEngine {
         )
     }
 
-    /// Watch history is per server (plan §4.3). The signed-in user's id names
-    /// a user on the driving account's servers only; another account's
-    /// server is read without it, as the empty-history fallback does.
-    private func historyAccountID(_ userID: Int?, serverID: String?) -> Int? {
-        guard let userID, let serverID, media.signedInAccounts.count > 1 else { return userID }
-        return media.isDriving(media.owningAccount(forServer: serverID)) ? userID : nil
+    /// Watch history is per server (plan §4.3): read as the user of the
+    /// account that brought the library's server; a library without a server
+    /// is the driving account's.
+    private func historyAccountID(_ userID: Int?, serverID: String?) async -> Int? {
+        guard let serverID else { return userID }
+        return await media.historyUserIDs(forServers: [serverID], driverUserID: userID)[serverID]
     }
 
     private func scoreGenres(

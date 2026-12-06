@@ -491,7 +491,7 @@ struct JellyfinAccountTests {
             #expect(factory.droppedServerIDs == [Self.serverID, Self.otherServerID])
             #expect(factory.legacyRosterEntries().isEmpty)
             #expect(factory.restoreAccount(AccountRosterEntry(id: "jellyfin-\(Self.serverID)", kind: .jellyfin)) == nil)
-            #expect(factory.storedAccounts().isEmpty)
+            #expect(factory.restoreAccount(AccountRosterEntry(id: "jellyfin-\(Self.otherServerID)", kind: .jellyfin)) == nil)
             for key in ["JellyfinAccounts", "JellyfinActiveAccountID", "JellyfinLinkedAccounts", JellyfinAccountStore.defaultsKey] {
                 #expect(defaults.object(forKey: key) == nil, "\(key)")
             }
@@ -512,7 +512,7 @@ struct JellyfinAccountTests {
             let before = storage.defaults.dictionaryRepresentation()
             let factory = Self.factory(storage)
             #expect(factory.droppedServerIDs.isEmpty)
-            #expect(factory.storedAccounts().isEmpty)
+            #expect(factory.legacyRosterEntries().isEmpty)
             #expect(storage.defaults.dictionaryRepresentation().keys.sorted() == before.keys.sorted())
             #expect((storage.secrets as? InMemorySecretStore)?.keys.isEmpty == true)
         }

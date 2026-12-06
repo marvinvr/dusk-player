@@ -129,8 +129,9 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   `LibraryInterleave.<scopeID>`, written next to every reorder while there is
   more than one account) and applied by `LibraryOrderArrangement.interleaved`:
   each stored slot goes to its library's account, filled in that account's own
-  order. With one account nothing of this runs. Watchlist and Seerr route to
-  the driving account (EA-06 applies the final rules).
+  order. With one account nothing of this runs. Watchlist, Seerr, language
+  defaults and watch history follow 04 §16/§17: each account's own, merged
+  or routed by server.
 - **Which provider a server id belongs to:** `ProviderRegistry.kind(for:registry:)`
   — a `ServerRegistry` record, else the provider whose accounts hold the id
   (`ProviderFactory.ownsServer`), else Plex. Nothing new is persisted for it:

@@ -60,7 +60,7 @@ secret travel" policy (`api_key` / `ApiKey` query item on stream URLs).
 - UI: `Features/Account/SignInView.swift` (595 lines): browser hand-off on
   iOS/macOS, link code + QR on tvOS, polling (`startPolling`, :500).
 - Model: `Models/PlexPin.swift`.
-- Stored: Keychain `PlexAuthToken` (primary account), `PlexActiveHomeUserToken`.
+- Stored: Keychain `PlexAuthToken` (the account token), `PlexActiveHomeUserToken`.
 
 Coupling: **HIGH, and explicitly allowed to differ.** Jellyfin is
 "server URL → `POST /Users/AuthenticateByName`" or Quick Connect

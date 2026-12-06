@@ -194,6 +194,60 @@ struct PlexAccountsTests {
         #expect(rig.requests.contains { $0.path == "/api/v2/resources" && $0.token == world.kidToken })
     }
 
+    // MARK: Watch history
+
+    @Test func eachServersHistoryIsReadAsTheUserOfItsOwnAccount() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world)
+        defer { rig.close() }
+        rig.storeRoster([("plex", world.a.uuid), (world.b.id, world.b.uuid)])
+        let service = rig.makeService()
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+
+        let driverID = try await service.getCurrentUser().id
+        #expect(driverID == 1)
+        let ids = await service.historyUserIDs(
+            forServers: [world.a.server, world.b.server, world.shared], driverUserID: driverID
+        )
+        #expect(ids == [world.a.server: 1, world.b.server: 2, world.shared: 1])
+        #expect(rig.requests.contains { $0.path == "/api/v2/user" && $0.token == world.b.token })
+    }
+
+    @Test func aPlexAccountBesideJellyfinReadsHistoryAsItsMember() async throws {
+        let world = TwoAccounts(bHasHome: true)
+        let rig = try PlexAccountsRig(world: world, secrets: [:])
+        defer { rig.close() }
+        let service = rig.makeService()
+        try await service.addAccount(rig.jellyfinResult("J"))
+        let flow = service.plexSignInFlow
+        let kid = try #require(try await flow.homeUsers(token: world.b.token).first { $0.uuid == world.kidUUID })
+        let kidToken = try await flow.memberToken(for: kid, pin: world.kidPIN, token: world.b.token)
+        try await service.addAccount(try await flow.result(token: world.b.token, member: kid, memberToken: kidToken))
+        try await service.connectAllServers()
+        #expect(service.drivingAccount.account.id == "jellyfin-server-J")
+
+        // Jellyfin drives: no driver id, yet the Plex server is read as the
+        // member that account is on, with that member's token.
+        let ids = await service.historyUserIDs(forServers: [world.b.server, "server-J"], driverUserID: nil)
+        #expect(ids == [world.b.server: 3])
+        #expect(rig.requests.contains { $0.path == "/api/v2/user" && $0.token == world.kidToken })
+    }
+
+    @Test func oneAccountUsesTheDriversIDWithoutARequest() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world, secrets: ["PlexAuthToken": world.a.token])
+        defer { rig.close() }
+        let service = rig.makeService()
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+        let before = rig.requests.count
+
+        let ids = await service.historyUserIDs(forServers: [world.a.server, world.shared], driverUserID: 1)
+        #expect(ids == [world.a.server: 1, world.shared: 1])
+        #expect(rig.requests.count == before)
+    }
+
     // MARK: Cache
 
     @Test func theAccountListFollowsTheRosterAndInMemorySignIns() async throws {

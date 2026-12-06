@@ -17,18 +17,6 @@ struct JellyfinProviderFactory: ProviderFactory {
         directory = JellyfinAccountDirectory(sessions: sessions, storage: storage)
     }
 
-    /// Before the roster (`ProviderSetup` on its own): `account` is the
-    /// sign-in flow's unbound account, which hands the directory the
-    /// facade's pool and host.
-    @MainActor
-    init(account: JellyfinAccountProvider) {
-        directory = JellyfinAccountDirectory(
-            sessions: account.sessions,
-            storage: account.storage,
-            signInAccount: account
-        )
-    }
-
     func makeSignInFlow() -> any SignInFlow {
         JellyfinSignInFlow(account: directory.signInAccount)
     }
@@ -69,24 +57,6 @@ struct JellyfinProviderFactory: ProviderFactory {
     /// The servers whose 2.0 sign-ins were dropped at this launch.
     @MainActor
     var droppedServerIDs: Set<String> { directory.droppedServerIDs }
-
-    // MARK: - Before the roster
-
-    /// One entry per stored account with a usable active user.
-    @MainActor
-    func storedAccounts() -> [StoredAccount] {
-        (directory.ephemeralServerIDs + directory.storedServerIDs).flatMap { serverID in
-            directory.account(forServer: serverID)?.storedAccounts ?? []
-        }
-    }
-
-    func restoreAccount(from record: StoredAccount) -> any MediaAccountProvider {
-        MainActor.assumeIsolated {
-            directory.accountCreatingIfNeeded(
-                serverID: JellyfinAccountProvider.serverID(accountID: record.id) ?? record.id
-            )
-        }
-    }
 
     // MARK: - Servers
 

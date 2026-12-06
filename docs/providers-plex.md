@@ -52,9 +52,13 @@ Pitfalls:
 - Pass the item's `serverID` through. A call that falls back to the primary for
   an item that came from another server reads the wrong library, and with
   colliding rating keys it can silently read the *wrong item*.
-- Keep primary-account, active-account, and server-token usage distinct. Home
-  membership/switch calls use the primary account, `plex.tv` resources use the
-  active account, and per-server APIs use that server's token.
+- Keep the account token (`primaryAccountToken`), the active token (the Home
+  member's, else the account's) and server tokens distinct. Home
+  membership/switch calls use the account token, `plex.tv` resources use the
+  active token, and per-server APIs use that server's token. Each Plex
+  account has its own pair; an account's plex.tv call (its `/user` for watch
+  history included) goes out with that account's tokens, never the driving
+  account's.
 - Several Plex accounts (docs/accounts/equal-accounts-plan.md §4.3):
   `PlexAccountDirectory` (in `PlexProviderFactory.swift`) holds one
   `PlexAccountProvider` per roster id over the one `PlexClient`; each has its
