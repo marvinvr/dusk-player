@@ -31,16 +31,15 @@ Out:
 - A migration path for data only 2.0 builds wrote (Jellyfin-first installs,
   linked accounts). It is dropped at first launch. It must not crash.
 
-## 2. Decisions to confirm
+## 2. Decisions (confirmed by Marvin 2026-12-06)
 
-Each has a default the plan is written for. D1 blocks EA-02; the others block
-the package named.
+All defaults confirmed except D3, which flipped to delete.
 
 | # | Decision | Default | Blocks |
 | --- | --- | --- | --- |
 | D1 | Are accounts device-wide or per profile? | **Device-wide.** Every profile sees every account. Consequence: a restricted member of the driving account still sees the other accounts' libraries as the user those accounts are signed in with. | EA-02 |
 | D2 | Driving account removed: what happens to the other stored profiles of that account? | **Kept on disk, unreachable**, and back when that account drives again. Nothing is deleted. | EA-02 |
-| D3 | Account removed: what happens to downloads from its servers? | **Kept on disk, hidden** while the server is absent; back when the account returns. Same as sign-out today, which deletes nothing. Alternative: delete, with the dialog saying so. | EA-08 |
+| D3 | Account removed: what happens to downloads from its servers? | **Deleted.** Removing an account deletes the downloads from its servers; the confirmation dialog says so (with the count/size when known). Sign Out of Everything deletes all downloads the same way. Other accounts' downloads are untouched. | EA-08 (deletion), EA-05 (dialog copy) |
 | D4 | Where is an account removed? | **Settings account section** (one row per account). Server Priority keeps Remove only on rows whose account is exactly that one server (Jellyfin), as today. | EA-05 |
 | D5 | Single-value account preferences (language defaults) with several accounts | Read from the first account that offers them; written to every account that offers them. | EA-06 |
 
@@ -239,7 +238,7 @@ Every package keeps these; each has a test in §8.
    on their old string.
 3. Round trip: sign out of everything, sign in to the same account, and the
    data is back. Also after a takeover.
-4. Removing an account or signing out deletes no user data (D2, D3).
+4. Removing an account or signing out deletes no user data except that account's downloads (D3), and only after the dialog said so (D2, D3).
 5. The in-place migrations keep working: `migrateLegacySingleServerState()`
    and the `PlexHomeMigrationCompleted` escape hatch.
 6. No 1.9 persisted string changes (`04-architecture.md` §19 stays in force).
@@ -461,7 +460,7 @@ The spine EA-01 → EA-02 → EA-03 is sequential: all three rewrite
 ### EA-08 Downloads and offline — M, R
 
 - **Does.** Downloads with several accounts on iOS and macOS: records of an
-  absent server hidden (D3), queue and smart downloads per server's account,
+  removed account's downloads deleted (D3), queue and smart downloads per server's account,
   offline launch decided by the driving account's session.
 - **Files.** `Downloads/DownloadManager.swift`, `OfflinePlaybackSyncManager.swift`,
   `MediaService+Downloads.swift`, `App/OfflineFallback.swift`.
@@ -598,6 +597,6 @@ Jellyfin.
 | The upgrade rig cannot sign in | needs a real plex.tv approval and a Home with a PIN member | link code approved outside the simulator; reusable clones; fixtures as the fallback |
 | Mac is unverified | no simulator, no launches on the dev Mac | offscreen renders; explicit Mac window with Marvin |
 | Two Plex accounts hit plex.tv rate limits or confuse per-server recovery | discovery runs per account | accounts discover in parallel but each once per pass; `SharedServerTests` |
-| Hidden downloads take space the user cannot see | D3 keeps them | same as sign-out today; revisit if D3 flips |
+| Deleting downloads on account removal surprises a user | D3 deletes | the dialog names it before anything is deleted |
 | tvOS focus after a removal or in the new account page | focus is fragile on Settings pages | focus checks in §8.4; follow the `TVSettings*` rows |
 | 2.0 testers lose their Jellyfin sign-in | 2.0-only keys are dropped | intended; one note in the TestFlight text |
