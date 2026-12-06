@@ -1266,11 +1266,28 @@ class Scrubber:
         client = values.get("PlexClientIdentifier")
         if isinstance(client, str):
             self.map[client] = "U19-CLIENT-IDENTIFIER"
+        # Server and owner names as the account shows them.
+        snapshots = values.get("PlexServerSnapshots")
+        try:
+            rows = json.loads(snapshots) if isinstance(snapshots, bytes) else []
+        except json.JSONDecodeError:
+            rows = []
+        for index, row in enumerate(rows if isinstance(rows, list) else [], start=1):
+            for field, pseudonym in (("name", f"U19 Server {index}"), ("sourceTitle", "u19user")):
+                if isinstance(row, dict) and isinstance(row.get(field), str) and len(row[field]) > 2:
+                    self.map.setdefault(row[field], pseudonym)
+
+    LOCAL_HOSTS = re.compile(r"(?i)^(127\.\d+\.\d+\.\d+|localhost|\[?::1\]?|.*\.invalid)$")
+
+    def host(self, host):
+        return host if self.LOCAL_HOSTS.match(host) else "u19-host.example.invalid"
 
     def text(self, value):
         for original, pseudonym in sorted(self.map.items(), key=lambda kv: -len(kv[0])):
             value = value.replace(original, pseudonym)
         value = re.sub(r"(?i)(x-plex-token=)[^&\"'\s]+", r"\1<redacted>", value)
+        value = re.sub(r"(?i)(\b[a-z][a-z0-9+.-]*://)([^/:\s\"'?#]+)",
+                       lambda m: m.group(1) + self.host(m.group(2)), value)
         value = re.sub(r"(?i)[a-z0-9-]+(\.[a-z0-9-]+)*\.plex\.direct", "u19-host.example.invalid", value)
         value = re.sub(r"(?<![\d.])(?!127\.)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\d.])", "203.0.113.19", value)
         value = re.sub(r"[A-Za-z0-9._%+-]+@(?!example\.invalid)[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "u19@example.invalid", value)
@@ -1284,6 +1301,8 @@ class Scrubber:
         if isinstance(value, str):
             if SECRET_KEYS.search(key) and value:
                 return "<redacted>"
+            if key in ("address", "host") and not re.fullmatch(r"[\d.]+", value):
+                return self.host(value)
             return self.text(value)
         return value
 

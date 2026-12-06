@@ -10,6 +10,8 @@ Checks every file under the fixture directory (or the given paths) for:
   * a Plex token: a value under a key named like token / authToken /
     accessToken / X-Plex-Token that is not a known placeholder, and any
     20-character Plex-token-shaped string;
+  * URL hosts and `address` / `host` values other than loopback, `.invalid`
+    and the documentation ranges;
   * `plex.direct` hosts, IPv4 addresses other than loopback and the
     documentation ranges, e-mail addresses outside example.invalid;
   * the actual Keychain values of the rig's captures: every capture's
@@ -43,6 +45,8 @@ QUERY_TOKEN = re.compile(r"(?i)x-plex-token=([^&\"'\s]+)")
 PLEX_DIRECT = re.compile(r"(?i)[a-z0-9.-]*plex\.direct")
 IPV4 = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
+URL_HOST = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://([^/:\s\"'?#]+)")
+LOCAL_HOST = re.compile(r"(?i)^(127\.\d+\.\d+\.\d+|localhost|\[?::1\]?|.*\.invalid|192\.0\.2\.\d+|198\.51\.100\.\d+|203\.0\.113\.\d+)$")
 # Hex ids (sha256 file names, machine identifiers) and UUID pieces are not tokens.
 NOT_A_TOKEN = re.compile(r"^[0-9a-f]+$|^[0-9A-F]+$|^[0-9]+$")
 
@@ -100,6 +104,11 @@ def check_file(path, hashes):
             if word not in ALLOWED_TOKENS and not NOT_A_TOKEN.match(word) and not word.startswith("u19") \
                     and re.search(r"\d", word) and re.search(r"[A-Za-z]", word):
                 findings.append(f"{path.name}: Plex-token-shaped string {word[:3]}…")
+        for match in URL_HOST.finditer(value):
+            if not LOCAL_HOST.match(match.group(1)):
+                findings.append(f"{path.name}: URL host {match.group(1)}")
+        if key in ("address", "host") and re.search(r"[A-Za-z]", value) and not LOCAL_HOST.match(value):
+            findings.append(f"{path.name}: host name under '{key}'")
         if PLEX_DIRECT.search(value):
             findings.append(f"{path.name}: plex.direct host")
         for match in IPV4.finditer(value):
