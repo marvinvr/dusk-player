@@ -21,6 +21,9 @@ struct SettingsIOSView: View {
     @State private var showsSupporterSheet = false
     @State private var showsIconPicker = false
     @State private var selectedCategory: SettingsIOSCategory = .playback
+    /// The account whose page fills the iPad detail column: its sidebar row
+    /// is the selected one then, not the category's.
+    @State private var openAccountID: String?
     let viewModel: SettingsViewModel
     /// iPad (regular width): the Settings tab's path, owned by the detail
     /// column of a sidebar + detail split. `nil` keeps the single pushed list.
@@ -94,6 +97,9 @@ struct SettingsIOSView: View {
             // starts at its own root.
             .onChange(of: selectedCategory) {
                 splitDetailPath.wrappedValue = NavigationPath()
+            }
+            .onChange(of: splitDetailPath.wrappedValue.isEmpty) { _, isEmpty in
+                if isEmpty { openAccountID = nil }
             }
         } else {
             stackedLayout
@@ -336,10 +342,12 @@ struct SettingsIOSView: View {
     @ViewBuilder
     private func accountRow(_ row: AccountRow) -> some View {
         if let splitDetailPath {
+            let isSelected = openAccountID == row.id
             Button {
                 var path = NavigationPath()
                 path.append(SettingsRoute.account(row.id))
                 splitDetailPath.wrappedValue = path
+                openAccountID = row.id
             } label: {
                 HStack {
                     SettingsAccountRowLabel(row: row)
@@ -348,6 +356,15 @@ struct SettingsIOSView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .listRowBackground(
+                ZStack {
+                    Color.duskSurface
+                    if isSelected {
+                        Color.duskTextPrimary.opacity(0.14)
+                    }
+                }
+            )
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         } else {
             NavigationLink(value: SettingsRoute.account(row.id)) {
                 SettingsAccountRowLabel(row: row)
@@ -360,9 +377,9 @@ struct SettingsIOSView: View {
     @ViewBuilder
     private func categoryRow(_ category: SettingsIOSCategory) -> some View {
         if splitDetailPath != nil {
-            let isSelected = selectedCategory == category
+            let isSelected = selectedCategory == category && openAccountID == nil
             Button {
-                if isSelected {
+                if selectedCategory == category {
                     // Back to the category's root, like a tab tap.
                     splitDetailPath?.wrappedValue = NavigationPath()
                 } else {
