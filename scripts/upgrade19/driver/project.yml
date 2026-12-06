@@ -1,0 +1,52 @@
+# UI driver for the 1.9 upgrade rig (scripts/upgrade19/README.md).
+#
+# An empty host app plus one long-running UI test that attaches to the
+# installed Dusk (`com.dusk-player.app`, whatever build) and executes commands
+# that `rig.py ui …` drops into a host directory. It never launches or
+# terminates Dusk itself; `rig.py` does that with simctl.
+#
+# Generated with `xcodegen generate` into build/upgrade19/driver (git-ignored),
+# never committed.
+name: Upgrade19Driver
+options:
+  bundleIdPrefix: app.dusk-player.upgrade19
+  deploymentTarget:
+    iOS: "26.0"
+    tvOS: "26.0"
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "5.0"
+targets:
+  DriverHost:
+    type: application
+    platform: [iOS, tvOS]
+    sources: [Host]
+    settings:
+      base:
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  DriverUITests:
+    type: bundle.ui-testing
+    platform: [iOS, tvOS]
+    sources: [UITests]
+    dependencies:
+      - target: DriverHost_${platform}
+    settings:
+      base:
+        TEST_TARGET_NAME: DriverHost_${platform}
+schemes:
+  Driver_iOS:
+    build:
+      targets:
+        DriverHost_iOS: all
+        DriverUITests_iOS: [test]
+    test:
+      targets: [DriverUITests_iOS]
+  Driver_tvOS:
+    build:
+      targets:
+        DriverHost_tvOS: all
+        DriverUITests_tvOS: [test]
+    test:
+      targets: [DriverUITests_tvOS]

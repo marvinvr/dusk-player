@@ -1,0 +1,70 @@
+{
+ "automaticSignIn": true,
+ "build": {
+  "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+  "label": "1.9"
+ },
+ "captured": "2026-12-06T11:01:56",
+ "homeMigrationCompleted": true,
+ "keychainAccounts": [
+  "IPTVSourceHeaderValues",
+  "PlexActiveHomeUserToken",
+  "PlexServerAuthToken.bigplexserver000000000000000000000000001"
+ ],
+ "note": "mock Home: Rig Bee (PIN) has IPTV/pin, Rig Cee active and remembered",
+ "platform": "tv",
+ "primaryProfileID": "rigowner",
+ "provenance": "mock",
+ "reference": {
+  "diff": {
+   "before": {
+    "capture": "e/tv/after-1.9-20261206-1102",
+    "captured": "2026-12-06T11:04:32",
+    "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+    "installed": "1.9",
+    "note": "-AppleLanguages (en) -AppleLocale en_US -showsClock <false/> -DuskScreenshotMode YES -DuskScreenshotPlexTV http://127.0.0.1:47930 -DuskScreenshotMute 1"
+   },
+   "defaults": {
+    "added": [],
+    "changed": {},
+    "reencoded": [
+     "PlexActiveHomeUserData",
+     "PlexServerSnapshots",
+     "siriPlaylistCatalog"
+    ],
+    "removed": [],
+    "volatile": [
+     "SKTransactionUpdatesLastChecked",
+     "siriTitleCatalog"
+    ]
+   },
+   "files": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": [
+     "Library/Preferences/com.dusk-player.app.plist"
+    ]
+   },
+   "keychain": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": []
+   },
+   "observed": [
+    "profile picker at launch: no",
+    "then picked Rig Bee with its PIN"
+   ]
+  },
+  "run": "after-main-20261206-1104"
+ },
+ "scope": "rigcee",
+ "scopesWithData": [
+  "rigbee",
+  "rigcee"
+ ],
+ "variant": "e"
+}

@@ -1,0 +1,62 @@
+{
+ "automaticSignIn": false,
+ "build": {
+  "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+  "label": "1.9"
+ },
+ "captured": "2026-12-06T09:30:45",
+ "homeMigrationCompleted": true,
+ "keychainAccounts": [
+  "IPTVSourceHeaderValues",
+  "PlexServerAuthToken.bigplexserver000000000000000000000000001"
+ ],
+ "note": "mock Home: auto sign-in off, Rig Cee last chosen (not remembered)",
+ "platform": "iphone",
+ "primaryProfileID": "rigowner",
+ "provenance": "mock",
+ "reference": {
+  "diff": {
+   "defaults": {
+    "added": [],
+    "changed": {
+     "siriTitleCatalog": [
+      "/data/refreshedAt: 818238548.7269 → 818238704.444756"
+     ]
+    },
+    "reencoded": [
+     "PlexActiveHomeUserData",
+     "PlexServerSnapshots",
+     "siriPlaylistCatalog"
+    ],
+    "removed": [],
+    "volatile": [
+     "SKTransactionUpdatesLastChecked"
+    ]
+   },
+   "files": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": [
+     "Library/HTTPStorages/com.dusk-player.app/httpstorages.sqlite-shm",
+     "Library/HTTPStorages/com.dusk-player.app/httpstorages.sqlite-wal",
+     "Library/Preferences/com.dusk-player.app.plist"
+    ]
+   },
+   "keychain": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": []
+   }
+  },
+  "run": "after-main-20261206-0930"
+ },
+ "scope": "rigcee",
+ "scopesWithData": [
+  "rigcee"
+ ],
+ "variant": "c"
+}

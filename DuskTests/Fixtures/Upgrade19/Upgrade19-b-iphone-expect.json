@@ -1,0 +1,58 @@
+{
+ "automaticSignIn": true,
+ "build": {
+  "commit": "b8510f4b58b721e9ce56765767a9f6015f8ba8ab",
+  "label": "1.9"
+ },
+ "captured": "2026-12-06T09:22:41",
+ "homeMigrationCompleted": true,
+ "keychainAccounts": [
+  "IPTVSourceHeaderValues",
+  "PlexActiveHomeUserToken",
+  "PlexServerAuthToken.bigplexserver000000000000000000000000001"
+ ],
+ "note": "mock Home: Rig Cee active, remembered, auto sign-in on",
+ "platform": "iphone",
+ "primaryProfileID": "rigowner",
+ "provenance": "mock",
+ "reference": {
+  "diff": {
+   "defaults": {
+    "added": [],
+    "changed": {},
+    "reencoded": [
+     "PlexActiveHomeUserData",
+     "PlexServerSnapshots"
+    ],
+    "removed": [],
+    "volatile": [
+     "SKTransactionUpdatesLastChecked"
+    ]
+   },
+   "files": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": [
+     "Library/HTTPStorages/com.dusk-player.app/httpstorages.sqlite-shm",
+     "Library/HTTPStorages/com.dusk-player.app/httpstorages.sqlite-wal",
+     "Library/Preferences/com.dusk-player.app.plist"
+    ]
+   },
+   "keychain": {
+    "added": [],
+    "changed": {},
+    "reencoded": [],
+    "removed": [],
+    "volatile": []
+   }
+  },
+  "run": "after-main-20261206-0922"
+ },
+ "scope": "rigcee",
+ "scopesWithData": [
+  "rigcee"
+ ],
+ "variant": "b"
+}
