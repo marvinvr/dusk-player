@@ -84,11 +84,15 @@ struct MacRootView: View {
             .frame(minWidth: 520, minHeight: 440)
         }
         #endif
-        .alert("Sign out of \(media.accountProductName)?", isPresented: $bindableRouter.isSignOutConfirmationPresented) {
-            Button("Sign Out", role: .destructive) {
-                media.signOut()
+        .alert(signOutTitle, isPresented: $bindableRouter.isSignOutConfirmationPresented) {
+            Button(media.accountRows.count > 1 ? "Sign Out of Everything" : "Sign Out", role: .destructive) {
+                media.signOutOfEverything()
             }
             Button("Cancel", role: .cancel) {}
+        } message: {
+            if let message = signOutMessage {
+                Text(message)
+            }
         }
         .onAppear {
             router.shellDidAppear(session: media.activeProfileID)
@@ -156,6 +160,20 @@ struct MacRootView: View {
             await applyMacScreenshotDestination { librariesViewModel?.libraries ?? [] }
         }
         #endif
+    }
+
+    /// The menu's Sign Out: the one account, as before, or every account
+    /// while there are several (docs/accounts/equal-accounts-plan.md §5).
+    private var signOutTitle: String {
+        media.accountRows.count > 1
+            ? SettingsAccounts.signOutEverythingTitle
+            : "Sign out of \(media.accountProductName)?"
+    }
+
+    private var signOutMessage: String? {
+        media.accountRows.count > 1
+            ? SettingsAccounts.signOutEverythingMessage(downloads: downloadManager)
+            : SettingsAccounts.soleAccountMessage(downloads: downloadManager)
     }
 
     // MARK: - Split view

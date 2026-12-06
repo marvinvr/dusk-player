@@ -4,7 +4,8 @@ import SwiftUI
 /// The menu bar of the Mac app, apart from the Playback menu
 /// (`MacPlayerCommands`).
 ///
-/// - App menu: Switch User… (Plex Home accounts) and Sign Out… under Settings.
+/// - App menu: Switch User… (Plex Home accounts) and Sign Out… under Settings
+///   (Sign Out of Everything… while several accounts are signed in).
 /// - Edit: Search ⌘F in place of the text Find/Spelling group.
 /// - View: Refresh ⌘R, plus the standard sidebar toggle (`SidebarCommands`).
 /// - Go: Back ⌘[, Forward ⌘] and one item per sidebar destination, ⌘1
@@ -40,7 +41,7 @@ struct MacCommands: Commands {
                 .disabled(!canNavigate)
             }
 
-            Button("Sign Out…") {
+            Button(media.accountRows.count > 1 ? "Sign Out of Everything…" : "Sign Out…") {
                 showMainWindow()
                 router.isSignOutConfirmationPresented = true
             }

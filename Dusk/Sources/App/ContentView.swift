@@ -10,6 +10,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(MediaService.self) private var media
     @Environment(PlaybackCoordinator.self) private var playback
+    @Environment(DownloadManager.self) private var downloadManager
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     /// The app owns it on the Mac, so Settings and the menu bar share it.
@@ -22,6 +23,9 @@ struct ContentView: View {
     /// Cold-launch only: lives as long as the window, so a profile switch or a
     /// sign-out never brings the splash back.
     @State private var launchSplash = LaunchSplashState()
+    /// Sign Out from the profile picker or the recovery screen, while the
+    /// driving account has downloads that would be deleted with it.
+    @State private var confirmsSigningOut = false
 
     var body: some View {
         Group {
@@ -97,6 +101,28 @@ struct ContentView: View {
             connections.applicationDidBecomeActive()
         }
         .playerSharePlayPresentation(isPlayer: false)
+        .confirmationDialog(
+            signOutTitle,
+            isPresented: $confirmsSigningOut,
+            titleVisibility: .visible
+        ) {
+            Button("Sign Out", role: .destructive) {
+                performSignOut()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if let message = SettingsAccounts.drivingAccountMessage(media: media, downloads: downloadManager) {
+                Text(message)
+            }
+        }
+    }
+
+    private var signOutTitle: String {
+        let rows = media.accountRows
+        guard rows.count > 1, let driving = rows.first(where: \.isDriving) else {
+            return "Sign out of \(media.accountProductName)?"
+        }
+        return SettingsAccounts.signOutTitle(driving)
     }
 
     /// Screenshot captures time their shots from launch, so the splash stays
@@ -313,12 +339,23 @@ struct ContentView: View {
         isBootstrappingHome = false
     }
 
+    /// Signs out of the driving account (with one account, of everything).
+    /// Its downloads go with it (plan D3), so the user confirms first when
+    /// there are any; otherwise this is today's immediate sign-out.
     private func signOut() {
+        if SettingsAccounts.drivingAccountMessage(media: media, downloads: downloadManager) != nil {
+            confirmsSigningOut = true
+        } else {
+            performSignOut()
+        }
+    }
+
+    private func performSignOut() {
         homeBootstrapError = nil
         isBootstrappingHome = false
         // Sign-out clears the pool and the stored priority order in the
         // service; the coordinator only has to forget that it ever ran.
-        media.signOut()
+        SettingsAccounts.signOutOfDrivingAccount(media)
     }
 }
 

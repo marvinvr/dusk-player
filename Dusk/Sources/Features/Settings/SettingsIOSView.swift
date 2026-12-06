@@ -17,6 +17,7 @@ struct SettingsIOSView: View {
     @State private var presentedAccountURL: URL?
     @State private var confirmsDeletingDownloads = false
     @State private var confirmsSigningOut = false
+    @State private var confirmsSigningOutOfEverything = false
     @State private var showsSupporterSheet = false
     @State private var showsIconPicker = false
     @State private var selectedCategory: SettingsIOSCategory = .playback
@@ -265,33 +266,50 @@ struct SettingsIOSView: View {
 
             privacySection
 
+            accountSection
+        }
+        .contentMargins(.top, 12, for: .scrollContent)
+        .duskScrollContentBackgroundHidden()
+    }
+
+    /// The account section. One account: Manage / Delete Plex Account and
+    /// Sign Out, as before there could be several. Several: one row per
+    /// account, each opening its page, and Sign Out of Everything
+    /// (docs/accounts/equal-accounts-plan.md §5).
+    @ViewBuilder
+    private var accountSection: some View {
+        let rows = media.accountRows
+        if rows.count > 1 {
+            Section {
+                ForEach(rows) { row in
+                    accountRow(row)
+                }
+
+                Button("Sign Out of Everything", role: .destructive) {
+                    confirmsSigningOutOfEverything = true
+                }
+                .duskSuppressTVOSButtonChrome()
+                .confirmationDialog(
+                    SettingsAccounts.signOutEverythingTitle,
+                    isPresented: $confirmsSigningOutOfEverything,
+                    titleVisibility: .visible
+                ) {
+                    Button("Sign Out of Everything", role: .destructive) {
+                        media.signOutOfEverything()
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(SettingsAccounts.signOutEverythingMessage(downloads: downloadManager))
+                }
+            } header: {
+                Text("Accounts")
+                    .foregroundStyle(Color.duskTextSecondary)
+            }
+            .listRowBackground(Color.duskSurface)
+        } else {
             Section {
                 if media.hasOnlineAccount {
-                Button {
-                    presentedAccountURL = SettingsSupport.plexAccountURL
-                } label: {
-                    SettingsAboutRow(
-                        title: "Manage Plex Account",
-                        subtitle: "plex.tv",
-                        systemImage: "person.circle",
-                        trailingSystemImage: "safari"
-                    )
-                }
-                .foregroundStyle(Color.duskTextPrimary)
-                .duskSuppressTVOSButtonChrome()
-
-                Button {
-                    presentedAccountURL = SettingsSupport.plexAccountURL
-                } label: {
-                    SettingsAboutRow(
-                        title: "Delete Plex Account",
-                        subtitle: "plex.tv",
-                        systemImage: "trash",
-                        trailingSystemImage: "safari",
-                        titleColor: .red
-                    )
-                }
-                .duskSuppressTVOSButtonChrome()
+                    SettingsPlexAccountRows { presentedAccountURL = $0 }
                 }
 
                 Button("Sign Out", role: .destructive) {
@@ -307,12 +325,38 @@ struct SettingsIOSView: View {
                         media.signOut()
                     }
                     Button("Cancel", role: .cancel) {}
+                } message: {
+                    if let message = SettingsAccounts.soleAccountMessage(downloads: downloadManager) {
+                        Text(message)
+                    }
                 }
             }
             .listRowBackground(Color.duskSurface)
         }
-        .contentMargins(.top, 12, for: .scrollContent)
-        .duskScrollContentBackgroundHidden()
+    }
+
+    /// An account's row: a push in the stacked list; in the iPad sidebar it
+    /// opens the page in the detail column.
+    @ViewBuilder
+    private func accountRow(_ row: AccountRow) -> some View {
+        if let splitDetailPath {
+            Button {
+                var path = NavigationPath()
+                path.append(SettingsRoute.account(row.id))
+                splitDetailPath.wrappedValue = path
+            } label: {
+                HStack {
+                    SettingsAccountRowLabel(row: row)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: SettingsRoute.account(row.id)) {
+                SettingsAccountRowLabel(row: row)
+            }
+        }
     }
 
     /// A category row: a push in the stacked list, a selection row in the
@@ -426,6 +470,8 @@ struct SettingsIOSView: View {
             SeerrSettingsView()
         case .trakt:
             TraktSettingsView()
+        case .account(let accountID):
+            SettingsAccountPage(accountID: accountID) { presentedAccountURL = $0 }
         }
     }
 
@@ -1007,6 +1053,8 @@ enum SettingsRoute: Hashable {
     case iptvSources
     case seerr
     case trakt
+    /// A signed-in account's page, while there are several.
+    case account(String)
 }
 
 #if os(iOS)
@@ -1105,6 +1153,130 @@ private struct SettingsAboutRow: View {
                 .foregroundStyle(Color.duskTextSecondary)
         }
         .contentShape(Rectangle())
+    }
+}
+#endif
+
+#if !os(tvOS)
+/// Manage and Delete Plex Account: both open the account's page on plex.tv.
+private struct SettingsPlexAccountRows: View {
+    let open: (URL) -> Void
+
+    var body: some View {
+        Button {
+            open(SettingsSupport.plexAccountURL)
+        } label: {
+            SettingsAboutRow(
+                title: "Manage Plex Account",
+                subtitle: "plex.tv",
+                systemImage: "person.circle",
+                trailingSystemImage: "safari"
+            )
+        }
+        .foregroundStyle(Color.duskTextPrimary)
+        .duskSuppressTVOSButtonChrome()
+
+        Button {
+            open(SettingsSupport.plexAccountURL)
+        } label: {
+            SettingsAboutRow(
+                title: "Delete Plex Account",
+                subtitle: "plex.tv",
+                systemImage: "trash",
+                trailingSystemImage: "safari",
+                titleColor: .red
+            )
+        }
+        .duskSuppressTVOSButtonChrome()
+    }
+}
+
+/// An account in the account section: who is signed in, over the product
+/// (and the server, for an account that is one server).
+private struct SettingsAccountRowLabel: View {
+    let row: AccountRow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.title)
+                .foregroundStyle(Color.duskTextPrimary)
+                .lineLimit(1)
+            Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)
+                .font(.subheadline)
+                .foregroundStyle(Color.duskTextSecondary)
+                .lineLimit(1)
+        }
+    }
+}
+
+/// One account's page, while there are several: Manage / Delete Plex
+/// Account, Sign In Again while its credential is not accepted, and Sign Out
+/// of this account alone (docs/accounts/equal-accounts-plan.md §5).
+private struct SettingsAccountPage: View {
+    @Environment(MediaService.self) private var media
+    @Environment(DownloadManager.self) private var downloadManager
+    @Environment(\.dismiss) private var dismiss
+    let accountID: String
+    let openAccountURL: (URL) -> Void
+    @State private var confirmsSigningOut = false
+    @State private var isSigningInAgain = false
+
+    var body: some View {
+        let row = media.accountRows.first { $0.id == accountID }
+        SettingsIOSPage(title: row?.title ?? "") {
+            if let row {
+                Section {
+                    if row.managesOnlineAccount {
+                        SettingsPlexAccountRows(open: openAccountURL)
+                    }
+
+                    if row.needsSignIn {
+                        Button("Sign In Again") {
+                            isSigningInAgain = true
+                        }
+                        .foregroundStyle(Color.duskTextPrimary)
+                        .duskSuppressTVOSButtonChrome()
+                    }
+
+                    Button("Sign Out", role: .destructive) {
+                        confirmsSigningOut = true
+                    }
+                    .duskSuppressTVOSButtonChrome()
+                    .confirmationDialog(
+                        SettingsAccounts.signOutTitle(row),
+                        isPresented: $confirmsSigningOut,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Sign Out", role: .destructive) {
+                            signOut()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(SettingsAccounts.signOutMessage(row, media: media, downloads: downloadManager))
+                    }
+                } header: {
+                    Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)
+                        .foregroundStyle(Color.duskTextSecondary)
+                }
+                .listRowBackground(Color.duskSurface)
+            }
+        }
+        // Signed out from elsewhere (the last other account left, Sign Out
+        // of Everything): nothing to show.
+        .onChange(of: row == nil) { _, isGone in
+            if isGone { dismiss() }
+        }
+        .sheet(isPresented: $isSigningInAgain) {
+            SignInAgainView(accountID: accountID) { isSigningInAgain = false }
+                #if os(macOS)
+                .frame(minWidth: 480, minHeight: 360)
+                #endif
+        }
+    }
+
+    private func signOut() {
+        dismiss()
+        Task { await media.removeAccount(accountID) }
     }
 }
 #endif

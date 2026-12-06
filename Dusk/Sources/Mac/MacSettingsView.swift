@@ -559,32 +559,40 @@ private struct MacAccountSettingsPane: View {
     @Environment(MediaService.self) private var media
     @Environment(UserPreferences.self) private var preferences
     @Environment(\.openURL) private var openURL
+    @Environment(DownloadManager.self) private var downloadManager
     @State private var showsHomeUserPicker = false
     @State private var confirmsSignOut = false
+    @State private var confirmsSignOutOfEverything = false
+    @State private var pendingSignOut: AccountRow?
+    @State private var signingInAgain: AccountRow?
 
     var body: some View {
         @Bindable var preferences = preferences
 
         MacSettingsPane(height: 460) {
-            Section {
-                if media.hasOnlineAccount {
-                    MacPlexAccountRow(user: media.signedInUser)
+            if accountRows.count > 1 {
+                accountsSection
+            } else {
+                Section {
+                    if media.hasOnlineAccount {
+                        MacPlexAccountRow(user: media.signedInUser)
+                        LabeledContent {
+                            Button("Manage in Browser…") {
+                                openURL(SettingsSupport.plexAccountURL)
+                            }
+                        } label: {
+                            Text("Plex Account")
+                            Text("Your account settings on plex.tv, including account deletion.")
+                        }
+                    }
                     LabeledContent {
-                        Button("Manage in Browser…") {
-                            openURL(SettingsSupport.plexAccountURL)
+                        Button("Sign Out…", role: .destructive) {
+                            confirmsSignOut = true
                         }
                     } label: {
-                        Text("Plex Account")
-                        Text("Your account settings on plex.tv, including account deletion.")
+                        Text("Sign Out of \(media.accountProductName)")
+                        Text("Dusk forgets this \(media.accountProductName) session and returns to sign-in.")
                     }
-                }
-                LabeledContent {
-                    Button("Sign Out…", role: .destructive) {
-                        confirmsSignOut = true
-                    }
-                } label: {
-                    Text("Sign Out of \(media.accountProductName)")
-                    Text("Dusk forgets this \(media.accountProductName) session and returns to sign-in.")
                 }
             }
 
@@ -652,8 +660,87 @@ private struct MacAccountSettingsPane: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Dusk forgets this \(media.accountProductName) session and returns to sign-in.")
+            Text(soleAccountMessage)
         }
+        .confirmationDialog(
+            pendingSignOut.map(SettingsAccounts.signOutTitle) ?? "",
+            isPresented: Binding(
+                get: { pendingSignOut != nil },
+                set: { if !$0 { pendingSignOut = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingSignOut
+        ) { row in
+            Button("Sign Out", role: .destructive) {
+                Task { await media.removeAccount(row.id) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { row in
+            Text(SettingsAccounts.signOutMessage(row, media: media, downloads: downloadManager))
+        }
+        .confirmationDialog(
+            SettingsAccounts.signOutEverythingTitle,
+            isPresented: $confirmsSignOutOfEverything,
+            titleVisibility: .visible
+        ) {
+            Button("Sign Out of Everything", role: .destructive) {
+                media.signOutOfEverything()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(SettingsAccounts.signOutEverythingMessage(downloads: downloadManager))
+        }
+        .sheet(item: $signingInAgain) { row in
+            SignInAgainView(accountID: row.id) { signingInAgain = nil }
+                .frame(minWidth: 480, minHeight: 360)
+        }
+    }
+
+    private var accountRows: [AccountRow] { media.accountRows }
+
+    /// Several accounts (docs/accounts/equal-accounts-plan.md §5): one row
+    /// per account with its own Sign Out, then Sign Out of Everything.
+    private var accountsSection: some View {
+        Section {
+            ForEach(accountRows) { row in
+                LabeledContent {
+                    HStack {
+                        if row.needsSignIn {
+                            Button("Sign In Again…") { signingInAgain = row }
+                        }
+                        if row.managesOnlineAccount {
+                            Button("Manage in Browser…") {
+                                openURL(SettingsSupport.plexAccountURL)
+                            }
+                            .help("Your account settings on plex.tv, including account deletion.")
+                        }
+                        Button("Sign Out…", role: .destructive) {
+                            pendingSignOut = row
+                        }
+                    }
+                } label: {
+                    Text(row.title)
+                    Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)
+                }
+            }
+            LabeledContent {
+                Button("Sign Out of Everything…", role: .destructive) {
+                    confirmsSignOutOfEverything = true
+                }
+            } label: {
+                Text("Sign Out of Everything")
+                Text("Dusk forgets every account and returns to sign-in.")
+            }
+        } header: {
+            Text("Accounts")
+        }
+    }
+
+    /// Today's message, plus the downloads that go with the account (D3).
+    private var soleAccountMessage: String {
+        let base = "Dusk forgets this \(media.accountProductName) session and returns to sign-in."
+        guard let downloads = SettingsAccounts.soleAccountMessage(downloads: downloadManager) else { return base }
+        return "\(base) \(downloads)"
     }
 
     private var homeUserPickerPresented: Binding<Bool> {

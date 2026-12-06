@@ -15,6 +15,7 @@ import SwiftUI
 struct ServerPrioritySettingsView: View {
     @Environment(MediaService.self) private var media
     @Environment(ServerConnectionCoordinator.self) private var connections
+    @Environment(DownloadManager.self) private var downloadManager
     @State private var viewModel: ServerPrioritySettingsViewModel?
     @State private var isAddingServer = false
     @State private var pendingRemoval: ServerPrioritySettingsViewModel.Row?
@@ -37,6 +38,12 @@ struct ServerPrioritySettingsView: View {
                     Task { await viewModel?.remove(row.id) }
                 }
                 Button("Cancel", role: .cancel) {}
+            } message: { row in
+                // Removing the server signs out of its account, whose
+                // downloads go with it (plan D3).
+                if let message = SettingsAccounts.removeServerMessage(serverID: row.id, downloads: downloadManager) {
+                    Text(message)
+                }
             }
             #if os(tvOS)
             .fullScreenCover(isPresented: $isAddingServer) {
