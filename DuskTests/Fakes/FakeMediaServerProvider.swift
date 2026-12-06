@@ -141,6 +141,48 @@ final class FakeAccountProvider: MediaAccountProvider {
     var preferences: any AccountPreferencesProviding { FakeAccountPreferences() }
     var watchlist: (any WatchlistProviding)? { nil }
     @MainActor var seerrAuth: any SeerrAuthProviding { FakeSeerrAuth() }
+    /// The fake account never drives the app (its factory stores none), so
+    /// a fresh signed-out session is enough.
+    @MainActor var session: any AccountSession { FakeAccountSession() }
+}
+
+/// A session with no user and no servers.
+@MainActor
+final class FakeAccountSession: AccountSession {
+    var state: AccountSessionState { .ready }
+    func attach(host: any AccountSessionHost) {}
+    var accountIdentity: String? { nil }
+    var activeUserID: String? { nil }
+    var derivedScopeID: String? { nil }
+    var ownerScopeID: String? { nil }
+    var adoptsLegacyProfileData: Bool { false }
+    var hasOnlineAccount: Bool { false }
+    func bootstrap() async throws {}
+    func restoreOffline() -> Bool { false }
+    var isUsingOfflineSession: Bool { false }
+    var offlineSessionIsLocalOnly: Bool { false }
+    var profilesTitle: String { "Users" }
+    var profiles: [Profile] { [] }
+    var activeUser: Profile? { nil }
+    var canSwitchProfiles: Bool { false }
+    var profileSecret: ProfileSecretKind { .password }
+    func switchProfile(_ profile: Profile, secret: String?, remember: Bool) async throws {
+        throw FakeProviderError.unsupported(#function)
+    }
+    func requestProfileSelection() {}
+    func cancelProfileSelection() {}
+    var offersAutomaticSignIn: Bool { false }
+    var automaticSignIn: Bool {
+        get { true }
+        set {}
+    }
+    var hasActiveCredential: Bool { false }
+    var canDiscoverServers: Bool { false }
+    var accountServerID: String? { nil }
+    func refreshActiveUser() async throws {}
+    func discoverServers() async throws -> [AccountServer] { [] }
+    func storedServers() -> [AccountServer] { [] }
+    func signOut() {}
 }
 
 struct FakeProfiles: ProfileProviding {

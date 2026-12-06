@@ -101,8 +101,8 @@ extension MediaService {
         var id = serverID?.nilIfEmpty
         // An account with its own session has one server, so nil is that
         // server, never a Plex primary-tracking provider.
-        if id == nil, let accountSession {
-            id = accountSession.accountServers().first?.clientIdentifier
+        if id == nil, let accountServerID = drivingSession.accountServerID {
+            id = accountServerID
         }
         if let id, let provider = pool.provider(for: id) {
             return provider

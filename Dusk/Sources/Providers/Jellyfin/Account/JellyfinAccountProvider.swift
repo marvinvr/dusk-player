@@ -43,7 +43,7 @@ struct JellyfinPublicUser: Sendable, Hashable {
 
 /// Jellyfin's `MediaAccountProvider` (docs/jellyfin/04-architecture.md §3, §7):
 /// every Jellyfin user saved on this device, the active one's session
-/// (`AccountSession`) and its one server.
+/// (`userSession`, its `AccountSession`) and its one server.
 ///
 /// A Jellyfin account is one user on one server with its own token and
 /// `DeviceId`. Switch User moves between saved users of the active server
@@ -53,6 +53,8 @@ struct JellyfinPublicUser: Sendable, Hashable {
 final class JellyfinAccountProvider: MediaAccountProvider {
     let state: JellyfinAccountState
     let sessions: JellyfinSessions
+    /// The account's session: the active user and Switch User.
+    let userSession: JellyfinAccountSession
     let account = AccountDescriptor(id: "jellyfin", kind: .jellyfin, displayName: "Jellyfin")
     @MainActor private weak var recovering: (any SessionRecovering)?
 
@@ -60,6 +62,8 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     init(sessions: JellyfinSessions = .standard) {
         self.state = JellyfinAccountState()
         self.sessions = sessions
+        self.userSession = JellyfinAccountSession()
+        userSession.account = self
     }
 
     // MARK: - Stored accounts
@@ -228,7 +232,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     var preferences: any AccountPreferencesProviding { JellyfinAccountPreferences(account: self) }
     var watchlist: (any WatchlistProviding)? { JellyfinWatchlist(account: self) }
     @MainActor var seerrAuth: any SeerrAuthProviding { JellyfinSeerrAuth(username: state.activeRecord?.userName) }
-    @MainActor var session: (any AccountSession)? { self }
+    @MainActor var session: any AccountSession { userSession }
 
     // MARK: - Probe
 
@@ -291,7 +295,7 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         }
     }
 
-    // MARK: - AccountSession (conformance below)
+    // MARK: - Active user (read by `JellyfinAccountSession`)
 
     @MainActor var isSignedIn: Bool { !storedAccounts.isEmpty }
 
@@ -470,6 +474,13 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     /// effort) and forgets them here.
     @MainActor
     func signOutAll() async {
+        await forgetAllUsers()()
+    }
+
+    /// Forgets every saved user here, at once. Returns the logout of each on
+    /// its server, to run in the background.
+    @MainActor
+    func forgetAllUsers() -> @Sendable () async -> Void {
         let clients = state.records.compactMap { record in
             client(for: record, baseURL: record.baseURL)
         }
@@ -483,13 +494,17 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         state.publicUsers = []
         JellyfinAccountStore.saveRecords([])
         JellyfinAccountStore.saveActiveAccountID(nil)
-        await withTaskGroup(of: Void.self) { group in
-            for client in clients {
-                let quick = JellyfinClient(
-                    baseURL: client.baseURL, identity: client.identity,
-                    credentials: client.credentials, transport: sessions.probeTransport
-                )
-                group.addTask { _ = try? await quick.send(JellyfinAPI.logout()) }
+        let logouts = clients.map { client in
+            JellyfinClient(
+                baseURL: client.baseURL, identity: client.identity,
+                credentials: client.credentials, transport: sessions.probeTransport
+            )
+        }
+        return {
+            await withTaskGroup(of: Void.self) { group in
+                for client in logouts {
+                    group.addTask { _ = try? await client.send(JellyfinAPI.logout()) }
+                }
             }
         }
     }
@@ -534,6 +549,3 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     }
 }
 
-/// In an extension, so the conformance does not make the whole class main-actor
-/// isolated (its `MediaAccountProvider` members are not).
-extension JellyfinAccountProvider: AccountSession {}

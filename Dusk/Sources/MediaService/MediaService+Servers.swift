@@ -1,8 +1,8 @@
 import Foundation
 import OSLog
 
-/// Identity of the current server session: the Plex Home profile plus the pool's
-/// generation, which changes on every sign-out and Home switch.
+/// Identity of the current server session: the active profile plus the pool's
+/// generation, which changes on every sign-out and profile switch.
 ///
 /// Discovery is slow enough that a profile switch routinely happens while a pass
 /// is in flight. Every pass captures this before its first await and abandons
@@ -20,9 +20,9 @@ extension MediaService {
         ServerSessionToken(profileID: activeProfileID, generation: pool.generation)
     }
 
-    /// The account's servers from plex.tv, through its provider.
+    /// The driving account's servers, as its service lists them.
     func discoverServers() async throws -> [AccountServer] {
-        try await plexAccount.discoverServers()
+        try await drivingSession.discoverServers()
     }
 
     /// Connects every enabled server in parallel: discover, fold the result into
@@ -35,10 +35,10 @@ extension MediaService {
     @discardableResult
     func connectAllServers(trigger: String = "Connect") async throws -> [ServerSession] {
         try ensureMaySignInToServers()
-        if let accountSession {
-            return try await connectAccountSessionServers(accountSession, trigger: trigger)
-        }
-        guard !needsHomeUserSelection, activeAccountToken != nil else {
+        let account = drivingSession
+        guard account.hasActiveCredential,
+              account.canDiscoverServers,
+              account.state != .needsProfile else {
             throw MediaServiceError.notAuthenticated
         }
 
@@ -46,6 +46,10 @@ extension MediaService {
         // An account-wide pass means "try again now", so it lifts the per-server
         // recovery cooldowns instead of letting them fail requests fast.
         serverRecoveryCooldowns = [:]
+        // The user's permissions and name can change on the server; a
+        // revoked credential ends this user's session here (throws).
+        try await account.refreshActiveUser()
+        guard session == serverSessionToken else { return [] }
         // The profile's linked accounts ride along with every pass (04 §7.3):
         // a server missing from the list would be marked offline.
         applyLinkedAccountScope()
@@ -53,16 +57,18 @@ extension MediaService {
 
         let discovered: [AccountServer]
         do {
-            discovered = try await discoverServers() + linked
+            discovered = try await account.discoverServers() + linked
         } catch let error as MediaServiceError where Self.isTransportFailure(error) {
-            // plex.tv is unreachable, which says nothing about the servers
-            // themselves (a LAN-only network). Validate and select from the
-            // stored snapshots instead of leaving restored sessions unchecked;
-            // only a pass that finds nothing at all reports the error.
-            // Linked servers come from their own accounts, not the snapshots.
+            // The account's service (plex.tv) is unreachable, which says
+            // nothing about the servers themselves (a LAN-only network).
+            // Validate and select from the stored snapshots instead of leaving
+            // restored sessions unchecked; only a pass that finds nothing at
+            // all reports the error. Linked servers come from their own
+            // accounts, not the snapshots.
+            let stored = account.storedServers()
             let snapshots = linked.isEmpty && allLinkedServerIDs.isEmpty
-                ? ServerPool.storedSnapshots()
-                : ServerPool.storedSnapshots().filter { !allLinkedServerIDs.contains($0.clientIdentifier) } + linked
+                ? stored
+                : stored.filter { !allLinkedServerIDs.contains($0.clientIdentifier) } + linked
             guard session == serverSessionToken,
                   snapshots.contains(where: { serverPriority.isEnabled($0.clientIdentifier) }) else { throw error }
             plexConnectionLogger.notice("plex.tv unreachable (\(error.localizedDescription, privacy: .public)); selecting from stored snapshots")
@@ -76,11 +82,12 @@ extension MediaService {
             return pool.connections
         }
 
-        // The profile changed (or the session was torn down) while plex.tv was
-        // answering: reconciling or connecting now would hand the new identity
-        // the previous member's servers and tokens.
+        // The profile changed (or the session was torn down) while the
+        // account's service was answering: reconciling or connecting now
+        // would hand the new identity the previous profile's servers and
+        // tokens.
         guard session == serverSessionToken else {
-            plexAuthLogger.notice("Discarding a connect pass that belongs to a previous Plex session")
+            plexAuthLogger.notice("Discarding a connect pass that belongs to a previous session")
             return []
         }
 
@@ -114,8 +121,10 @@ extension MediaService {
             serverRecoveryCooldowns[serverID] = nil
             return connection
         }
-        if let accountSession {
-            guard let server = accountSession.accountServers().first(where: { $0.clientIdentifier == serverID }) else {
+        let account = drivingSession
+        if account.accountServerID != nil {
+            // An account that is its one server: reconnect its stored address.
+            guard let server = account.storedServers().first(where: { $0.clientIdentifier == serverID }) else {
                 throw MediaServiceError.noServerConnected
             }
             plexConnectionLogger.notice("Re-selecting connection for \(server.name, privacy: .public): \(reason, privacy: .public)")
@@ -125,14 +134,14 @@ extension MediaService {
             serverRecoveryCooldowns[serverID] = nil
             return connection
         }
-        guard activeAccountToken != nil else { throw MediaServiceError.notAuthenticated }
+        guard account.hasActiveCredential else { throw MediaServiceError.notAuthenticated }
 
         let session = serverSessionToken
 
         return try await retryAfterFreshAuthentication {
             let server: AccountServer
             do {
-                let refreshedServers = try await discoverServers()
+                let refreshedServers = try await account.discoverServers()
                 // Same rule as a full pass: a session that has since been replaced
                 // must not get this server (and its token) grafted onto it.
                 guard session == serverSessionToken else {
@@ -157,37 +166,6 @@ extension MediaService {
             serverRecoveryCooldowns[serverID] = nil
             return connection
         }
-    }
-
-    /// The connect pass of an account that runs its own session: its
-    /// servers come from the account (no discovery round trip), refreshed
-    /// identity first, then the same priority fold and parallel race as Plex.
-    private func connectAccountSessionServers(
-        _ accountSession: any AccountSession,
-        trigger: String
-    ) async throws -> [ServerSession] {
-        guard accountSession.activeProfileID != nil, !accountSession.needsProfileSelection else {
-            throw MediaServiceError.notAuthenticated
-        }
-        let session = serverSessionToken
-        serverRecoveryCooldowns = [:]
-        // The user's permissions and name can change on the server; a
-        // revoked token ends this user's session here (throws).
-        do {
-            try await accountSession.refresh()
-        } catch MediaServiceError.unauthorized {
-            // That user's sessions carried the revoked token.
-            tearDownServerSessions()
-            throw MediaServiceError.unauthorized
-        }
-        guard session == serverSessionToken else { return [] }
-
-        applyLinkedAccountScope()
-        let servers = accountSession.accountServers() + linkedServers().map(\.server)
-        serverPriority.reconcile(discovered: servers)
-        await pool.connectAll(servers, priority: serverPriority, trigger: trigger, using: bootstrapSession)
-        await refreshLinkedAccounts()
-        return pool.connections
     }
 
     /// Re-reads the linked accounts' names and permissions after a pass.
@@ -247,7 +225,8 @@ extension MediaService {
 
     /// A local-only offline profile (`offlineSessionIsLocalOnly`) was never
     /// signed in: it may play its downloads, but no server is reached with
-    /// it, not even one a stored snapshot still knows, until plex.tv answers.
+    /// it, not even one a stored snapshot still knows, until its account
+    /// answers.
     private func ensureMaySignInToServers() throws {
         guard !offlineSessionIsLocalOnly else {
             throw MediaServiceError.networkError(URLError(.notConnectedToInternet).localizedDescription)
@@ -272,7 +251,7 @@ extension MediaService {
     /// Re-authorizes a single server. A 401 from one server says nothing about
     /// the others, so this never touches the rest of the pool.
     func refreshServerAuthorization(serverID: String) async throws {
-        guard accountSession != nil || (!needsHomeUserSelection && activeAccountToken != nil) else {
+        guard drivingSession.canDiscoverServers else {
             throw MediaServiceError.unauthorized
         }
         try await recoverServer(serverID: serverID, reason: "Not connected / token refresh")

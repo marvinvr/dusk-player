@@ -301,16 +301,16 @@ struct JellyfinAccountTests {
         let flow = try #require(service.jellyfinSignInFlow)
         // The test host may hold a Plex sign-in or a saved Jellyfin user from
         // another run; this test only owns a clean install.
-        guard service.primaryAccountToken == nil, flow.account.state.records.isEmpty else { return }
+        guard service.plexAccount.state.primaryAccountToken == nil, flow.account.state.records.isEmpty else { return }
 
-        #expect(service.accountSession == nil)
+        #expect(service.drivingSession === service.plexAccount.plexSession)
         #expect(service.sessionState == .signedOut)
         #expect(service.serverProvider(for: nil).descriptor.kind == .plex)
 
         let record = Self.record()
         service.completeJellyfinSignIn(JellyfinSignInFlow.Result(record: record, accessToken: "tok"))
 
-        #expect(service.accountSession != nil)
+        #expect(service.drivingSession === flow.account.userSession)
         #expect(service.isAuthenticated)
         #expect(service.sessionState == .ready)
         #expect(service.isSessionReady)
@@ -324,7 +324,7 @@ struct JellyfinAccountTests {
 
         await flow.account.signOutAll()
         service.tearDownServerSessions(forgetServers: true)
-        #expect(service.accountSession == nil)
+        #expect(service.drivingSession === service.plexAccount.plexSession)
         #expect(service.sessionState == .signedOut)
         #expect(JellyfinAccountStore.loadRecords().isEmpty)
         #expect(JellyfinAccountStore.token(accountID: record.id) == nil)

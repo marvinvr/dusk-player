@@ -3,31 +3,30 @@ import OSLog
 
 /// The signed-in plex.tv account (docs/jellyfin/04-architecture.md §3, §7).
 ///
-/// Owns the account's credentials and Plex Home state (`state`), the plex.tv
-/// request core with its fresh-sign-in retry, and server discovery. The facade
-/// (`MediaService+Auth`, `+Home`, `+Servers`) still orchestrates sign-in,
-/// Home switches and the connect pass on top of it, and forwards its long-lived
-/// account properties (`primaryAccountToken`, `homeUsers`, …) here, so every
-/// caller reads exactly what it read before.
+/// Owns the account's session (`plexSession`: the credentials and the Plex
+/// Home machine, over the values in `state`), the plex.tv request core with
+/// its fresh-sign-in retry, and server discovery. The facade runs the connect
+/// pass over the session (`MediaService+Servers`) and reads its users through
+/// the neutral session names (`MediaService+Session`).
 ///
 /// One per `MediaService`, alive while signed out too: the sign-in flow and a
 /// later sign-in reuse it. `restoreAccount(from:)` hands back this instance.
 final class PlexAccountProvider: MediaAccountProvider {
     let client: PlexClient
-    /// The account's mutable state. Main-actor bound, observable: views read it
-    /// through the facade.
+    /// The account's values. Main-actor bound, observable. The session owns
+    /// every change; the router and facets read the active token here.
     let state: PlexAccountState
+    /// The account's session: its credentials and Plex Home machine.
+    let plexSession: PlexAccountSession
     /// The routed send every facet of this account's servers uses.
     let router: PlexServerRouter
-    /// Where the account's credentials and Home state are kept.
-    let storage: AccountStorage
     let account = AccountDescriptor(id: PlexAccountProvider.accountID, kind: .plex, displayName: "Plex")
 
     /// The one Plex account an install can hold.
     static let accountID = "plex"
 
     // Persisted names. Never change them (04 §19): they are existing users'
-    // sign-in.
+    // sign-in. The session reads them through `PlexAccountKeys.legacy`.
     /// Kept at the legacy name so existing users' linked-account credential
     /// migrates without requiring another sign-in.
     static let keychainTokenKey = "PlexAuthToken"
@@ -51,10 +50,12 @@ final class PlexAccountProvider: MediaAccountProvider {
     @MainActor
     init(client: PlexClient, storage: AccountStorage = .standard) {
         self.client = client
-        self.storage = storage
-        self.state = PlexAccountState()
+        let state = PlexAccountState()
+        self.state = state
+        self.plexSession = PlexAccountSession(values: state, storage: storage, keys: .legacy)
         self.router = PlexServerRouter(client: client)
         router.account = self
+        plexSession.account = self
     }
 
     @MainActor
@@ -77,84 +78,14 @@ final class PlexAccountProvider: MediaAccountProvider {
         )]
     }
 
-    /// Loads the account's credentials and remembered Home member from the
-    /// Keychain and UserDefaults, as the previous launch left them. Runs once,
-    /// from `MediaService.init`, before anything reads `state`.
-    ///
-    /// - Parameter readsStoredSignIn: false only for `-DuskScreenshotSignedOut`,
-    ///   which must never touch a real sign-in.
+    /// Loads the account's credentials and remembered Home member, as the
+    /// previous launch left them (`PlexAccountSession.restore`).
     @MainActor
     func restoreCredentials(readsStoredSignIn: Bool) {
-        if readsStoredSignIn,
-           let data = storage.secrets.load(key: Self.keychainTokenKey),
-           let token = String(data: data, encoding: .utf8) {
-            state.primaryAccountToken = token.nilIfEmpty
-        }
-        #if DEBUG
-        // Screenshot mode signs in to the mock server's demo account and never
-        // touches a real Plex sign-in stored in the Keychain. With
-        // `-DuskScreenshotJellyfin` it starts signed in to Jellyfin instead.
-        if ScreenshotMode.isActive, ScreenshotMode.jellyfinBaseURL == nil {
-            state.primaryAccountToken = ScreenshotMode.accountToken
-        }
-        #endif
-
-        if let profileData = storage.defaults.data(forKey: Self.defaultsActiveHomeUserDataKey),
-           let profile = try? JSONDecoder().decode(PlexHomeUser.self, from: profileData) {
-            state.activeHomeUser = profile
-        }
-
-        let shouldAutomaticallySignIn: Bool
-        if storage.defaults.object(forKey: Self.defaultsAutomaticHomeSignInKey) == nil {
-            shouldAutomaticallySignIn = true
-        } else {
-            shouldAutomaticallySignIn = storage.defaults.bool(
-                forKey: Self.defaultsAutomaticHomeSignInKey
-            )
-        }
-        state.automaticHomeSignIn = shouldAutomaticallySignIn
-        // When this was a stored property on the facade, its `didSet`
-        // (`MediaService.automaticHomeSignInDidChange`) ran for this assignment
-        // too, at this exact point: the choice is written back every launch
-        // and, when off, the remembered member token is dropped. Kept as is.
-        persistAutomaticHomeSignIn()
-
-        state.primaryProfileID = storage.defaults
-            .string(forKey: Self.defaultsPrimaryProfileIDKey)?
-            .nilIfEmpty
-
-        if readsStoredSignIn,
-           shouldAutomaticallySignIn,
-           state.activeHomeUser != nil,
-           let data = storage.secrets.load(key: Self.keychainActiveHomeTokenKey),
-           let token = String(data: data, encoding: .utf8)?.nilIfEmpty {
-            state.activeAccountToken = token
-            state.hasRememberedHomeUserToken = true
-        } else {
-            state.activeAccountToken = state.primaryAccountToken
-        }
+        plexSession.restore(readsStoredSignIn: readsStoredSignIn)
     }
 
-    /// Persists `state.automaticHomeSignIn`: the choice itself, plus the
-    /// active member's token while it is on (dropped while it is off).
-    @MainActor
-    func persistAutomaticHomeSignIn() {
-        let enabled = state.automaticHomeSignIn
-        storage.defaults.set(enabled, forKey: Self.defaultsAutomaticHomeSignInKey)
-
-        guard enabled else {
-            state.hasRememberedHomeUserToken = false
-            storage.secrets.delete(key: Self.keychainActiveHomeTokenKey)
-            return
-        }
-
-        guard state.activeHomeUser != nil, let activeAccountToken = state.activeAccountToken else { return }
-        state.hasRememberedHomeUserToken = true
-        storage.secrets.save(
-            key: Self.keychainActiveHomeTokenKey,
-            data: Data(activeAccountToken.utf8)
-        )
-    }
+    @MainActor var session: any AccountSession { plexSession }
 
     // MARK: - MediaAccountProvider
 
@@ -173,11 +104,10 @@ final class PlexAccountProvider: MediaAccountProvider {
         )
     }
 
-    /// Plex sign-out is local: plex.tv has no session to end, so this only
-    /// forgets the account credential. The facade's `signOut()` also tears
-    /// down every server session and the Home state.
+    /// Plex sign-out is local: plex.tv has no session to end
+    /// (`PlexAccountSession.signOut`).
     func signOut() async {
-        await clearCredential()
+        await plexSession.signOut()
     }
 
     @MainActor
@@ -211,27 +141,6 @@ final class PlexAccountProvider: MediaAccountProvider {
             owned: server.owned,
             sourceTitle: server.sourceTitle
         )
-    }
-
-    // MARK: - Credential
-
-    /// Stores (or, for nil, deletes) the linked account's credential.
-    @MainActor
-    func saveCredential(_ token: String?) {
-        if let token {
-            storage.secrets.save(key: Self.keychainTokenKey, data: Data(token.utf8))
-        } else {
-            storage.secrets.delete(key: Self.keychainTokenKey)
-        }
-    }
-
-    @MainActor
-    func clearCredential() {
-        state.primaryAccountToken = nil
-        state.activeAccountToken = nil
-        state.authTokenUpdatedAt = nil
-        state.currentUser = nil
-        storage.secrets.delete(key: Self.keychainTokenKey)
     }
 
     // MARK: - Server discovery
@@ -465,10 +374,10 @@ enum AuthenticationBootstrapError: Error {
     case waitingForPropagation
 }
 
-/// The Plex account's mutable state: the linked account's credential, the
-/// active Home member's credential and the Home bootstrap flags. Read and
-/// written through `MediaService`'s forwarding properties; the facade's
-/// `+Auth` / `+Home` orchestration owns every transition and its persistence.
+/// The Plex account's values: the account credential, the active Home
+/// member's credential and the Home bootstrap flags. `PlexAccountSession`
+/// owns every transition and its persistence; the router, facets and the
+/// Plex facade glue read them.
 @MainActor
 @Observable
 final class PlexAccountState {
@@ -497,9 +406,11 @@ final class PlexAccountState {
     var offlineSessionIsLocalOnly = false
     var homeSelectionRequested = false
     var primaryProfileID: String?
+    /// The owner's plex.tv uuid, as the Home bootstrap last read it. Not
+    /// persisted.
+    var accountUUID: String?
     var hasRememberedHomeUserToken = false
-    /// Plain storage: `MediaService.automaticHomeSignIn` persists every set
-    /// (`PlexAccountProvider.persistAutomaticHomeSignIn`).
+    /// Plain storage: `PlexAccountSession.automaticSignIn` persists every set.
     var automaticHomeSignIn = true
     /// Whether the system reports a network route. Bootstrap requests fail
     /// fast without one instead of waiting out their timeouts.

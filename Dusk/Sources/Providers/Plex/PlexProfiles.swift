@@ -3,7 +3,7 @@ import OSLog
 
 /// Plex's `ProfileProviding`: the account's Plex Home members as `Profile`s,
 /// and the plex.tv calls behind the Home bootstrap and switch, which the
-/// facade (`MediaService+Home`) orchestrates.
+/// account's session (`PlexAccountSession`) runs.
 struct PlexProfiles: ProfileProviding {
     let account: PlexAccountProvider
 

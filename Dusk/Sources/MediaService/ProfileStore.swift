@@ -22,7 +22,7 @@ struct StoredProfile: Codable, Sendable, Hashable {
 /// the same account finds the same profile.
 ///
 /// The store never invents a scope string. A new profile is minted with the
-/// string the account derives for its user (`MediaAccountSession
+/// string the account derives for its user (`AccountSession
 /// .derivedScopeID`), which is exactly the string 1.9 used, so a 1.9 install
 /// never gets a scope it did not have.
 ///

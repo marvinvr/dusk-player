@@ -26,7 +26,7 @@ struct ProfileDriverKey: Sendable, Hashable, Codable, CustomStringConvertible {
     /// identity is unknown (a container from before the roster, offline) or
     /// no user is active: the scope is then the derived one, unstored.
     @MainActor
-    init?(kind: ProviderKind, session: any MediaAccountSession) {
+    init?(kind: ProviderKind, session: any AccountSession) {
         guard let identity = session.accountIdentity?.nilIfEmpty,
               let userID = session.activeUserID?.nilIfEmpty else { return nil }
         self.init(kind: kind, accountIdentity: identity, userID: userID)

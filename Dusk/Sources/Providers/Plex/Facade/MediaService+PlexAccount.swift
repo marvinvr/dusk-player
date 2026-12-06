@@ -1,11 +1,10 @@
 import Foundation
 
-/// The Plex account glue on the facade: the account's state forwarders, its
-/// persisted names and request constants. The state lives on the account's
-/// provider (`plexAccount.state`); these forward to it so every caller reads
-/// and writes exactly what it did when they were stored on the service.
-/// Orchestration (sign-in, Plex Home switches, the connect pass) is in
-/// `MediaService+Auth`, `+Home` and `+Servers`.
+/// The Plex account glue on the facade: the Plex sign-in's end, the plex.tv
+/// fresh-sign-in retry, and the persisted names and request constants. The
+/// account's credentials and Plex Home are its session's
+/// (`PlexAccountSession`); the facade reads them through the session names
+/// (`MediaService+Session`).
 extension MediaService {
     /// The Plex account. One per install until J-13 links others.
     var plexAccount: PlexAccountProvider {
@@ -14,91 +13,42 @@ extension MediaService {
 
     var client: PlexClient { plexAccount.client }
 
-    /// `currentUser` for the account row.
+    /// The plex.tv user, for the account row.
     var signedInUser: AccountUser? {
-        currentUser.map {
+        plexAccount.state.currentUser.map {
             AccountUser(username: $0.username, title: $0.title, friendlyName: $0.friendlyName, thumb: $0.thumb, email: $0.email)
         }
     }
 
-    /// Durable credential created by the normal Plex sign-in flow. This token
-    /// belongs to the linked full account and is the only credential allowed to
-    /// enumerate or switch Plex Home members.
-    var primaryAccountToken: String? {
-        get { plexAccount.state.primaryAccountToken }
-        set { plexAccount.state.primaryAccountToken = newValue }
-    }
-    /// Credential used for account-scoped API calls in the current session.
-    /// It equals `primaryAccountToken` outside Plex Home and becomes the token
-    /// returned by the Home switch endpoint for another member.
-    var activeAccountToken: String? {
-        get { plexAccount.state.activeAccountToken }
-        set { plexAccount.state.activeAccountToken = newValue }
-    }
-    var authTokenUpdatedAt: Date? {
-        get { plexAccount.state.authTokenUpdatedAt }
-        set { plexAccount.state.authTokenUpdatedAt = newValue }
-    }
-    var currentUser: PlexUser? {
-        get { plexAccount.state.currentUser }
-        set { plexAccount.state.currentUser = newValue }
-    }
-    var homeUsers: [PlexHomeUser] {
-        get { plexAccount.state.homeUsers }
-        set { plexAccount.state.homeUsers = newValue }
-    }
-    var activeHomeUser: PlexHomeUser? {
-        get { plexAccount.state.activeHomeUser }
-        set { plexAccount.state.activeHomeUser = newValue }
-    }
-    /// Always true while another account runs its own session: the Plex
-    /// Home bootstrap is not its gate, and every caller that waits for it
-    /// (playback, Siri, downloads) then proceeds.
-    var homeBootstrapCompleted: Bool {
-        get { accountSession != nil || plexAccount.state.homeBootstrapCompleted }
-        set { plexAccount.state.homeBootstrapCompleted = newValue }
-    }
-    /// Cached identity is usable offline; Plex Home still needs online validation.
-    var isUsingOfflineHomeSession: Bool {
-        get { plexAccount.state.isUsingOfflineHomeSession }
-        set { plexAccount.state.isUsingOfflineHomeSession = newValue }
-    }
-    /// The offline profile may play its downloads but never reach a server
-    /// (see `restoreOfflineHomeSession`).
-    var offlineSessionIsLocalOnly: Bool {
-        plexAccount.state.offlineSessionIsLocalOnly
-    }
-    var homeSelectionRequested: Bool {
-        get { plexAccount.state.homeSelectionRequested }
-        set { plexAccount.state.homeSelectionRequested = newValue }
-    }
-    var primaryProfileID: String? {
-        get { plexAccount.state.primaryProfileID }
-        set { plexAccount.state.primaryProfileID = newValue }
-    }
-    var hasRememberedHomeUserToken: Bool {
-        get { plexAccount.state.hasRememberedHomeUserToken }
-        set { plexAccount.state.hasRememberedHomeUserToken = newValue }
-    }
-
-    var hasPlexHome: Bool { plexAccount.state.hasPlexHome }
-    var needsHomeUserSelection: Bool {
-        if let accountSession { return accountSession.needsProfileSelection }
-        return plexAccount.state.needsHomeUserSelection
-    }
-    /// Every set persists the choice (and the remembered member token), as the
-    /// stored property's `didSet` did; `PlexAccountProvider.restoreCredentials`
-    /// runs the same step for the launch-time assignment.
-    var automaticHomeSignIn: Bool {
-        get { plexAccount.state.automaticHomeSignIn }
-        set {
-            plexAccount.state.automaticHomeSignIn = newValue
-            automaticHomeSignInDidChange()
+    /// Stores the credential of a Plex sign-in. Another account's credential
+    /// starts over: every server and the previous account's Plex Home go.
+    func setAuthToken(_ token: String) {
+        plexAccount.plexSession.signIn(token: token) {
+            tearDownServerSessions(forgetServers: true)
         }
     }
+
+    /// Whether the WAN path is up, as the connection coordinator last saw it.
+    /// While it is down, plex.tv requests of the Home bootstrap fail fast.
     var bootstrapNetworkAvailable: Bool {
         get { plexAccount.state.bootstrapNetworkAvailable }
         set { plexAccount.state.bootstrapNetworkAvailable = newValue }
+    }
+
+    // MARK: - Fresh sign-in retry
+
+    var isAuthenticationFresh: Bool { plexAccount.isAuthenticationFresh }
+
+    func retryAfterFreshAuthentication<T>(
+        attempts: Int? = nil,
+        delay: Duration = .seconds(1),
+        _ operation: () async throws -> T
+    ) async throws -> T {
+        try await plexAccount.retryAfterFreshAuthentication(attempts: attempts, delay: delay, operation)
+    }
+
+    func shouldRetryAfterFreshAuthentication(_ error: Error) -> Bool {
+        plexAccount.shouldRetryAfterFreshAuthentication(error)
     }
 
     // MARK: - Persisted names and constants

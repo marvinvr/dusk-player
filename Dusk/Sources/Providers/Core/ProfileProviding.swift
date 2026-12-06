@@ -27,9 +27,9 @@ enum ProfileSecretKind: Sendable, Hashable {
 }
 
 /// Profiles on an account: list, current, whether there is anything to switch
-/// to. The switch itself is a facade verb (`MediaService.switchProfile`)
-/// because it tears down every server session; Plex's runs in `+Home`, other
-/// accounts' in `AccountSession.switchProfile`.
+/// to. The switch itself is the account session's
+/// (`AccountSession.switchProfile`), which the facade's `switchProfile`
+/// forwards to.
 protocol ProfileProviding: Sendable {
     /// More than one profile to choose from.
     @MainActor var canSwitch: Bool { get }

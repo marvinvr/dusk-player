@@ -28,7 +28,7 @@ extension MediaService {
     /// Loads the list, Plex's Home layout and the server matches. Joins a
     /// load already running; reuses a recent one unless `force`.
     func loadWatchlist(force: Bool = false) async {
-        guard accountSession != nil || activeAccountToken?.nilIfEmpty != nil,
+        guard drivingSession.hasActiveCredential,
               let profileID = activeProfileID else { return }
         let serverIDs = mergeServerIDs
         if !force, watchlist.isFresh(profileID: profileID, serverIDs: serverIDs, maxAge: Self.watchlistMaxAge) {

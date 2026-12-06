@@ -6,56 +6,9 @@ import OSLog
 final class MediaService {
     // MARK: - Account
     //
-    // The Plex account's state forwarders (`primaryAccountToken`, `homeUsers`,
-    // …) live with the Plex facade glue (`Providers/Plex/Facade/MediaService+PlexAccount.swift`).
-
-    /// Compatibility name for the account token used by existing service code.
-    /// New account operations should choose `primaryAccountToken` or
-    /// `activeAccountToken` explicitly.
-    var authToken: String? { activeAccountToken }
-
-    var isAuthenticated: Bool { primaryAccountToken != nil || accountSession?.isSignedIn == true }
-    var activeProfileID: String? {
-        if let accountSession { return accountSession.activeProfileID }
-        if needsHomeUserSelection, activeHomeUser == nil {
-            return nil
-        }
-        return activeHomeUser?.stableProfileID
-            ?? currentUser?.uuid?.nilIfEmpty
-            ?? (activeAccountToken == primaryAccountToken ? primaryProfileID : nil)
-    }
-    /// The storage scope of the active profile; nil while there is none.
-    var profileScope: ProfileScope? { activeProfileID.map(ProfileScope.init(id:)) }
-    /// What `ContentView` shows: one value instead of `isAuthenticated`,
-    /// `homeBootstrapCompleted` and `needsHomeUserSelection`.
-    var sessionState: SessionState {
-        if let accountSession {
-            if !accountSession.isSignedIn { return .signedOut }
-            return accountSession.needsProfileSelection ? .needsProfile : .ready
-        }
-        if !isAuthenticated { return .signedOut }
-        if !homeBootstrapCompleted { return .bootstrapping }
-        if needsHomeUserSelection { return .needsProfile }
-        return .ready
-    }
-    var isSessionReady: Bool {
-        if let accountSession {
-            return accountSession.isSignedIn
-                && accountSession.activeProfileID != nil
-                && !accountSession.needsProfileSelection
-        }
-        return isAuthenticated
-            && homeBootstrapCompleted
-            && activeProfileID != nil
-            && !needsHomeUserSelection
-    }
-    var shouldAdoptLegacyProfileData: Bool {
-        accountSession == nil
-            && homeBootstrapCompleted
-            && primaryProfileID != nil
-            && activeAccountToken == primaryAccountToken
-            && (activeHomeUser == nil || activeHomeUser?.stableProfileID == primaryProfileID)
-    }
+    // The session names (`isAuthenticated`, `sessionState`, `activeProfileID`,
+    // `profiles`, …) forward to the driving account's session
+    // (`MediaService+Session`).
 
     /// Cached account library order (plex.tv `experience` setting) plus the
     /// connected server's sections. See `MediaService+LibraryOrder`.
@@ -89,9 +42,10 @@ final class MediaService {
 
     @ObservationIgnored var streamSelectionWriteTask: Task<Void, Error>?
 
-    /// The Plex account's provider. It owns the account's credentials and
-    /// Plex Home state, its account requests and server discovery, and the
-    /// request core its servers' facets send through.
+    /// The Plex account's provider: its session (credentials, Plex Home), its
+    /// account requests and server discovery, and the request core its
+    /// servers' facets send through. The driving account while nobody is
+    /// signed in.
     let accountProvider: any MediaAccountProvider
     /// The provider factories. The pool builds each session's server provider
     /// with them.
@@ -157,11 +111,13 @@ final class MediaService {
         accountProvider.restoreCredentials(readsStoredSignIn: readsStoredSignIn)
         // The account's routed send asks this service's pool for every step.
         accountProvider.attach(recovering: self)
+        accountProvider.session.attach(host: self)
         // Before the pool restores last launch's sessions: a restored server
         // finds its provider through the accounts that hold it.
         for account in standard.additionalAccounts {
             account.restoreCredentials(readsStoredSignIn: readsStoredSignIn)
             account.attach(recovering: self)
+            account.session.attach(host: self)
         }
 
         pool.configure(

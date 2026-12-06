@@ -116,6 +116,6 @@ final class ProfileReturnPrompt {
 
     /// As at launch, a PIN-protected profile never opens by itself offline.
     private var keepsDownloadsOffline: Bool {
-        DownloadsFeature.isVisible && media.activeHomeUser?.isProtected != true
+        DownloadsFeature.isVisible && media.activeProfile?.isProtected != true
     }
 }
