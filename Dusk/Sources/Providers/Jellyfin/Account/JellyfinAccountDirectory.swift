@@ -25,6 +25,10 @@ final class JellyfinAccountDirectory {
     /// facade can forget their sessions and Server Priority rows.
     private(set) var droppedServerIDs: Set<String> = []
     private var accounts: [String: JellyfinAccountProvider] = [:]
+    /// The servers `JellyfinAccounts.v2` held at launch, read once: the
+    /// registry asks `ownsServer` for every server id it routes. Accounts
+    /// added later are built at once, so they are in `accounts`.
+    private var launchServerIDs: Set<String> = []
     private weak var recovering: (any SessionRecovering)?
     private weak var host: (any AccountSessionHost)?
     private var restored = false
@@ -60,6 +64,7 @@ final class JellyfinAccountDirectory {
         #endif
         guard readsStoredSignIn else { return }
         droppedServerIDs = JellyfinAccountStore.dropLegacyKeys(storage: storage)
+        launchServerIDs = Set(storedServerIDs)
     }
 
     // MARK: - Accounts
@@ -75,19 +80,24 @@ final class JellyfinAccountDirectory {
         accounts.values.filter(\.isEphemeral).compactMap(\.serverID).sorted()
     }
 
-    /// The account of `serverID` when one is stored or held in memory; nil
-    /// otherwise. Built and loaded on first use.
+    /// The account of `serverID` while it holds a saved user (stored, or in
+    /// memory); nil otherwise, also once signed out. Built and loaded on
+    /// first use.
     func account(forServer serverID: String) -> JellyfinAccountProvider? {
         let id = JellyfinID.normalized(serverID)
-        if let account = accounts[id] { return account }
-        guard storedServerIDs.contains(id) else { return nil }
+        if let account = accounts[id] {
+            return account.state.records.isEmpty ? nil : account
+        }
+        guard launchServerIDs.contains(id) else { return nil }
         return makeAccount(serverID: id)
     }
 
     /// The account of `serverID`, built empty when there is none yet (a new
-    /// sign-in, or a session restored for a server no account holds).
+    /// sign-in, or a session restored for a server no account holds). The
+    /// same instance as before when the server had an account.
     func accountCreatingIfNeeded(serverID: String) -> JellyfinAccountProvider {
-        account(forServer: serverID) ?? makeAccount(serverID: serverID)
+        let id = JellyfinID.normalized(serverID)
+        return accounts[id] ?? account(forServer: id) ?? makeAccount(serverID: id)
     }
 
     /// Whether an account with a saved user holds `serverID`.
