@@ -684,13 +684,17 @@ struct ScreenshotSheetPresenter: ViewModifier {
 // MARK: - Mixed-roster rig (docs/accounts/equal-accounts-plan.md, EA-T1)
 
 extension ScreenshotMode {
-    /// One `-DuskScreenshotAccounts` entry: `jellyfin=<server url>` or
-    /// `plex` (plex.tv is `-DuskScreenshotPlexTV`; its mock hands each new
-    /// PIN the next Plex account of the roster).
+    /// One `-DuskScreenshotAccounts` entry: `jellyfin=<server url>`, or
+    /// `plex` / `plex=<member>:<pin>` (plex.tv is `-DuskScreenshotPlexTV`;
+    /// its mock hands each new PIN the next Plex account of the roster). A
+    /// Plex account after the first picks that Plex Home member once, as
+    /// Add Server does.
     struct RosterEntry: Equatable {
         enum Kind: String { case plex, jellyfin }
         let kind: Kind
         let url: URL?
+        var member: String?
+        var memberPIN: String?
     }
 
     /// `-DuskScreenshotAccounts "plex,jellyfin=http://127.0.0.1:47910"`, in
@@ -707,9 +711,16 @@ extension ScreenshotMode {
             guard let first = pieces.first, let kind = RosterEntry.Kind(rawValue: String(first).lowercased()) else {
                 return nil
             }
-            let url = pieces.count > 1 ? URL(string: String(pieces[1])) : nil
-            if kind == .jellyfin, url == nil { return nil }
-            entries.append(RosterEntry(kind: kind, url: url))
+            let value = pieces.count > 1 ? String(pieces[1]) : nil
+            switch kind {
+            case .jellyfin:
+                guard let url = value.flatMap(URL.init(string:)) else { return nil }
+                entries.append(RosterEntry(kind: kind, url: url))
+            case .plex:
+                let member = value?.split(separator: ":", maxSplits: 1).map(String.init)
+                entries.append(RosterEntry(kind: kind, url: nil, member: member?.first,
+                                           memberPIN: member.flatMap { $0.count > 1 ? $0[1] : nil }))
+            }
         }
         return entries.isEmpty ? nil : entries
     }
@@ -760,19 +771,30 @@ extension ScreenshotMode {
                 try await media.linkJellyfinAccount(result)
             }
         case .plex:
-            // Until a second Plex account can be added (EA-03), Plex signs in
-            // as the sign-in screen does, so only as the first entry.
-            guard isFirst else { throw RigError(description: "Plex after another account needs EA-03") }
             let flow = media.plexSignInFlow
             let pin = try await flow.generatePin()
+            var approved: String?
             for _ in 0..<20 {
-                if let token = try await flow.checkPin(pin.id) {
-                    media.completeSignIn(flow.storedAccount(), credential: token)
-                    return
-                }
+                approved = try await flow.checkPin(pin.id)
+                if approved != nil { break }
                 try await Task.sleep(for: .milliseconds(500))
             }
-            throw RigError(description: "plex.tv PIN never approved")
+            guard let token = approved else { throw RigError(description: "plex.tv PIN never approved") }
+            if isFirst {
+                // The signed-out sign-in screen's ending.
+                media.completeSignIn(flow.storedAccount(), credential: token)
+                return
+            }
+            // Add Server's ending: the one-time member pick, then the roster.
+            guard let name = entry.member else {
+                try await media.addAccount(try await flow.result(token: token))
+                return
+            }
+            guard let member = try await flow.homeUsers(token: token).first(where: { $0.displayName == name }) else {
+                throw RigError(description: "no Plex Home member \(name)")
+            }
+            let memberToken = try await flow.memberToken(for: member, pin: entry.memberPIN, token: token)
+            try await media.addAccount(try await flow.result(token: token, member: member, memberToken: memberToken))
         }
     }
 }

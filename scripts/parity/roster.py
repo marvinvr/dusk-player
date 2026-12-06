@@ -104,7 +104,9 @@ class Mocks:
         plex_index = jellyfin_index = 0
         for kind in self.roster:
             if kind == "plex":
-                self.entries.append("plex")
+                # The second Plex account has the Plex Home: it is added on
+                # its PIN member, as Add Server's one-time pick would.
+                self.entries.append("plex=Rig Bee:1234" if plex_index == 1 else "plex")
                 self.servers.append(f"pms{plex_index}")
                 plex_index += 1
                 continue
