@@ -1261,7 +1261,19 @@ final class DownloadManager {
             storedSmartDownloadRules.removeAll { keys.contains($0.globalKey) }
             persist()
         }
-        let leaving = storedRecords.filter { AccountDownloads.isLeaving($0.serverID, servers: servers) }
+        // Another profile's record that is not transferring has no live task:
+        // an identifier it kept (Dusk ended mid-pause) may name another
+        // record's transfer by now, so it must not be cancelled.
+        let activeProfileID = media.activeProfileID
+        let leaving = storedRecords
+            .filter { AccountDownloads.isLeaving($0.serverID, servers: servers) }
+            .map { record in
+                var record = record
+                if record.accountProfileID != activeProfileID, record.status != .downloading {
+                    record.downloadTaskIdentifier = nil
+                }
+                return record
+            }
         deleteRecords(leaving)
     }
 
