@@ -59,6 +59,12 @@
       685,
       110,
       30
+     ],
+     [
+      220,
+      25,
+      600,
+      60
      ]
     ],
     "tv": [
@@ -70,11 +76,22 @@
      ]
     ]
    },
-   "why": "masks cover the app version value, which main bumps independently of the refactor"
+   "why": "masks cover the app version value, which main bumps independently of the refactor; the iPad tab strip scrolls to the Settings tab in some launches and not in others"
   },
   {
    "name": "server-priority",
-   "screen": "serverPriority"
+   "screen": "serverPriority",
+   "masks": {
+    "ipad": [
+     [
+      220,
+      25,
+      600,
+      60
+     ]
+    ]
+   },
+   "why": "the iPad tab strip scrolls to the Settings tab in some launches and not in others"
   }
  ]
 }

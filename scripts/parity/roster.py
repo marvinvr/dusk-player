@@ -36,7 +36,8 @@ check passed (and, for check/repeat, nothing differs).
 The mixed baseline (`baseline-mixed/`) is separate from the Plex-only one and
 never replaces it. It holds, per platform and roster, each screen's reduced
 screenshot and its set of distinct requests (counts are not compared: two
-accounts load in parallel and their repeat counts race).
+accounts load in parallel and their repeat counts race; image loads are
+listed but not compared).
 """
 import argparse
 import contextlib
@@ -64,6 +65,11 @@ JELLYFIN_MOCK = ROOT / "scripts" / "jellyfin" / "mock_jellyfin.py"
 SIGN_IN_REQUESTS = re.compile(r"^POST /api/v2/pins$|^POST /users/authenticatebyname", re.IGNORECASE)
 STORE_KEYS = ("DuskAccounts.v1", "DuskProfiles.v1", "JellyfinAccounts.v2")
 # Query fields that never select content (gate.STRIPPED_QUERY covers Plex).
+# Image loads and single-item hydration follow Home underneath (its hero
+# rotates outside screenshot mode) and whichever server's copy of a merged
+# title wins; they stay in the lists but are not compared.
+IMAGE_REQUEST = re.compile(r"/Images/|/photo/:/transcode|/library/metadata/\d+/(thumb|art)|/composite/"
+                           r"|GET /library/metadata/\d+\?|GET /Items/[0-9a-f]{32}\?|GET /Users/[0-9a-f]{32}/Items/[0-9a-f]{32}")
 JELLYFIN_VOLATILE = {"api_key", "apikey", "deviceid", "playsessionid", "tag", "maxstartdate", "minstartdate",
                      "minenddate", "maxenddate", "nextupdatecutoff", "dateplayed", "_"}
 
@@ -344,7 +350,8 @@ def compare(expected_dir, actual_dir, manifest, platforms, rosters, diff_dir, ex
                 if not expected.exists() or not actual.exists():
                     problems.append(f"{where}: missing request list")
                 else:
-                    before, after = set(expected.read_text().splitlines()), set(actual.read_text().splitlines())
+                    before, after = ({l for l in path.read_text().splitlines() if not IMAGE_REQUEST.search(l)}
+                                     for path in (expected, actual))
                     if before != after:
                         diff = diff_dir / platform / roster / f"{name}.requests.diff"
                         diff.parent.mkdir(parents=True, exist_ok=True)

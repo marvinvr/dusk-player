@@ -537,7 +537,9 @@ private extension MainTabView {
     /// demo server and its libraries are in.
     func applyScreenshotDestination() async {
         guard ScreenshotMode.routesScreens else { return }
-        for _ in 0..<60 {
+        // A roster-rig launch restores for real, so its libraries can take
+        // longer than the in-memory screenshot sign-in.
+        for _ in 0..<(ScreenshotMode.isRosterRig ? 240 : 60) {
             if let destination = await ScreenshotMode.consumeDestination(
                 media: media,
                 libraries: librariesViewModel?.libraries ?? [],

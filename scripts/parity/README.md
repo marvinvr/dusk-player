@@ -228,3 +228,8 @@ simulators. Unlike G2/G3 it never uses screenshot mode's in-memory sign-in:
 `baseline-mixed/` is its own baseline (reduced screenshots plus the set of
 distinct requests per roster and screen); it never replaces `baseline/`.
 Output defaults to `~/dusk-qa/equal-accounts/EA-T1/<time>`.
+
+Known flakes, seen in `roster.py repeat` (2026-12-06): Apple TV launch focus
+lands on the first Server Priority row in some runs and on the tab bar in
+others (as for `tv/server-priority` in G3); re-run before calling it a
+regression. On iPad the tab strip's scroll position races, so it is masked.
