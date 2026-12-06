@@ -29,8 +29,8 @@
     "\\[pms\\] GET /library/metadata/\\d+\\?includeGuids=1&includeMarkers=1$"
   ],
   "count_free_why": "session restore, server connection probes, image loads, Home recommendation genre probes (reloaded when the library list refreshes) and the merged screens' content loads (recently added, library shelves, watch history, filters, recommendation hydration: they load again about 0.8 s after launch, and when that overlaps a first load still running a request goes out once instead of twice) race each other, so how often they repeat varies run to run; their presence stays strict, every other count must match exactly",
-  "platform_masks": {"ipad": [[66, 0, 86, 22]]},
-  "platform_masks_why": "the iPad status bar shows today's date next to the pinned 9:41",
+  "platform_masks": {"ipad": [[66, 0, 86, 22]], "iphone": [[124, 856, 154, 16]]},
+  "platform_masks_why": "the iPad status bar shows today's date next to the pinned 9:41; the iPhone home indicator (144 x 5 pt at 129, 861) is on screen or not depending on when the capture lands",
   "launch_arguments": {
     "tv": ["-showsClock", "<false/>"]
   },

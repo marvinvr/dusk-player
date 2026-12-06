@@ -641,6 +641,7 @@ def main():
                         help="record/repeat with --out of an earlier attempt: keep its complete runs and only "
                              "re-merge them (after a manifest `optional`/`masks` change)")
     parser.add_argument("--compare-to", type=Path, help="check: compare against this run directory instead of the baseline")
+    parser.add_argument("--why", help="record: why the baseline is recorded again, kept in recorded.json")
     args = parser.parse_args()
 
     suite = SUITES[args.suite]
@@ -678,11 +679,19 @@ def main():
         failures = consolidate(run_dirs, platforms, screens, manifest, out / "merged")
         if args.mode == "record" and not failures:
             store_baseline(out / "merged", platforms, screens, manifest, baseline)
+            recorded_file = baseline / "recorded.json"
             recorded = environment()
             recorded["date"] = datetime.date.today().isoformat()
             recorded["platforms"] = platforms
             recorded["runs"] = runs
-            (baseline / "recorded.json").write_text(json.dumps(recorded, indent=2) + "\n")
+            if args.why:
+                recorded["why"] = args.why
+            # The recording this one replaces moves into `history`, newest
+            # last, with its own notes (`verified_against`, `rerecorded`).
+            if recorded_file.exists():
+                previous = json.loads(recorded_file.read_text())
+                recorded["history"] = previous.pop("history", []) + [previous]
+            recorded_file.write_text(json.dumps(recorded, indent=2) + "\n")
             log(f"baseline stored in {baseline}")
     else:
         for platform in platforms:
