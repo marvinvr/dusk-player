@@ -17,6 +17,11 @@ struct AccountServer: Codable, Sendable, Identifiable {
     let accessToken: String?
     let sourceTitle: String?
     let connections: [ServerEndpoint]
+    /// The roster account the server came from (docs/accounts/
+    /// equal-accounts-plan.md §4.2). nil is the first Plex account (`plex`):
+    /// it is never written for that account, so every snapshot 1.9 stored
+    /// reads, and re-encodes, exactly as before.
+    var accountID: String?
 
     /// Memberwise, for a provider that builds its server record itself rather
     /// than decoding plex.tv's (`JellyfinAccountProvider`).
@@ -32,7 +37,8 @@ struct AccountServer: Codable, Sendable, Identifiable {
         presence: Bool,
         accessToken: String?,
         sourceTitle: String?,
-        connections: [ServerEndpoint]
+        connections: [ServerEndpoint],
+        accountID: String? = nil
     ) {
         self.name = name
         self.clientIdentifier = clientIdentifier
@@ -46,6 +52,7 @@ struct AccountServer: Codable, Sendable, Identifiable {
         self.accessToken = accessToken
         self.sourceTitle = sourceTitle
         self.connections = connections
+        self.accountID = accountID
     }
 
     init(from decoder: Decoder) throws {
@@ -62,6 +69,18 @@ struct AccountServer: Codable, Sendable, Identifiable {
         accessToken = try container.decodeIfPresent(String.self, forKey: .accessToken)
         sourceTitle = try container.decodeIfPresent(String.self, forKey: .sourceTitle)
         connections = try container.decodeIfPresent([ServerEndpoint].self, forKey: .connections) ?? []
+        accountID = try container.decodeIfPresent(String.self, forKey: .accountID)
+    }
+
+    /// The account id of the server's roster account; `plex` for nil.
+    var rosterAccountID: String { accountID ?? AccountRosterEntry.legacyAccountID }
+
+    /// The same server, filed under the roster account `id` (`plex` is
+    /// stored as nil).
+    func filed(underAccount id: String) -> AccountServer {
+        var copy = self
+        copy.accountID = id == AccountRosterEntry.legacyAccountID ? nil : id
+        return copy
     }
 
     /// Returns connections sorted by preference: local first, then remote, then
@@ -104,7 +123,8 @@ struct AccountServer: Codable, Sendable, Identifiable {
             presence: presence,
             accessToken: nil,
             sourceTitle: sourceTitle,
-            connections: connections
+            connections: connections,
+            accountID: accountID
         )
     }
 }

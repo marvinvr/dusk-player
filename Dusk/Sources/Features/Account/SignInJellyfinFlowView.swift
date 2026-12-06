@@ -117,7 +117,7 @@ struct SignInJellyfinFlowView: View {
         if let onComplete {
             try await onComplete(result)
         } else {
-            media.completeJellyfinSignIn(result)
+            try await media.completeJellyfinSignIn(result)
         }
     }
 

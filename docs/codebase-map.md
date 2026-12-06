@@ -23,7 +23,7 @@ Dusk/Sources
     Jellyfin/          Client, DTOs, mappers; Account/ (sign-in flow + Quick Connect, saved users, profiles,
                        probe), JellyfinServerProvider, JellyfinImages, Facets/ (JellyfinCatalog + browse
                        vocabulary since J-02; the rest placeholders until their J package)
-  MediaService/        The facade: AccountStore + session state, sign-in/Home orchestration,
+  MediaService/        The facade: AccountRoster + ProfileStore + session state, sign-in/Home orchestration,
                        the multi-server session pool and its per-server recovery,
                        API calls, images, playback + subtitle URLs
     MultiServer/       Cross-server merging (continue watching, hubs, search),

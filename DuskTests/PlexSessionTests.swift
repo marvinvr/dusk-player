@@ -96,7 +96,7 @@ struct PlexSessionTests {
         /// Someone else's Jellyfin sign-in on the test host would drive the
         /// app once Plex signs out; those assertions only hold without one.
         var hostHasJellyfinSignIn: Bool {
-            service.accounts.accounts.contains { $0.kind == .jellyfin }
+            service.signedInAccounts.contains { $0.account.kind == .jellyfin }
         }
     }
 

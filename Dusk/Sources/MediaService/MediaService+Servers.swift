@@ -22,23 +22,32 @@ extension MediaService {
 
     /// The driving account's servers, as its service lists them.
     func discoverServers() async throws -> [AccountServer] {
-        try await drivingSession.discoverServers()
+        let id = drivingAccount.account.id
+        return try await drivingSession.discoverServers().map { $0.filed(underAccount: id) }
     }
 
-    /// Connects every enabled server in parallel: discover, fold the result into
-    /// the stored priority order, then let the pool race each server's
-    /// connections on its own. Never fails because one server is unreachable —
-    /// it throws only when the account itself cannot be used.
+    /// Connects every enabled server of every account in parallel: each
+    /// account discovers its servers at the same time, the results fold into
+    /// the stored priority order, then the pool races each server's
+    /// connections on its own. Never fails because one server, or one
+    /// account other than the driving one, is unreachable: it throws only
+    /// when the driving account itself cannot be used.
     ///
-    /// This is the only entry point that connects the account; feature screens
-    /// go through `ServerConnectionCoordinator` instead.
+    /// This is the only entry point that connects the accounts; feature
+    /// screens go through `ServerConnectionCoordinator` instead.
     @discardableResult
     func connectAllServers(trigger: String = "Connect") async throws -> [ServerSession] {
         try ensureMaySignInToServers()
-        let account = drivingSession
-        guard account.hasActiveCredential,
-              account.canDiscoverServers,
-              account.state != .needsProfile else {
+        let accounts = signedInAccounts
+        let driver = drivingAccount
+        let driverSession = driver.session
+        var driverCanConnect = driverSession.hasActiveCredential
+            && driverSession.canDiscoverServers
+            && driverSession.state != .needsProfile
+            && driverSession.state != .needsSignIn
+        // A driving account that needs a new sign-in leaves the others
+        // connected (plan §4.3); alone it has nothing to connect.
+        guard driverCanConnect || drivingAccountNeedsSignInWithOthers else {
             throw MediaServiceError.notAuthenticated
         }
 
@@ -46,55 +55,77 @@ extension MediaService {
         // An account-wide pass means "try again now", so it lifts the per-server
         // recovery cooldowns instead of letting them fail requests fast.
         serverRecoveryCooldowns = [:]
+        recordActiveProfile()
         // The user's permissions and name can change on the server; a
         // revoked credential ends this user's session here (throws).
-        try await account.refreshActiveUser()
-        guard session == serverSessionToken else { return [] }
-        // The profile's linked accounts ride along with every pass (04 §7.3):
-        // a server missing from the list would be marked offline.
-        applyLinkedAccountScope()
-        let linked = linkedServers().map(\.server)
+        if driverCanConnect {
+            do {
+                try await driverSession.refreshActiveUser()
+            } catch MediaServiceError.unauthorized where drivingAccountNeedsSignInWithOthers {
+                // Revoked now, beside another account: the app stays up and
+                // the pass goes on with what the driving account remembers.
+                driverCanConnect = false
+            }
+            guard session == serverSessionToken else { return [] }
+        }
 
-        let discovered: [AccountServer]
-        do {
-            discovered = try await account.discoverServers() + linked
-        } catch let error as MediaServiceError where Self.isTransportFailure(error) {
-            // The account's service (plex.tv) is unreachable, which says
-            // nothing about the servers themselves (a LAN-only network).
-            // Validate and select from the stored snapshots instead of leaving
-            // restored sessions unchecked; only a pass that finds nothing at
-            // all reports the error. Linked servers come from their own
-            // accounts, not the snapshots.
-            let stored = account.storedServers()
-            let snapshots = linked.isEmpty && allLinkedServerIDs.isEmpty
-                ? stored
-                : stored.filter { !allLinkedServerIDs.contains($0.clientIdentifier) } + linked
-            guard session == serverSessionToken,
-                  snapshots.contains(where: { serverPriority.isEnabled($0.clientIdentifier) }) else { throw error }
-            plexConnectionLogger.notice("plex.tv unreachable (\(error.localizedDescription, privacy: .public)); selecting from stored snapshots")
-            // Keep disabled snapshots too: connectAll persists the full known
-            // list, skips disabled servers and probes the rest in parallel.
-            await pool.connectAll(
-                snapshots, priority: serverPriority,
-                trigger: "\(trigger) (plex.tv unreachable)", using: bootstrapSession
-            )
-            guard !pool.connections.isEmpty else { throw error }
-            return pool.connections
+        // Every account asks its service at the same time; each one's
+        // answer waits only for itself.
+        let driverDiscovers = driverCanConnect
+        let discoveries = accounts.enumerated().map { index, account in
+            let isDriving = account === driver && driverDiscovers
+            return Task { @MainActor in
+                await self.discover(account, order: index, isDriving: isDriving)
+            }
+        }
+        var passes: [AccountPass] = []
+        for discovery in discoveries {
+            passes.append(await discovery.value)
         }
 
         // The profile changed (or the session was torn down) while the
-        // account's service was answering: reconciling or connecting now
+        // accounts' services were answering: reconciling or connecting now
         // would hand the new identity the previous profile's servers and
         // tokens.
         guard session == serverSessionToken else {
             plexAuthLogger.notice("Discarding a connect pass that belongs to a previous session")
             return []
         }
+        let driverFailure = passes.first { $0.accountID == driver.account.id }?.failure
+        if let driverFailure, !Self.isTransportFailure(driverFailure) {
+            throw driverFailure
+        }
+
+        // An account removed while it was discovering brings nothing. A
+        // server two accounts list belongs to the earlier one.
+        let present = Set(signedInAccounts.map(\.account.id))
+        var seen = Set<String>()
+        let discovered = passes
+            .filter { present.contains($0.accountID) }
+            .flatMap(\.servers)
+            .filter { seen.insert($0.clientIdentifier).inserted }
+
+        if let failure = driverFailure {
+            // The driving account's service (plex.tv) is unreachable, which
+            // says nothing about the servers themselves (a LAN-only network).
+            // Validate and select from the stored snapshots instead of leaving
+            // restored sessions unchecked; only a pass that finds nothing at
+            // all reports the error.
+            guard discovered.contains(where: { serverPriority.isEnabled($0.clientIdentifier) }) else { throw failure }
+            plexConnectionLogger.notice("plex.tv unreachable (\(failure.localizedDescription, privacy: .public)); selecting from stored snapshots")
+            // Keep disabled snapshots too: connectAll persists the full known
+            // list, skips disabled servers and probes the rest in parallel.
+            await pool.connectAll(
+                discovered, priority: serverPriority,
+                trigger: "\(trigger) (plex.tv unreachable)", using: bootstrapSession
+            )
+            guard !pool.connections.isEmpty else { throw failure }
+            return pool.connections
+        }
 
         serverPriority.reconcile(discovered: discovered)
 
         await pool.connectAll(discovered, priority: serverPriority, trigger: trigger, using: bootstrapSession)
-        await refreshLinkedAccounts()
 
         // The library-order cache is keyed on the connected servers in priority
         // order, so it invalidates itself when that set or its order changes;
@@ -102,29 +133,84 @@ extension MediaService {
         return pool.connections
     }
 
+    /// One account's part of a connect pass. `@unchecked`: `failure` is any
+    /// error, read only on the main actor.
+    struct AccountPass: @unchecked Sendable {
+        let accountID: String
+        let order: Int
+        /// The account's servers, filed under it.
+        let servers: [AccountServer]
+        /// Why the driving account's discovery failed (its stored servers
+        /// stand in when that is a transport failure). Always nil for another
+        /// account.
+        let failure: (any Error)?
+    }
+
+    /// Asks one account for its servers. The driving account's failure is
+    /// the pass's to judge; any other account that cannot discover (offline,
+    /// waiting for a user, a revoked credential) brings the servers it
+    /// remembers, so they show as offline or not signed in rather than
+    /// vanishing, and never fails the pass.
+    private func discover(_ account: any MediaAccountProvider, order: Int, isDriving: Bool) async -> AccountPass {
+        let id = account.account.id
+        let session = account.session
+        func pass(_ servers: [AccountServer], _ failure: (any Error)? = nil) -> AccountPass {
+            AccountPass(accountID: id, order: order, servers: servers.map { $0.filed(underAccount: id) }, failure: failure)
+        }
+        let canDiscover = session.hasActiveCredential
+            && session.canDiscoverServers
+            && session.state == .ready
+        guard isDriving || canDiscover else { return pass(storedServers(of: account)) }
+        do {
+            if !isDriving {
+                try await session.refreshActiveUser()
+            }
+            return pass(try await session.discoverServers())
+        } catch {
+            guard !isDriving else {
+                return Self.isTransportFailure(error) ? pass(storedServers(of: account), error) : pass([], error)
+            }
+            accountsLogger.notice("An account other than the driving one could not discover its servers: \(error.localizedDescription, privacy: .public)")
+            return pass(storedServers(of: account))
+        }
+    }
+
+    /// Connects the servers of one account that just joined (Add Server, Sign
+    /// In Again) without a full pass: the others keep running.
+    func connectServers(of account: any MediaAccountProvider, trigger: String) async {
+        let id = account.account.id
+        let servers: [AccountServer]
+        do {
+            servers = try await account.session.discoverServers().map { $0.filed(underAccount: id) }
+        } catch {
+            servers = storedServers(of: account)
+        }
+        serverPriority.reconcile(discovered: servers)
+        for server in servers {
+            serverRecoveryCooldowns[server.clientIdentifier] = nil
+            await pool.connect(to: server, priority: serverPriority, trigger: trigger)
+        }
+        accountsLogger.notice("Connected an account with \(servers.count, privacy: .public) server(s)")
+    }
+
     /// Re-discovers one server and re-races its connections. Used when a request
     /// to that server fails in a way a fresh endpoint could fix. Only that
     /// server's state changes; every other session keeps running.
     ///
-    /// When plex.tv cannot be reached (a LAN-only network, plex.tv down) the
-    /// last known server snapshot is selected from instead: its connections,
-    /// plus the endpoint that worked last, are usually all a LAN needs.
+    /// The server's own account is asked (`owningAccount`): an account that
+    /// is its one server reconnects its stored address; a directory account
+    /// (plex.tv) re-discovers, and when it cannot be reached (a LAN-only
+    /// network, plex.tv down) the last known server snapshot is selected from
+    /// instead: its connections, plus the endpoint that worked last, are
+    /// usually all a LAN needs.
     @discardableResult
     func reconnectServer(serverID: String, reason: String = "Reconnect") async throws -> ServerSession {
-        // A linked server comes from its own account, never from the primary
-        // account's discovery (which would call it "no longer shared").
-        if let linked = linkedServers().first(where: { $0.server.clientIdentifier == serverID }) {
-            plexConnectionLogger.notice("Re-selecting connection for \(linked.server.name, privacy: .public): \(reason, privacy: .public)")
-            guard let connection = await pool.connect(to: linked.server, priority: serverPriority, trigger: reason) else {
-                throw connectionFailure(for: linked.server)
-            }
-            serverRecoveryCooldowns[serverID] = nil
-            return connection
-        }
-        let account = drivingSession
+        let owner = owningAccount(forServer: serverID)
+        let account = owner.session
+        let ownerID = owner.account.id
         if account.accountServerID != nil {
             // An account that is its one server: reconnect its stored address.
-            guard let server = account.storedServers().first(where: { $0.clientIdentifier == serverID }) else {
+            guard let server = storedServers(of: owner).first(where: { $0.clientIdentifier == serverID }) else {
                 throw MediaServiceError.noServerConnected
             }
             plexConnectionLogger.notice("Re-selecting connection for \(server.name, privacy: .public): \(reason, privacy: .public)")
@@ -151,7 +237,7 @@ extension MediaService {
                     pool.markOffline(serverID: serverID, reason: "This server is no longer shared with your account.")
                     throw MediaServiceError.noServerConnected
                 }
-                server = found
+                server = found.filed(underAccount: ownerID)
             } catch let error as MediaServiceError where Self.isTransportFailure(error) {
                 guard session == serverSessionToken, let snapshot = pool.server(for: serverID) else { throw error }
                 plexConnectionLogger.notice("plex.tv unreachable (\(error.localizedDescription, privacy: .public)); selecting from the stored snapshot")
@@ -168,17 +254,9 @@ extension MediaService {
         }
     }
 
-    /// Re-reads the linked accounts' names and permissions after a pass.
-    private func refreshLinkedAccounts() async {
-        let ids = linkedAccountIDs
-        guard !ids.isEmpty else { return }
-        for provider in linkingProviders {
-            await provider.refreshLinkedAccounts(ids)
-        }
-    }
-
-    private static func isTransportFailure(_ error: MediaServiceError) -> Bool {
-        switch error {
+    private static func isTransportFailure(_ error: any Error) -> Bool {
+        guard let error = error as? MediaServiceError else { return false }
+        return switch error {
         case .networkError, .httpError: true
         default: false
         }
@@ -251,7 +329,7 @@ extension MediaService {
     /// Re-authorizes a single server. A 401 from one server says nothing about
     /// the others, so this never touches the rest of the pool.
     func refreshServerAuthorization(serverID: String) async throws {
-        guard drivingSession.canDiscoverServers else {
+        guard owningAccount(forServer: serverID).session.canDiscoverServers else {
             throw MediaServiceError.unauthorized
         }
         try await recoverServer(serverID: serverID, reason: "Not connected / token refresh")

@@ -293,10 +293,11 @@ struct PersistedGoldenStringTests {
     }
 
     /// Equal accounts (docs/accounts/equal-accounts-plan.md §4.2, §8.2): new
-    /// keys, golden from the build that added them. `JellyfinAccounts.v2`
-    /// joins here with the store that writes it (EA-02J).
+    /// keys, golden from the build that added them.
     @Test func equalAccountsKeys() throws {
         #expect(AccountRosterStore.defaultsKey == "DuskAccounts.v1")
+        #expect(JellyfinAccountStore.defaultsKey == "JellyfinAccounts.v2")
+        #expect(JellyfinAccountStore.tokenKey(recordID: "jellyfin-a-b") == "JellyfinAccessToken.v2.jellyfin-a-b")
         #expect(ProfileStore.defaultsKey == "DuskProfiles.v1")
         #expect(PlexAccountKeys(accountID: "plex").identity == "PlexAccountIdentity.plex")
         #expect(PlexAccountKeys(accountID: "plex-1a2b3c4d").identity == "PlexAccountIdentity.plex-1a2b3c4d")
@@ -306,8 +307,10 @@ struct PersistedGoldenStringTests {
                 for: ProfileDriverKey(kind: .plex, accountIdentity: "u", userID: "1"),
                 minting: owner
             )
+            JellyfinAccountStore.save(JellyfinStoredServer(serverID: "s", users: [], activeUserID: nil), defaults: defaults)
             let keys = defaults.dictionaryRepresentation().keys
             #expect(keys.contains("DuskAccounts.v1"))
+            #expect(keys.contains("JellyfinAccounts.v2"))
             #expect(keys.contains("DuskProfiles.v1"))
         }
     }

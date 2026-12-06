@@ -9,43 +9,45 @@ import Foundation
 /// `/library/sections` order. Only a genuine transport or auth failure sets
 /// `orderUnavailable`.
 extension MediaService {
-    /// The signed-in account's preferences facet. With linked accounts, one
-    /// facet over all of them (`LinkedAccountPreferences`); without, the
-    /// primary account's own, exactly as before.
+    /// The signed-in accounts' preferences facet. With several accounts, one
+    /// facet over all of them (`LinkedAccountPreferences`); with one, that
+    /// account's own, exactly as before.
     var accountPreferences: any AccountPreferencesProviding {
-        let routes = linkedPreferenceRoutes
-        guard !routes.isEmpty else { return primaryAccount.preferences }
+        let routes = otherAccountPreferenceRoutes
+        let driving = drivingAccount.preferences
+        guard !routes.isEmpty else { return driving }
         return LinkedAccountPreferences(
-            routes: [LinkedAccountPreferences.Route(serverIDs: nil, preferences: primaryAccount.preferences)] + routes,
+            routes: [LinkedAccountPreferences.Route(serverIDs: nil, preferences: driving)] + routes,
             current: libraryOrder.layout
         )
     }
 
-    /// One route per linked account of the active profile, with its servers.
-    private var linkedPreferenceRoutes: [LinkedAccountPreferences.Route] {
-        let servers = linkedServers()
-        guard !servers.isEmpty else { return [] }
-        var routes: [LinkedAccountPreferences.Route] = []
-        for accountID in linkedAccountIDs {
-            let ids = Set(servers.filter { $0.accountID == accountID }.map(\.server.clientIdentifier))
-            guard !ids.isEmpty,
-                  let preferences = linkingProviders.lazy.compactMap({ $0.linkedPreferences(accountID: accountID) }).first
-            else { continue }
-            routes.append(LinkedAccountPreferences.Route(serverIDs: ids, preferences: preferences))
+    /// The accounts after the driving one, each with its servers, in roster
+    /// order. The driving account's route claims every other server.
+    private var otherAccountServers: [(account: any MediaAccountProvider, serverIDs: Set<String>)] {
+        signedInAccounts.dropFirst().compactMap { account in
+            let ids = serverIDs(of: account)
+            return ids.isEmpty ? nil : (account, ids)
         }
-        return routes
     }
 
-    /// The profile's interleave of its accounts' libraries; nil without a
-    /// linked account (nothing is read or written then).
+    /// One route per account after the driving one, with its servers.
+    private var otherAccountPreferenceRoutes: [LinkedAccountPreferences.Route] {
+        otherAccountServers.map { LinkedAccountPreferences.Route(serverIDs: $0.serverIDs, preferences: $0.account.preferences) }
+    }
+
+    /// The profile's interleave of its accounts' libraries; nil with one
+    /// account (nothing is read or written then).
     private var currentLibraryInterleave: LibraryInterleave? {
-        let servers = linkedServers()
-        guard !servers.isEmpty, let scopeID = activeProfileID else { return nil }
-        return LibraryInterleave(
-            slots: LibraryInterleaveStore.load(scopeID: scopeID),
-            owners: Dictionary(servers.map { ($0.server.clientIdentifier, $0.accountID) },
-                               uniquingKeysWith: { first, _ in first })
-        )
+        let others = otherAccountServers
+        guard !others.isEmpty, let scopeID = activeProfileID else { return nil }
+        var owners: [String: String] = [:]
+        for (account, ids) in others {
+            for id in ids where owners[id] == nil {
+                owners[id] = account.account.id
+            }
+        }
+        return LibraryInterleave(slots: LibraryInterleaveStore.load(scopeID: scopeID), owners: owners)
     }
 
     /// Cache identity of the current session. The pinned list is per account

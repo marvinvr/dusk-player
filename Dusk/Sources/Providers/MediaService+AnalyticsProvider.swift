@@ -6,7 +6,7 @@ extension MediaService {
     /// The signed-in accounts' providers: `both` once accounts of both kinds
     /// are signed in, nil while signed out.
     var analyticsProvider: AnalyticsProvider? {
-        AnalyticsProvider(kinds: Set(accounts.accounts.map(\.kind)))
+        AnalyticsProvider(kinds: Set(signedInAccounts.map(\.account.kind)))
     }
 
     /// The provider of one server, for a report about that server's playback.

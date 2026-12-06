@@ -1,48 +1,58 @@
 import Foundation
 
+/// Where the app's session stands (docs/accounts/equal-accounts-plan.md
+/// §4.3): the driving account's. `ContentView` routes on it: sign-in, the
+/// bootstrap screen, the profile picker, or the app.
+enum SessionState: Sendable, Hashable {
+    /// No account is signed in.
+    case signedOut
+    /// Signed in; the driving account's profiles are still being resolved,
+    /// or it needs a new sign-in as the only account (the recovery screen).
+    case bootstrapping
+    /// The driving account has several profiles and one has to be chosen.
+    case needsProfile
+    /// A profile is active; the app shell mounts.
+    case ready
+}
+
+/// The app-wide storage scope: the stored profile of the driving user
+/// (`ProfileStore`). Downloads, IPTV sources, Trakt, Seerr, pinned playlists
+/// and remembered tracks are filed under `id`, which is `activeProfileID`.
+struct ProfileScope: Sendable, Hashable {
+    let id: String
+}
+
 /// The session names the app reads (docs/accounts/equal-accounts-plan.md
 /// §4.3): each forwards to the driving account's session (`AccountSession`),
 /// whatever provider it is. The provider's own machine behind them (Plex Home,
 /// Jellyfin's Switch User) lives with the provider.
 extension MediaService {
-    // MARK: - Driving account
-
-    /// The driving account: the first signed-in account in registry order
-    /// (Plex first). Its session decides `sessionState` and the storage
-    /// scope. Plex's while nobody is signed in, so the sign-in flow and a
-    /// signed-out read find the same session they will sign in to.
-    var primaryAccount: any MediaAccountProvider {
-        for factory in providers.factories {
-            if let stored = factory.storedAccounts().first {
-                return factory.restoreAccount(from: stored)
-            }
-        }
-        return accountProvider
-    }
-
-    /// The driving account's session.
-    var drivingSession: any AccountSession { primaryAccount.session }
+    // The driving account (`drivingAccount`, `drivingSession`) is the
+    // roster's first signed-in account (`MediaService+Accounts`).
 
     /// An account is signed in.
-    var isAuthenticated: Bool {
-        providers.factories.contains { !$0.storedAccounts().isEmpty }
-    }
+    var isAuthenticated: Bool { !signedInAccounts.isEmpty }
 
     // MARK: - Session state
 
     /// What `ContentView` shows: one value instead of `isAuthenticated`,
     /// `homeBootstrapCompleted` and `needsHomeUserSelection`.
+    ///
+    /// A driving account that needs a new sign-in (a revoked credential) keeps
+    /// the app up while another account can carry it; as the only account it
+    /// is the recovery screen (`bootstrapHomeSession` throws).
     var sessionState: SessionState {
         guard isAuthenticated else { return .signedOut }
         switch drivingSession.state {
-        case .bootstrapping, .needsSignIn: return .bootstrapping
+        case .bootstrapping: return .bootstrapping
+        case .needsSignIn: return drivingAccountNeedsSignInWithOthers ? .ready : .bootstrapping
         case .needsProfile: return .needsProfile
         case .ready: return .ready
         }
     }
 
     var isSessionReady: Bool {
-        isAuthenticated && drivingSession.state == .ready && activeProfileID != nil
+        sessionState == .ready && activeProfileID != nil
     }
 
     /// The driving account has resolved its users (a user is active, or one
@@ -50,7 +60,8 @@ extension MediaService {
     var homeBootstrapCompleted: Bool {
         switch drivingSession.state {
         case .needsProfile, .ready: true
-        case .bootstrapping, .needsSignIn: false
+        case .bootstrapping: false
+        case .needsSignIn: drivingAccountNeedsSignInWithOthers
         }
     }
 
@@ -59,8 +70,18 @@ extension MediaService {
 
     /// Resolves the driving account's users after launch or sign-in
     /// (`AccountSession.bootstrap`).
+    ///
+    /// A driving account that needs a new sign-in throws, as the only
+    /// account, so `ContentView` shows its recovery screen; with another
+    /// account the app stays up on the active profile.
     func bootstrapHomeSession() async throws {
-        try await drivingSession.bootstrap()
+        let session = drivingSession
+        if session.state == .needsSignIn {
+            guard drivingAccountNeedsSignInWithOthers else { throw MediaServiceError.unauthorized }
+            return
+        }
+        try await session.bootstrap()
+        recordActiveProfile()
     }
 
     /// Opens on the cached user without the network
@@ -80,7 +101,11 @@ extension MediaService {
     // MARK: - Scope
 
     /// The active profile's storage scope string; nil while there is none.
-    var activeProfileID: String? { drivingSession.derivedScopeID }
+    /// The stored profile of the driving user (`ProfileStore`), else the
+    /// scope its account derives, which is the one 1.9 used
+    /// (`storedOrDerivedScopeID`). Not a user id: after a takeover the scope
+    /// stays while the driving user changes.
+    var activeProfileID: String? { storedOrDerivedScopeID }
 
     /// The storage scope of the active profile; nil while there is none.
     var profileScope: ProfileScope? { activeProfileID.map(ProfileScope.init(id:)) }
@@ -99,7 +124,10 @@ extension MediaService {
     var activeProfile: Profile? { drivingSession.activeUser }
 
     /// More than one profile to switch between.
-    var canSwitchProfiles: Bool { drivingSession.canSwitchProfiles }
+    var canSwitchProfiles: Bool {
+        let session = drivingSession
+        return session.state != .needsSignIn && session.canSwitchProfiles
+    }
 
     /// What a protected profile asks for: a Plex Home PIN, or a password.
     var profileSecret: ProfileSecretKind { drivingSession.profileSecret }
@@ -121,6 +149,7 @@ extension MediaService {
     /// credential changes.
     func switchProfile(_ profile: Profile, secret: String?, remember: Bool) async throws {
         try await drivingSession.switchProfile(profile, secret: secret, remember: remember)
+        recordActiveProfile()
     }
 
     /// Shows the picker without leaving the current profile.
@@ -137,21 +166,8 @@ extension MediaService {
 
     /// The driving account's product name ("Plex", "Jellyfin"), for the
     /// account rows and the sign-out prompt.
-    var accountProductName: String { primaryAccount.account.displayName }
+    var accountProductName: String { drivingAccount.account.displayName }
 
     /// The account lives on a website Dusk can link to (plex.tv).
     var hasOnlineAccount: Bool { drivingSession.hasOnlineAccount }
-}
-
-/// The pool side of every account session (`AccountSessionHost`).
-extension MediaService: AccountSessionHost {
-    func accountUserWillChange() {
-        tearDownServerSessions()
-    }
-
-    func accountOpensLocalOnly() {
-        pool.clear(forgetCredentials: false)
-    }
-
-    var hasServerSession: Bool { pool.primary != nil }
 }

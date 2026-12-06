@@ -11,9 +11,9 @@ import OSLog
 /// Everything here degrades to "no Watchlist": a failure is logged by outcome
 /// only and never surfaces on Home.
 extension MediaService {
-    /// The signed-in account's watchlist facet, like `accountPreferences`.
+    /// The driving account's watchlist facet. EA-06 merges every account's.
     var watchlistProvider: (any WatchlistProviding)? {
-        primaryAccount.watchlist
+        drivingAccount.watchlist
     }
 
     /// How long a loaded list is reused when Home reloads.

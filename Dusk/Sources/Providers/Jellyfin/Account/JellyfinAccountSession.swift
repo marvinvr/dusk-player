@@ -2,8 +2,9 @@ import Foundation
 
 /// The Jellyfin account's session (`AccountSession`, docs/accounts/
 /// equal-accounts-plan.md §4.1) over `JellyfinAccountProvider`: the active
-/// saved user, Switch User between the saved users of its server, and that
-/// one server.
+/// saved user, Switch User between the saved users of the account's server,
+/// and that one server. The facade reads Switch User from the driving
+/// account only; any other Jellyfin account stays on its active user.
 ///
 /// Nothing to bootstrap: a saved user is ready as soon as it is loaded, and
 /// the connect pass re-reads it (`refreshActiveUser`). No offline restore and
@@ -18,6 +19,11 @@ final class JellyfinAccountSession: AccountSession {
 
     func attach(host: any AccountSessionHost) {
         self.host = host
+        // The unbound sign-in account stands for every account built later
+        // (the facade before the roster attached only it).
+        if let account, account.serverID == nil {
+            account.directory?.attach(host: host)
+        }
     }
 
     private var activeRecord: JellyfinAccountRecord? {
@@ -32,9 +38,19 @@ final class JellyfinAccountSession: AccountSession {
 
     // MARK: - State
 
-    /// Ready while a user is active; the picker is Switch User's.
+    /// Ready while a user is active; the picker is Switch User's. A user
+    /// whose token the server refused, or an account with no usable user,
+    /// needs a sign-in; the cached user keeps the scope meanwhile.
     var state: AccountSessionState {
-        account?.needsProfileSelection == true ? .needsProfile : .ready
+        guard let account, account.serverID == nil || account.state.activeRecord != nil else { return .needsSignIn }
+        if account.state.activeUserNeedsSignIn { return .needsSignIn }
+        return account.needsProfileSelection ? .needsProfile : .ready
+    }
+
+    /// The account still holds a saved user of its server, one whose token
+    /// the server refused included. false once `signOut()` forgot them.
+    var isSignedIn: Bool {
+        account?.state.records.contains { account?.state.tokens[$0.id] != nil } ?? false
     }
 
     // MARK: - Identity
@@ -70,7 +86,11 @@ final class JellyfinAccountSession: AccountSession {
 
     var activeUser: Profile? { profilesProvider?.current }
 
-    var canSwitchProfiles: Bool { profilesProvider?.canSwitch ?? false }
+    /// Not while the active user needs a sign-in (plan §4.3).
+    var canSwitchProfiles: Bool {
+        guard account?.state.activeUserNeedsSignIn != true else { return false }
+        return profilesProvider?.canSwitch ?? false
+    }
 
     var profileSecret: ProfileSecretKind { .password }
 
@@ -102,7 +122,7 @@ final class JellyfinAccountSession: AccountSession {
 
     // MARK: - Servers
 
-    var hasActiveCredential: Bool { activeRecord != nil }
+    var hasActiveCredential: Bool { activeRecord != nil && account?.state.activeUserNeedsSignIn != true }
 
     /// The server's address is stored with the user: nothing to wait for.
     var canDiscoverServers: Bool { true }
@@ -114,7 +134,7 @@ final class JellyfinAccountSession: AccountSession {
         do {
             try await account.refresh()
         } catch MediaServiceError.unauthorized {
-            // The revoked user is forgotten; its sessions carried its token.
+            // The revoked user needs a sign-in; its sessions carried its token.
             host?.accountUserWillChange()
             throw MediaServiceError.unauthorized
         }
@@ -131,8 +151,9 @@ final class JellyfinAccountSession: AccountSession {
 
     // MARK: - Sign-out
 
-    /// Forgets every saved user here at once; each is logged out on its
-    /// server in the background (best effort).
+    /// Forgets this account's saved users here at once; each is logged out
+    /// on the server in the background (best effort). Other Jellyfin
+    /// accounts are untouched.
     func signOut() {
         guard let account else { return }
         let logout = account.forgetAllUsers()

@@ -103,100 +103,157 @@ struct JellyfinPolicySnapshot: Codable, Sendable, Hashable {
     }
 }
 
-/// Where Jellyfin accounts live on this device. New keys only: nothing a Plex
-/// install has stored is read or written here.
+/// One Jellyfin account as `JellyfinAccounts.v2` stores it
+/// (docs/accounts/equal-accounts-plan.md §4.2): one server and the users
+/// saved for it on this device. The account id is `jellyfin-<serverID>`.
 ///
-/// - UserDefaults `JellyfinAccounts`: `[JellyfinAccountRecord]` as JSON.
-/// - UserDefaults `JellyfinActiveAccountID`: the active record's id.
-/// - Keychain `JellyfinAccessToken.<accountID>`: each record's token.
-/// - UserDefaults `JellyfinLinkedAccounts` and Keychain
-///   `JellyfinLinkedAccessToken.<accountID>`: the users linked from Add Server
-///   (04 §7.3), kept apart so a linked user never becomes the primary one and
-///   never shares a token entry with a saved user of the primary server.
+/// Persisted: the field names never change.
+struct JellyfinStoredServer: Codable, Sendable, Hashable {
+    /// Normalised (32 lower-case hex characters).
+    let serverID: String
+    /// Every saved user of the server, in the order they were added.
+    var users: [JellyfinAccountRecord]
+    /// The user the account signs in as: its user id, normalised, as in
+    /// `JellyfinAccountRecord.userID`.
+    var activeUserID: String?
+}
+
+/// Where Jellyfin accounts live on this device (docs/accounts/
+/// equal-accounts-plan.md §4.2). New keys only: nothing a Plex install has
+/// stored is read or written here.
+///
+/// - Defaults `JellyfinAccounts.v2`: `[JellyfinStoredServer]` as JSON, one
+///   entry per account. Unreadable data reads as none; one unreadable entry
+///   is skipped.
+/// - Keychain `JellyfinAccessToken.v2.<recordID>`: each saved user's token.
+///
+/// The keys of 2.0 builds before equal accounts (`JellyfinAccounts`,
+/// `JellyfinActiveAccountID`, `JellyfinLinkedAccounts`, Keychain
+/// `JellyfinAccessToken.<id>` and `JellyfinLinkedAccessToken.<id>`) are
+/// dropped at first launch (`dropLegacyKeys`): those installs start signed
+/// out of Jellyfin. The v2 tokens have their own prefix, so a 2.0 build run
+/// again on the device can never overwrite one.
 enum JellyfinAccountStore {
-    static let defaultsAccountsKey = "JellyfinAccounts"
-    static let defaultsActiveAccountKey = "JellyfinActiveAccountID"
-    static let keychainTokenPrefix = "JellyfinAccessToken"
-    static let defaultsLinkedAccountsKey = "JellyfinLinkedAccounts"
-    static let keychainLinkedTokenPrefix = "JellyfinLinkedAccessToken"
+    static let defaultsKey = "JellyfinAccounts.v2"
+    static let keychainTokenPrefix = "JellyfinAccessToken.v2"
 
-    static func tokenKey(accountID: String) -> String {
-        "\(keychainTokenPrefix).\(accountID)"
+    static func tokenKey(recordID: String) -> String {
+        "\(keychainTokenPrefix).\(recordID)"
     }
 
-    static func linkedTokenKey(accountID: String) -> String {
-        "\(keychainLinkedTokenPrefix).\(accountID)"
-    }
+    // MARK: Accounts
 
-    static func loadRecords(defaults: UserDefaults = .standard) -> [JellyfinAccountRecord] {
-        loadRecords(key: defaultsAccountsKey, defaults: defaults)
-    }
-
-    static func saveRecords(_ records: [JellyfinAccountRecord], defaults: UserDefaults = .standard) {
-        saveRecords(records, key: defaultsAccountsKey, defaults: defaults)
-    }
-
-    static func loadLinkedRecords(defaults: UserDefaults = .standard) -> [JellyfinAccountRecord] {
-        loadRecords(key: defaultsLinkedAccountsKey, defaults: defaults)
-    }
-
-    static func saveLinkedRecords(_ records: [JellyfinAccountRecord], defaults: UserDefaults = .standard) {
-        saveRecords(records, key: defaultsLinkedAccountsKey, defaults: defaults)
-    }
-
-    private static func loadRecords(key: String, defaults: UserDefaults) -> [JellyfinAccountRecord] {
-        guard let data = defaults.data(forKey: key),
-              let records = try? JSONDecoder().decode([JellyfinAccountRecord].self, from: data) else {
+    static func loadServers(defaults: UserDefaults) -> [JellyfinStoredServer] {
+        guard let data = defaults.data(forKey: defaultsKey),
+              let decoded = try? JSONDecoder().decode(LossyArray<JellyfinStoredServer>.self, from: data) else {
             return []
         }
-        return records
+        var seen = Set<String>()
+        return decoded.elements.filter { seen.insert($0.serverID).inserted }
     }
 
-    private static func saveRecords(_ records: [JellyfinAccountRecord], key: String, defaults: UserDefaults) {
-        if records.isEmpty {
-            defaults.removeObject(forKey: key)
-        } else if let data = try? JSONEncoder().encode(records) {
-            defaults.set(data, forKey: key)
-        }
+    static func server(_ serverID: String, defaults: UserDefaults) -> JellyfinStoredServer? {
+        let id = JellyfinID.normalized(serverID)
+        return loadServers(defaults: defaults).first { $0.serverID == id }
     }
 
-    static func activeAccountID(defaults: UserDefaults = .standard) -> String? {
-        defaults.string(forKey: defaultsActiveAccountKey)?.nilIfEmpty
-    }
-
-    static func saveActiveAccountID(_ id: String?, defaults: UserDefaults = .standard) {
-        if let id {
-            defaults.set(id, forKey: defaultsActiveAccountKey)
+    /// Replaces one account's entry, or appends it, leaving the others as
+    /// read now: each account writes only its own entry.
+    static func save(_ server: JellyfinStoredServer, defaults: UserDefaults) {
+        var servers = loadServers(defaults: defaults)
+        if let index = servers.firstIndex(where: { $0.serverID == server.serverID }) {
+            servers[index] = server
         } else {
-            defaults.removeObject(forKey: defaultsActiveAccountKey)
+            servers.append(server)
         }
+        write(servers, defaults: defaults)
     }
 
-    static func token(accountID: String) -> String? {
-        KeychainHelper.load(key: tokenKey(accountID: accountID))
-            .flatMap { String(data: $0, encoding: .utf8) }?
-            .nilIfEmpty
+    /// Removes one account's entry. The key goes when it was the last.
+    static func remove(serverID: String, defaults: UserDefaults) {
+        let id = JellyfinID.normalized(serverID)
+        let servers = loadServers(defaults: defaults)
+        guard servers.contains(where: { $0.serverID == id }) else { return }
+        write(servers.filter { $0.serverID != id }, defaults: defaults)
     }
 
-    static func saveToken(_ token: String, accountID: String) {
-        KeychainHelper.save(key: tokenKey(accountID: accountID), data: Data(token.utf8))
+    private static func write(_ servers: [JellyfinStoredServer], defaults: UserDefaults) {
+        if servers.isEmpty {
+            defaults.removeObject(forKey: defaultsKey)
+            return
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(servers) else { return }
+        defaults.set(data, forKey: defaultsKey)
     }
 
-    static func deleteToken(accountID: String) {
-        KeychainHelper.delete(key: tokenKey(accountID: accountID))
+    // MARK: Tokens
+
+    static func token(recordID: String, secrets: any SecretStore) -> String? {
+        secrets.string(key: tokenKey(recordID: recordID))
     }
 
-    static func linkedToken(accountID: String) -> String? {
-        KeychainHelper.load(key: linkedTokenKey(accountID: accountID))
-            .flatMap { String(data: $0, encoding: .utf8) }?
-            .nilIfEmpty
+    static func saveToken(_ token: String, recordID: String, secrets: any SecretStore) {
+        secrets.save(key: tokenKey(recordID: recordID), data: Data(token.utf8))
     }
 
-    static func saveLinkedToken(_ token: String, accountID: String) {
-        KeychainHelper.save(key: linkedTokenKey(accountID: accountID), data: Data(token.utf8))
+    static func deleteToken(recordID: String, secrets: any SecretStore) {
+        secrets.delete(key: tokenKey(recordID: recordID))
     }
 
-    static func deleteLinkedToken(accountID: String) {
-        KeychainHelper.delete(key: linkedTokenKey(accountID: accountID))
+    // MARK: 2.0 keys
+
+    /// The keys 2.0 builds before equal accounts wrote. Never written again.
+    enum Legacy {
+        static let accountsKey = "JellyfinAccounts"
+        static let activeAccountKey = "JellyfinActiveAccountID"
+        static let linkedAccountsKey = "JellyfinLinkedAccounts"
+        static let tokenPrefix = "JellyfinAccessToken"
+        static let linkedTokenPrefix = "JellyfinLinkedAccessToken"
+
+        static func tokenKey(accountID: String) -> String { "\(tokenPrefix).\(accountID)" }
+        static func linkedTokenKey(accountID: String) -> String { "\(linkedTokenPrefix).\(accountID)" }
+    }
+
+    /// Drops what 2.0 builds stored for Jellyfin (docs/accounts/
+    /// equal-accounts-plan.md §4.2): the saved and the linked users and their
+    /// tokens. Runs only when one of those keys is there, so a 1.9 container,
+    /// or one already dropped, is not written to. Unreadable records still
+    /// lose their keys; only their tokens cannot be found.
+    /// - Returns: the servers the dropped records were for (normalised), so
+    ///   the facade can forget their sessions. Empty when nothing was there.
+    @discardableResult
+    static func dropLegacyKeys(storage: AccountStorage) -> Set<String> {
+        let defaults = storage.defaults
+        let keys = [Legacy.accountsKey, Legacy.activeAccountKey, Legacy.linkedAccountsKey]
+        guard keys.contains(where: { defaults.object(forKey: $0) != nil }) else { return [] }
+        let saved = legacyRecords(key: Legacy.accountsKey, defaults: defaults)
+        let linked = legacyRecords(key: Legacy.linkedAccountsKey, defaults: defaults)
+        for record in saved {
+            storage.secrets.delete(key: Legacy.tokenKey(accountID: record.id))
+        }
+        for record in linked {
+            storage.secrets.delete(key: Legacy.linkedTokenKey(accountID: record.id))
+        }
+        for key in keys {
+            defaults.removeObject(forKey: key)
+        }
+        jellyfinAccountLogger.notice("Dropped the Jellyfin sign-ins of an earlier 2.0 build")
+        return Set((saved + linked).map(\.serverID))
+    }
+
+    /// The records a 2.0 key lists, read leniently: only the two ids they
+    /// are made of.
+    private static func legacyRecords(key: String, defaults: UserDefaults) -> [(id: String, serverID: String)] {
+        struct IDs: Decodable {
+            let serverID: String
+            let userID: String
+        }
+        guard let data = defaults.data(forKey: key),
+              let decoded = try? JSONDecoder().decode(LossyArray<IDs>.self, from: data) else { return [] }
+        return decoded.elements.map {
+            (JellyfinAccountRecord.accountID(serverID: $0.serverID, userID: $0.userID), JellyfinID.normalized($0.serverID))
+        }
     }
 }

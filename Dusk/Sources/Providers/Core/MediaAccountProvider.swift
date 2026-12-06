@@ -1,8 +1,8 @@
 import Foundation
 
 /// One signed-in account, whatever it signs in to (docs/jellyfin/04-architecture.md
-/// §3, §7). Built from a `StoredAccount` by its provider's
-/// `ProviderFactory.restoreAccount(from:)`; `AccountStore` holds the result.
+/// §3, §7). Built from a roster entry by its provider's
+/// `ProviderFactory.restoreAccount(_:)`; `AccountRoster` holds the result.
 ///
 /// The account owns its credential and the discovery of its servers. Its
 /// users and sign-in state are its `session` (`AccountSession`); the facade

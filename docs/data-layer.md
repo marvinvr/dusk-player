@@ -57,44 +57,67 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   and server discovery. Plex's is `PlexAccountSession` (the Plex Home
   machine: bootstrap, remembered member, switch, offline open, the
   `PlexHomeMigrationCompleted` escape hatch), Jellyfin's
-  `JellyfinAccountSession` (the active saved user, Switch User). The driving
-  account is the first signed-in one in registry order (`primaryAccount`,
-  Plex's while nobody is); the facade's session names (`MediaService+Session`:
-  `isAuthenticated`, `sessionState`, `activeProfileID`, `profiles`,
-  `switchProfile`, `homeBootstrapCompleted`, `needsHomeUserSelection`,
-  `automaticHomeSignIn`, …) forward to its session (`drivingSession`). The
-  connect pass, per-server recovery, re-authorization and sign-out read the
-  session too; a session reaches the pool only through `AccountSessionHost`
-  (teardown when the active credential changes). Account preferences,
-  watchlist and Seerr route to `primaryAccount`.
-- **Linked accounts** (J-13, 04 §7.3): accounts added from Server Priority ›
-  Add Server next to the primary account. Only Jellyfin can be linked
-  (`AccountLinking`, adopted by `JellyfinAccountProvider` in
-  `JellyfinLinkedAccounts.swift`); a Plex account is always primary. Records and
-  tokens are device-wide in their own keys (`JellyfinLinkedAccounts`, Keychain
-  `JellyfinLinkedAccessToken.<id>`), never in `storedAccounts`, Switch User or
-  the profile scope. Which scope uses which is `LinkedAccountStore`
-  (`LinkedAccounts.<scopeID>`, written only once something is linked), so a Plex
-  Home or Jellyfin user switch also switches the extra servers.
-  `MediaService+LinkedAccounts` files and removes them; every connect pass
-  (`connectAllServers`, the plex.tv-unreachable branch, an account session's
-  pass) appends the scope's linked servers to the list it hands
-  `pool.connectAll`, and `reconnectServer` reconnects a linked server from its
-  own account (never plex.tv discovery). `applyLinkedAccountScope()` runs before
-  the cold-launch restore so a restored linked server resolves to the right
-  user (`JellyfinAccountProvider.record(forServer:)`: active user, then the
-  scope's linked user, then a saved user, then any linked user). Removing one
-  calls `ServerPool.remove(serverID:)` and prunes it from Server Priority;
-  sign-out unlinks every scope's accounts.
-- **Library order with linked accounts** (04 §17): `accountPreferences` becomes
-  `LinkedAccountPreferences` — the primary account's layout, then each linked
-  account's; one write per account with only its own servers' libraries (a
-  linked account failing to read leaves its libraries in server order). How the
+  `JellyfinAccountSession` (the active saved user, Switch User).
+- **Roster** (docs/accounts/equal-accounts-plan.md §4): `MediaService.accounts`
+  is the `AccountRoster` (`DuskAccounts.v1`; an install that never wrote it
+  reads as `ProviderFactory.legacyRosterEntries()`, a 1.9 token = `[plex]`,
+  without a write). Each entry's provider comes from its factory
+  (`restoreAccount(_:)`; a sign-in is stored by `storeAccount(_:id:)` only after
+  the roster accepted it). `signedInAccounts` (`MediaService+Accounts`) is the
+  roster's accounts whose session `isSignedIn`, plus any account a provider
+  holds in memory without an entry (screenshot mode, tests), never stored; the
+  first is the **driving account** (`drivingAccount`, the Plex account while
+  nobody is signed in). The facade's session names (`MediaService+Session`:
+  `isAuthenticated`, `sessionState`, `profiles`, `switchProfile`,
+  `homeBootstrapCompleted`, `needsHomeUserSelection`, `automaticHomeSignIn`, …)
+  forward to its session. A driving account in `.needsSignIn` keeps the app up
+  while another account can carry it; alone, `bootstrapHomeSession` throws and
+  `ContentView` shows its recovery screen. Nothing is removed automatically.
+- **Scope.** `activeProfileID` is the driving user's stored profile
+  (`ProfileStore`, `DuskProfiles.v1`, key `ProfileDriverKey`) or, while none
+  holds its key or the key cannot be formed yet (no account identity offline),
+  the scope its session derives: 1.9's string. A pure read; the profile is
+  stored by `recordActiveProfile()` only once the session is `.ready` online
+  (after bootstrap, a switch, a sign-in, each connect pass), with that same
+  string. It is a scope, not a user: "which user" is `activeProfile`.
+- **Verbs** (`+Auth`): `addAccount` (first account: the pool starts over;
+  another: appended, its servers connected; the same account in `.needsSignIn`:
+  Sign In Again; else `AccountRosterError.duplicate`; Plex only as the first
+  account until EA-03), `removeAccount` (its servers leave the pool, the
+  priority order and the caches; its session signs out; the driving account's
+  scope is rebound to the next driving user, the takeover, so both keys open
+  it; the last account is `signOutOfEverything`), `signOutOfEverything` (every
+  session signs out, the roster is stored empty; profiles and scope data stay).
+  Server Priority's Remove (`removableServerIDs`, D4) removes a one-server
+  account while another stays.
+- **Each account's side of the pool:** every session has its own host
+  (`AccountPoolHost`). The driving account's user change tears every server
+  session down, as before; another account's takes only its own servers to
+  "not authorized". The pool files each server under its account
+  (`AccountServer.accountID`, never written for `plex`, so 1.9 snapshots read
+  and re-encode unchanged; `ServerPool.accountID(forServer:)`,
+  `remove(accountID:)`).
+- **Connect pass** (`connectAllServers`): every signed-in account discovers at
+  once; one that cannot (offline, revoked, waiting for a user) brings its
+  stored servers so they show offline or not authorized, and only the driving
+  account's non-transport failure fails the pass. A server two accounts list
+  belongs to the earlier one. A directory account's stored servers
+  (`PlexServerSnapshots`) are those filed under it and not another account's
+  one server. `reconnectServer` and re-authorization ask the server's own
+  account (`owningAccount(forServer:)`).
+- **2.0-only keys** are dropped at launch: `LinkedAccounts.<scope>` here, the
+  Jellyfin records by their provider, and the pool state of the servers they
+  named (`ProviderFactory.droppedServerIDs`).
+- **Library order with several accounts** (04 §17): `accountPreferences` becomes
+  `LinkedAccountPreferences`: the driving account's layout, then each other
+  account's; one write per account with only its own servers' libraries (an
+  account failing to read leaves its libraries in server order). How the
   accounts interleave is device-local per profile (`LibraryInterleaveStore`,
-  `LibraryInterleave.<scopeID>`, written next to every reorder while a linked
-  account exists) and applied by `LibraryOrderArrangement.interleaved`: each
-  stored slot goes to its library's account, filled in that account's own
-  order. Without linked accounts nothing of this runs.
+  `LibraryInterleave.<scopeID>`, written next to every reorder while there is
+  more than one account) and applied by `LibraryOrderArrangement.interleaved`:
+  each stored slot goes to its library's account, filled in that account's own
+  order. With one account nothing of this runs. Watchlist and Seerr route to
+  the driving account (EA-06 applies the final rules).
 - **Which provider a server id belongs to:** `ProviderRegistry.kind(for:registry:)`
   — a `ServerRegistry` record, else the provider whose accounts hold the id
   (`ProviderFactory.ownsServer`), else Plex. Nothing new is persisted for it:
@@ -206,9 +229,8 @@ bootstrap and switch, their persistence, over the values in
 discovery; `PlexProfiles` the Home member calls; `PlexSignInFlow` the PIN
 calls. Nothing outside `Providers/` names the Plex account state; the facade
 reads it through the neutral session names (`MediaService+Session`) and keeps
-the pool side (teardown on an account change) in `+Auth`. `AccountStore` lists
-the signed-in accounts as `StoredAccount`s read in place from the Keychain
-token (nothing new is stored); `sessionState`
+the pool side (each account's host, the roster's verbs) in `+Accounts` and
+`+Auth`; `sessionState`
 (`signedOut | bootstrapping | needsProfile | ready`) is what `ContentView`
 routes on, and the picker shows neutral `Profile`s (`id` = `stableProfileID`).
 Every plex.tv request goes through `PlexAccountProvider.plexTVData`

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Jellyfin's `ProfileProviding` (docs/jellyfin/04-architecture.md §7.3): the
-/// users saved for the active server, then the ones its login screen lists
+/// Jellyfin's `ProfileProviding` (docs/accounts/equal-accounts-plan.md §4.3):
+/// the users saved for the account's server, then the ones its login screen lists
 /// (`/Users/Public`) that are not saved yet. Choosing an unsaved user asks for
 /// its password where Plex asks for a PIN.
 struct JellyfinProfiles: ProfileProviding {

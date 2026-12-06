@@ -10,8 +10,8 @@ import Foundation
 /// providers are built by the caller (`restore`), from the stored entries at
 /// launch and from a `SignInResult` when an account is added.
 ///
-/// Not wired yet (EA-00): it replaces `AccountStore` and the linked accounts
-/// in EA-02.
+/// `MediaService.accounts`; the facade reads it through `signedInAccounts`
+/// (`MediaService+Accounts`).
 @MainActor
 @Observable
 final class AccountRoster {
@@ -95,6 +95,13 @@ final class AccountRoster {
         providers[id] = nil
         store.save(entries)
         return removed
+    }
+
+    /// Hands an account already in the roster its provider again (a sign-in
+    /// that filled an entry whose credential was gone). Writes nothing.
+    func setProvider(_ provider: any MediaAccountProvider, forAccount id: String) {
+        guard entries.contains(where: { $0.id == id }) else { return }
+        providers[id] = provider
     }
 
     /// Records an account's identity once it is learned (the `plex` entry of

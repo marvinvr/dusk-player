@@ -181,6 +181,18 @@ final class ServerPool {
         Set(states.keys).union(servers.keys)
     }
 
+    /// The roster account a known server came from (`AccountServer
+    /// .accountID`, `plex` when the record names none); nil for a server the
+    /// pool has no record of.
+    func accountID(forServer serverID: String) -> String? {
+        servers[serverID]?.rosterAccountID
+    }
+
+    /// Every known server that came from the roster account `accountID`.
+    func serverIDs(ofAccount accountID: String) -> Set<String> {
+        Set(servers.values.filter { $0.rosterAccountID == accountID }.map(\.clientIdentifier))
+    }
+
     /// A decoder that stamps `serverID` onto every model it decodes. Cached per
     /// server because `JSONDecoder` is not cheap to build.
     func decoder(for serverID: String?) -> JSONDecoder {
@@ -393,9 +405,21 @@ final class ServerPool {
         states[serverID] = .disabled
     }
 
+    /// Drops every server of one roster account (`remove(serverID:)` for
+    /// each), when that account is removed. The other accounts' sessions keep
+    /// running. Returns the ids it dropped.
+    @discardableResult
+    func remove(accountID: String) -> Set<String> {
+        let removed = serverIDs(ofAccount: accountID)
+        for serverID in removed {
+            remove(serverID: serverID)
+        }
+        return removed
+    }
+
     /// Drops one server entirely: its session, its record and what a cold
-    /// launch would restore it from. A linked account removed from Server
-    /// Priority only; every other server leaves through discovery.
+    /// launch would restore it from. An account removed from Dusk only;
+    /// every other server leaves through discovery.
     func remove(serverID: String) {
         states[serverID] = nil
         servers[serverID] = nil
