@@ -75,8 +75,6 @@ extension MediaService {
     static let defaultsAutomaticHomeSignInKey = PlexAccountProvider.defaultsAutomaticHomeSignInKey
     static let defaultsHomeMigrationCompletedKey = PlexAccountProvider.defaultsHomeMigrationCompletedKey
     static let defaultsPrimaryProfileIDKey = PlexAccountProvider.defaultsPrimaryProfileIDKey
-    static let authenticationPropagationRetryWindow = PlexAccountProvider.authenticationPropagationRetryWindow
-    static let authenticationPropagationRetryAttempts = PlexAccountProvider.authenticationPropagationRetryAttempts
     /// The shared session's whole-request budget (`PlexClient.session`).
     static let requestResourceTimeout: TimeInterval = PlexClient.requestResourceTimeout
 }

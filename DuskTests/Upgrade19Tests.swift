@@ -10,8 +10,8 @@ import Testing
 /// Each variant starts from the defaults and Keychain names EA-T0 captured
 /// from 1.9 (`DuskTests/Fixtures/Upgrade19`, iPhone captures; the account
 /// machine is the same on every platform, and variant d checks each
-/// platform's offline rule). plex.tv is the rig's mock Home
-/// (`scripts/upgrade19/home_mock.py`), served in process. A variant whose
+/// platform's offline rule). plex.tv is what the variant was captured
+/// against (`MockHome`), served in process. A variant whose
 /// fixture is missing is skipped with that reason, never passed.
 ///
 /// `TEST_RUNNER_DUSK_UPGRADE19_FIXTURES=<dir>` reads the fixtures from
@@ -24,7 +24,7 @@ struct Upgrade19Tests {
     /// a. No Plex Home: no sign-in screen; Home loads.
     @Test(.enabled(if: Upgrade19Fixture.exists("a"), "the variant a fixture lands with EA-T0"))
     func aNoPlexHome() async throws {
-        let launch = try await Launch(variant: "a", home: false)
+        let launch = try await Launch(variant: "a", withHome: false)
         defer { launch.close() }
         let service = launch.service
 
@@ -38,7 +38,7 @@ struct Upgrade19Tests {
     /// picker.
     @Test(.enabled(if: Upgrade19Fixture.exists("b"), "the variant b fixture lands with EA-T0"))
     func bRememberedMemberReopens() async throws {
-        let launch = try await Launch(variant: "b", home: true)
+        let launch = try await Launch(variant: "b", withHome: true)
         defer { launch.close() }
         let service = launch.service
 
@@ -53,7 +53,7 @@ struct Upgrade19Tests {
     /// choosing, that member's scope.
     @Test(.enabled(if: Upgrade19Fixture.exists("c"), "the variant c fixture lands with EA-T0"))
     func cPickerAtLaunch() async throws {
-        let launch = try await Launch(variant: "c", home: true)
+        let launch = try await Launch(variant: "c", withHome: true)
         defer { launch.close() }
         let service = launch.service
 
@@ -63,7 +63,7 @@ struct Upgrade19Tests {
 
         let scope = try #require(launch.expect.scope)
         let member = try #require(service.profiles.first { $0.id == scope })
-        try await service.switchProfile(member, secret: MockHome.member(scope)?.pin, remember: false)
+        try await service.switchProfile(member, secret: launch.home.member(scope)?.pin, remember: false)
         #expect(service.sessionState == .ready)
         #expect(service.activeProfileID == scope)
     }
@@ -73,7 +73,7 @@ struct Upgrade19Tests {
     /// online. Apple TV has no downloads, so it waits for the network.
     @Test(.enabled(if: Upgrade19Fixture.exists("d"), "the variant d fixture lands with EA-T0"))
     func dOfflineFirstLaunch() async throws {
-        let launch = try await Launch(variant: "d", home: true, offline: true)
+        let launch = try await Launch(variant: "d", withHome: false, offline: true)
         defer { launch.close() }
         let service = launch.service
 
@@ -91,7 +91,7 @@ struct Upgrade19Tests {
     /// B's scope, where its downloads and IPTV sources are filed.
     @Test(.enabled(if: Upgrade19Fixture.exists("e"), "the variant e fixture lands with EA-T0"))
     func eInactiveMemberKeepsItsScope() async throws {
-        let launch = try await Launch(variant: "e", home: true)
+        let launch = try await Launch(variant: "e", withHome: true)
         defer { launch.close() }
         let service = launch.service
 
@@ -101,7 +101,7 @@ struct Upgrade19Tests {
 
         let other = try #require(launch.expect.scopesWithData?.first { $0 != launch.expect.scope })
         let member = try #require(service.profiles.first { $0.id == other })
-        try await service.switchProfile(member, secret: MockHome.member(other)?.pin, remember: false)
+        try await service.switchProfile(member, secret: launch.home.member(other)?.pin, remember: false)
         #expect(service.sessionState == .ready)
         #expect(service.activeProfileID == other)
     }
@@ -119,25 +119,28 @@ extension Upgrade19Tests {
     final class Launch {
         let service: MediaService
         let expect: Upgrade19Fixture.Expect
+        /// The plex.tv the variant was captured against.
+        let home: MockHome
         private let defaults: UserDefaults
         private let secrets: InMemorySecretStore
         private let suite: String
         private let defaultsBefore: [String: Any]
         private let secretsBefore: [String: String]
 
-        init(variant: String, home: Bool, offline: Bool = false) async throws {
+        init(variant: String, withHome: Bool, offline: Bool = false) async throws {
             let fixture = try Upgrade19Fixture.load(variant)
             expect = fixture.expect
+            home = try MockHome.capturedBy(fixture)
             suite = "Upgrade19Tests.\(variant).\(UUID().uuidString)"
             defaults = try #require(UserDefaults(suiteName: suite))
             for (key, value) in fixture.defaults {
                 defaults.set(value, forKey: key)
             }
-            secrets = InMemorySecretStore(MockHome.keychain(for: fixture).mapValues { Data($0.utf8) })
+            secrets = InMemorySecretStore(home.keychain(for: fixture).mapValues { Data($0.utf8) })
             defaultsBefore = defaults.persistentDomain(forName: suite) ?? [:]
             secretsBefore = Self.strings(in: secrets)
 
-            Upgrade19PlexTV.serve(offline ? MockHome.offline : MockHome.plexTV(home: home))
+            Upgrade19PlexTV.serve(offline ? MockHome.offline : home.plexTV(home: withHome))
             service = MediaService(
                 urlProtocolClasses: [Upgrade19PlexTV.self],
                 accountStorage: AccountStorage(secrets: secrets, defaults: defaults)
@@ -193,19 +196,20 @@ extension Upgrade19Tests {
             allowed: Upgrade19Fixture.Section,
             allowedAdded: Set<String>
         ) {
-            let removed = Set(before.keys).subtracting(after.keys)
-            #expect(removed.isSubset(of: allowed.removed), "\(store): removed \(removed.sorted())")
+            // Each check compares the unexpected keys with [], so a failure
+            // names them.
+            let removed = Set(before.keys).subtracting(after.keys).subtracting(allowed.removed).sorted()
+            #expect(removed == [], "\(store): removed")
             let added = Set(after.keys).subtracting(before.keys)
-            #expect(
-                added.isSubset(of: allowedAdded.union(allowed.added)),
-                "\(store): added \(added.sorted())"
-            )
-            for key in Set(before.keys).intersection(after.keys).sorted() {
-                guard let old = before[key], let new = after[key], !Self.same(old, new) else { continue }
-                if allowed.volatile.contains(key) || allowed.changed[key] != nil { continue }
-                if allowed.reencoded.contains(key), Self.sameParsedJSON(old, new) { continue }
-                Issue.record("\(store): \(key) changed")
+                .subtracting(allowedAdded.union(allowed.added)).sorted()
+            #expect(added == [], "\(store): added")
+            let changed = Set(before.keys).intersection(after.keys).sorted().filter { key in
+                guard let old = before[key], let new = after[key], !Self.same(old, new) else { return false }
+                if allowed.volatile.contains(key) || allowed.changed[key] != nil { return false }
+                if allowed.reencoded.contains(key), Self.sameParsedJSON(old, new) { return false }
+                return true
             }
+            #expect(changed == [], "\(store): changed")
         }
 
         private static func same(_ lhs: Any, _ rhs: Any) -> Bool {
@@ -230,40 +234,66 @@ extension Upgrade19Tests {
 
 // MARK: - Mock Home
 
-/// `scripts/upgrade19/home_mock.py`'s plex.tv, which the 1.9 captures signed
-/// in to: the account and, with a Home, two more members. The tokens are the
-/// rig's placeholders, not credentials.
-enum MockHome {
+/// The plex.tv a variant was captured against, served in process. The mock
+/// variants signed in to the rig's mock Home (`scripts/upgrade19/home_mock.py`):
+/// the owner and, with a Home, two more members. The real variants signed in
+/// to a real account without a Home, which the fixture keeps as its cached
+/// user. Every token is a placeholder, not a credential.
+struct MockHome: Sendable {
     struct Member: Sendable {
         let id: Int
         let uuid: String
         let title: String
         let pin: String?
         let token: String
+        /// The member's `/api/v2/home/users` entry as plex.tv lists it, when
+        /// a capture recorded it; else the rig's.
+        var listing: String?
     }
 
-    nonisolated static let members = [
-        Member(id: 1, uuid: "rigowner", title: "Rig Owner", pin: nil, token: "dusk-screenshot-demo-token"),
-        Member(id: 2, uuid: "rigbee", title: "Rig Bee", pin: "1234", token: "rig-member-token-bee"),
-        Member(id: 3, uuid: "rigcee", title: "Rig Cee", pin: nil, token: "rig-member-token-cee"),
-    ]
+    /// Owner first.
+    let members: [Member]
 
-    nonisolated static var owner: Member { members[0] }
+    var owner: Member { members[0] }
 
-    nonisolated static func member(_ uuid: String) -> Member? {
+    func member(_ uuid: String) -> Member? {
         members.first { $0.uuid == uuid }
     }
 
-    /// The Keychain the fixture lists (names and lengths only), with the
-    /// rig's placeholder values. The account token is always there: the rig
-    /// signed in through screenshot mode, which keeps it out of the
-    /// Keychain, where a real 1.9 sign-in stores it.
-    static func keychain(for fixture: Upgrade19Fixture) -> [String: String] {
+    /// `home_mock.py`'s Home.
+    static let rig = MockHome(members: [
+        Member(id: 1, uuid: "rigowner", title: "Rig Owner", pin: nil, token: "dusk-screenshot-demo-token"),
+        Member(id: 2, uuid: "rigbee", title: "Rig Bee", pin: "1234", token: "rig-member-token-bee"),
+        Member(id: 3, uuid: "rigcee", title: "Rig Cee", pin: nil, token: "rig-member-token-cee"),
+    ])
+
+    /// The plex.tv `fixture` was captured against: the rig's Home, or for a
+    /// real capture its account alone, as 1.9 cached it.
+    static func capturedBy(_ fixture: Upgrade19Fixture) throws -> MockHome {
+        guard fixture.expect.provenance == "real" else { return rig }
+        let user = try #require(fixture.cachedUser, "a real capture caches its account's user")
+        let uuid = try #require(user.uuid?.nilIfEmpty, "the cached user has a uuid")
+        // plex.tv lists the account as 1.9 cached it, so the session finds
+        // the user it already has.
+        let listing = try String(decoding: JSONEncoder().encode(user), as: UTF8.self)
+        return MockHome(members: [
+            Member(
+                id: user.id, uuid: uuid, title: user.title ?? uuid, pin: nil,
+                token: "upgrade19-account-token", listing: listing
+            ),
+        ])
+    }
+
+    /// The Keychain the fixture lists (names and lengths only), with
+    /// placeholder values. The account token is always there: the rig signed
+    /// the mock variants in through screenshot mode, which keeps it out of
+    /// the Keychain, where a real 1.9 sign-in stores it.
+    func keychain(for fixture: Upgrade19Fixture) -> [String: String] {
         var items = ["PlexAuthToken": owner.token]
         for account in fixture.keychainAccounts where items[account] == nil {
             switch account {
             case "PlexActiveHomeUserToken":
-                let remembered = fixture.rememberedMemberUUID.flatMap(member)
+                let remembered = fixture.cachedUser?.uuid.flatMap(member)
                 items[account] = remembered?.token ?? "rig-unknown-member-token"
             case let name where name.hasPrefix("PlexServerAuthToken."):
                 items[account] = "big-server-token"
@@ -275,35 +305,37 @@ enum MockHome {
     }
 
     /// No route to plex.tv.
-    nonisolated static let offline: Upgrade19PlexTV.Handler = { _ in .offline }
+    static let offline: Upgrade19PlexTV.Handler = { _ in .offline }
 
     /// plex.tv with (`home`) or without a Plex Home.
-    nonisolated static func plexTV(home: Bool) -> Upgrade19PlexTV.Handler {
+    func plexTV(home: Bool) -> Upgrade19PlexTV.Handler {
+        let owner = owner
         let listed = home ? members : [owner]
         return { request in
             switch (request.method, request.path) {
             case ("GET", "/api/v2/home/users"):
                 guard request.token == owner.token else { return .status(401) }
-                return .json("[\(listed.map(homeUserJSON).joined(separator: ","))]")
+                return .json("[\(listed.map { Self.homeUserJSON($0, owner: owner) }.joined(separator: ","))]")
             case ("GET", "/api/v2/user"):
                 guard let member = listed.first(where: { $0.token == request.token }) else { return .status(401) }
-                return .json(accountJSON(member, homeSize: listed.count))
+                return .json(Self.accountJSON(member, owner: owner, homeSize: listed.count))
             case let ("POST", path) where path.hasPrefix("/api/home/users/") && path.hasSuffix("/switch"):
                 let ident = path.split(separator: "/")[3]
-                guard request.token == owner.token,
+                guard home, request.token == owner.token,
                       let member = listed.first(where: { String($0.id) == ident || $0.uuid == ident }) else {
                     return .status(404)
                 }
                 if let pin = member.pin, request.query["pin"] != pin { return .status(401) }
-                return .json(accountJSON(member, homeSize: listed.count))
+                return .json(Self.accountJSON(member, owner: owner, homeSize: listed.count))
             default:
                 return .status(404)
             }
         }
     }
 
-    nonisolated private static func homeUserJSON(_ member: Member) -> String {
-        let isOwner = member.id == 1
+    private static func homeUserJSON(_ member: Member, owner: Member) -> String {
+        if let listing = member.listing { return listing }
+        let isOwner = member.id == owner.id
         return """
             {"id":\(member.id),"uuid":"\(member.uuid)","title":"\(member.title)",\
             "username":"\(isOwner ? member.uuid : "")","friendlyName":"\(member.title)","thumb":"",\
@@ -311,11 +343,11 @@ enum MockHome {
             """
     }
 
-    nonisolated private static func accountJSON(_ member: Member, homeSize: Int) -> String {
+    private static func accountJSON(_ member: Member, owner: Member, homeSize: Int) -> String {
         """
         {"id":\(member.id),"uuid":"\(member.uuid)","username":"\(member.uuid)","title":"\(member.title)",\
         "friendlyName":"\(member.title)","thumb":"","authToken":"\(member.token)","homeSize":\(homeSize),\
-        "homeAdmin":\(member.id == 1)}
+        "homeAdmin":\(member.id == owner.id)}
         """
     }
 }
@@ -331,6 +363,8 @@ struct Upgrade19Fixture {
     let expect: Expect
 
     struct Expect: Decodable {
+        /// "mock" (the rig's Home) or "real" (a real account, renamed).
+        let provenance: String?
         let scope: String?
         let primaryProfileID: String?
         let automaticSignIn: Bool?
@@ -416,11 +450,10 @@ struct Upgrade19Fixture {
         return Upgrade19Fixture(defaults: defaults, keychainAccounts: keychain.map(\.account), expect: expect)
     }
 
-    /// The remembered Home member, from `PlexActiveHomeUserData`.
-    var rememberedMemberUUID: String? {
+    /// The user 1.9 cached as active (`PlexActiveHomeUserData`).
+    var cachedUser: PlexHomeUser? {
         (defaults["PlexActiveHomeUserData"] as? Data)
-            .flatMap { try? JSONDecoder().decode(PlexHomeUser.self, from: $0) }?
-            .uuid
+            .flatMap { try? JSONDecoder().decode(PlexHomeUser.self, from: $0) }
     }
 
     /// The rig's typed form of one defaults value (`rig.py` `fixture_value`:
