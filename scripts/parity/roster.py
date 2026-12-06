@@ -69,7 +69,9 @@ STORE_KEYS = ("DuskAccounts.v1", "DuskProfiles.v1", "JellyfinAccounts.v2")
 # rotates outside screenshot mode) and whichever server's copy of a merged
 # title wins; they stay in the lists but are not compared.
 IMAGE_REQUEST = re.compile(r"/Images/|/photo/:/transcode|/library/metadata/\d+/(thumb|art)|/composite/"
-                           r"|GET /library/metadata/\d+\?|GET /Items/[0-9a-f]{32}\?|GET /Users/[0-9a-f]{32}/Items/[0-9a-f]{32}")
+                           r"|GET /library/metadata/\d+\?|GET /Items/[0-9a-f]{32}\?|GET /Users/[0-9a-f]{32}/Items/[0-9a-f]{32}"
+                           # Home's recommendation genre probes (count-free in G2 as well).
+                           r"|/library/sections/\w+/all\?.*genre=")
 JELLYFIN_VOLATILE = {"api_key", "apikey", "deviceid", "playsessionid", "tag", "maxstartdate", "minstartdate",
                      "minenddate", "maxenddate", "nextupdatecutoff", "dateplayed", "_"}
 
