@@ -353,6 +353,9 @@ enum ScreenshotMode {
             item = MediaItemID(serverID: serverID, itemID: itemID)
         }
         hasRouted = true
+        if isRosterRig {
+            rigLogger.notice("roster: routed \(screen.rawValue, privacy: .public)")
+        }
 
         await queueRequestedDownloads(media: media, downloadManager: downloadManager)
         await seedRequestedDownloads(media: media, downloadManager: downloadManager)
@@ -726,6 +729,15 @@ extension ScreenshotMode {
     }
 
     private static let rigLogger = Logger(subsystem: "app.dusk", category: "RosterRig")
+
+    /// Logs why the roster rig never routed, for roster.py's screen check.
+    @MainActor
+    static func logRoutingGaveUp(media: MediaService, libraries: [Library]) {
+        guard isRosterRig, !hasRouted, let screen else { return }
+        let primary = media.pool.primary != nil
+        rigLogger.error("roster: never routed \(screen.rawValue, privacy: .public) (primary \(primary, privacy: .public), \(libraries.count, privacy: .public) libraries)")
+    }
+
     @MainActor private static var hasSignedInRoster = false
 
     /// The roster rig's sign-in: on a launch with no stored account, signs in

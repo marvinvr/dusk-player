@@ -1,0 +1,26 @@
+{
+ "app_sources_dirty": false,
+ "app_trees": {
+  "Dusk": "3c8ed5902942cd21da2cef8e465b4df4d4ff42ab",
+  "DuskTopShelf": "752fcb3b633a9dded340ed4f317e0543d08e95c3",
+  "project.yml": "7ebc86cb9240dfce9979c392a89a5325f21c3d3e"
+ },
+ "commit": "71e9c72eac7eef6febd7a879ab1b100956255157",
+ "note": "built from commit plus the uncommitted app changes of the commit that added this file; app_trees are those sources",
+ "platforms": [
+  "ipad",
+  "iphone",
+  "tv"
+ ],
+ "recorded": "2026-12-07T00:28:09",
+ "rosters": [
+  "jellyfin+jellyfin",
+  "jellyfin+plex",
+  "plex",
+  "plex+jellyfin",
+  "plex+plex"
+ ],
+ "vlckit": "3.7.3-dusk3",
+ "vlckit_installed": "3.7.3-dusk3",
+ "xcode": "Xcode 27.2 Build version 27B52"
+}

@@ -223,7 +223,12 @@ simulators. Unlike G2/G3 it never uses screenshot mode's in-memory sign-in:
   sign-in request reached a mock, and every account's server was reached.
 - Screens (`baseline-mixed/manifest.json`) are captured on further restore
   launches with `-DuskScreenshotScreen`. Home is not compared: outside
-  screenshot mode the hero rotates.
+  screenshot mode the hero rotates. A screen fails unless the app logged
+  `roster: routed <screen>` (subsystem `app.dusk`, category `RosterRig`);
+  each screen's log is kept as `<screen>.rig.log`. The rig routes only once
+  the tab list has been unchanged for 1.5 s: tvOS drops a selection set while
+  its tab bar is still changing, and the log can't see that, so look at the
+  screenshots after a record.
 
 `baseline-mixed/` is its own baseline (reduced screenshots plus the set of
 distinct requests per roster and screen); it never replaces `baseline/`.

@@ -71,7 +71,9 @@ STORE_KEYS = ("DuskAccounts.v1", "DuskProfiles.v1", "JellyfinAccounts.v2")
 IMAGE_REQUEST = re.compile(r"/Images/|/photo/:/transcode|/library/metadata/\d+/(thumb|art)|/composite/"
                            r"|GET /library/metadata/\d+\?|GET /Items/[0-9a-f]{32}\?|GET /Users/[0-9a-f]{32}/Items/[0-9a-f]{32}"
                            # Home's recommendation genre probes (count-free in G2 as well).
-                           r"|/library/sections/\w+/all\?.*genre=")
+                           r"|/library/sections/\w+/all\?.*genre="
+                           # The photo library's first page (Photos joins once counted non-empty).
+                           r"|GET /Items\?.*includeItemTypes=(Photo,Video|PhotoAlbum,Folder)&")
 JELLYFIN_VOLATILE = {"api_key", "apikey", "deviceid", "playsessionid", "tag", "maxstartdate", "minstartdate",
                      "minenddate", "maxenddate", "nextupdatecutoff", "dateplayed", "_"}
 
@@ -212,6 +214,28 @@ def launch(sim, manifest, mocks, extra=()):
     sim.simctl("launch", BUNDLE_ID, *arguments, *extra, timeout=120)
 
 
+def rig_log_time(sim):
+    """Now, as `log show --start` takes it (a simulator runs on the Mac's clock)."""
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def routed(sim, since, screen, log_file, wait=20):
+    """Whether the app logged `routed <screen>` since `since` (ScreenshotMode's RosterRig log)."""
+    for _ in range(wait):
+        shown = subprocess.run(["xcrun", "simctl", "spawn", sim.udid, "log", "show", "--start", since,
+                                "--style", "compact", "--predicate",
+                                'subsystem == "app.dusk" AND category == "RosterRig"'],
+                               capture_output=True, text=True, timeout=60).stdout
+        log_file.write_text(shown)
+        if f"roster: routed {screen}" in shown:
+            return True
+        if "roster: never routed" in shown:
+            log("    " + next(l for l in shown.splitlines() if "never routed" in l).split("roster: ", 1)[1])
+            return False
+        time.sleep(1)
+    return False
+
+
 def settle(mocks, timing):
     """At least `min_seconds`, then `quiet_seconds` without a request."""
     start = time.time()
@@ -297,8 +321,11 @@ def run_roster(sim, app, roster_name, manifest, out):
 
         for screen in manifest["screens"]:
             mark = mocks.mark()
+            started = rig_log_time(sim)
             launch(sim, manifest, mocks, ["-DuskScreenshotScreen", screen["screen"]])
             settle(mocks, timing)
+            if not routed(sim, started, screen["screen"], out / f"{screen['name']}.rig.log"):
+                report["problems"].append(f"{screen['name']}: never routed to {screen['screen']}")
             gate.stable_screenshot(sim, out / f"{screen['name']}.png", manifest, screen)
             (out / f"{screen['name']}.requests.txt").write_text(normalised(mocks.requests_since(mark)))
         sim.simctl("terminate", BUNDLE_ID, check=False)
@@ -336,8 +363,11 @@ def store_baseline(run_dir, manifest, platforms, rosters):
                 if gate.image_stddev(png) < 0.02:
                     raise RuntimeError(f"{platform}/{roster}/{name}: near-uniform screenshot, refusing it: {png}")
                 gate.reduced(png, factor, target / f"{name}.png")
+    # A partial re-record (--platforms/--rosters) keeps the rest of the record.
+    previous = json.loads((BASELINE / "recorded.json").read_text()) if (BASELINE / "recorded.json").exists() else {}
     recorded = {**gate.environment(), "recorded": datetime.datetime.now().isoformat(timespec="seconds"),
-                "platforms": platforms, "rosters": rosters}
+                "platforms": sorted(set(previous.get("platforms", [])) | set(platforms)),
+                "rosters": sorted(set(previous.get("rosters", [])) | set(rosters))}
     (BASELINE / "recorded.json").write_text(json.dumps(recorded, indent=1, sort_keys=True) + "\n")
 
 

@@ -539,7 +539,21 @@ private extension MainTabView {
         guard ScreenshotMode.routesScreens else { return }
         // A roster-rig launch restores for real, so its libraries can take
         // longer than the in-memory screenshot sign-in.
+        var tabs = availableTabs
+        var tabsSince = ContinuousClock.now
         for _ in 0..<(ScreenshotMode.isRosterRig ? 240 : 60) {
+            // tvOS drops a selection set while its tab bar is still changing
+            // (a restore adds each account's libraries), so the rig waits for
+            // the tabs to settle.
+            if availableTabs != tabs {
+                tabs = availableTabs
+                tabsSince = .now
+            }
+            if ScreenshotMode.isRosterRig, ContinuousClock.now - tabsSince < .milliseconds(1500) {
+                try? await Task.sleep(for: .milliseconds(250))
+                if Task.isCancelled { return }
+                continue
+            }
             if let destination = await ScreenshotMode.consumeDestination(
                 media: media,
                 libraries: librariesViewModel?.libraries ?? [],
@@ -549,6 +563,11 @@ private extension MainTabView {
                     await media.loadPlaylists()
                 }
                 if selectedTab != destination.tab {
+                    #if os(tvOS)
+                    // As `activate(_:)`: tabs held while Settings is open, so a
+                    // second account's libraries can't drop it.
+                    tabsWhileInSettings = destination.tab == .settings ? availableTabs : nil
+                    #endif
                     selectedTab = destination.tab
                     // iPad Settings sets its sidebar inset from its root page,
                     // so that page appears first, as when someone opens a row.
@@ -591,6 +610,7 @@ private extension MainTabView {
             try? await Task.sleep(for: .milliseconds(250))
             if Task.isCancelled { return }
         }
+        ScreenshotMode.logRoutingGaveUp(media: media, libraries: librariesViewModel?.libraries ?? [])
     }
 
     /// Tunes the n-th channel of the server's Plex Live TV lineup, like the
