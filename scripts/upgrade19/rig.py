@@ -435,6 +435,10 @@ def cmd_signin(args):
         codes[name] = code
         (RIG / "signin").mkdir(parents=True, exist_ok=True)
         (RIG / "signin" / f"{name}.code").write_text(f"{code} {datetime.datetime.now().isoformat()}\n")
+        if args.append and code:
+            with open(args.append, "a") as handoff:
+                handoff.write(f"{name} {code}\n")
+            print(f"{name} {code}", flush=True)
     print("\nplex.tv/link codes (valid while 1.9 polls, about two minutes from now):")
     for name, code in codes.items():
         print(f"  {name:20} {code}")
@@ -1440,6 +1444,7 @@ def main():
 
     s = sub.add_parser("signin", help="start 1.9's plex.tv sign-in and print the link codes")
     s.add_argument("sims", nargs="+")
+    s.add_argument("--append", help="also append '<sim> <CODE>' to this file as each code appears")
     s.set_defaults(func=cmd_signin)
 
     s = sub.add_parser("shots", help="screenshots of " + ", ".join(SHOT_SCREENS) + " (needs the driver)")
