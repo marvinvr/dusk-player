@@ -40,8 +40,8 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
   handles a URL without knowing its server (downloads, artwork, Seerr, the
   relays, the pool); it forwards to the provider policy.
 - `Providers/Plex/Facade/`: facade extensions that are Plex-only so far: the
-  account state forwarders and persisted names (`+PlexAccount`), PIN sign-in,
-  Plex Home (`+Home`), history, and the routes without a
+  Plex sign-in's end, the fresh-sign-in retry and the persisted names
+  (`+PlexAccount`), PIN sign-in, history, and the routes without a
   neutral facet member yet (`+PlexFacets`: live-stream consumers, raw catalog
   routes, image URL forwarders). Each moves behind a facet member when a
   second provider needs it.
@@ -52,14 +52,20 @@ docs/jellyfin/04-architecture.md §2–§8 is the design; this is how it is buil
 - Tests reach a fake provider through `FakeMediaServerProvider` (test target);
   a test factory registered after the standard ones wins for its kind
   (`ProviderRegistry.factory(for:)` takes the last).
-- **Accounts.** The Plex account's Plex Home state stays on the facade
-  (`+Home`, `+PlexAccount`). Every other account runs its own session through
-  `MediaAccountProvider.session` (`AccountSession`): when such an account is
-  the primary one (`MediaService.accountSession`, nil while Plex is signed in),
-  `sessionState`, `activeProfileID`, `homeBootstrapCompleted`,
-  `needsHomeUserSelection`, the profile verbs, the connect pass
-  (`connectAllServers` → `accountServers()`, no discovery round trip),
-  per-server recovery and sign-out read it instead. Account preferences,
+- **Accounts.** Every account provider has one session
+  (`MediaAccountProvider.session`, `AccountSession`): its users, credentials
+  and server discovery. Plex's is `PlexAccountSession` (the Plex Home
+  machine: bootstrap, remembered member, switch, offline open, the
+  `PlexHomeMigrationCompleted` escape hatch), Jellyfin's
+  `JellyfinAccountSession` (the active saved user, Switch User). The driving
+  account is the first signed-in one in registry order (`primaryAccount`,
+  Plex's while nobody is); the facade's session names (`MediaService+Session`:
+  `isAuthenticated`, `sessionState`, `activeProfileID`, `profiles`,
+  `switchProfile`, `homeBootstrapCompleted`, `needsHomeUserSelection`,
+  `automaticHomeSignIn`, …) forward to its session (`drivingSession`). The
+  connect pass, per-server recovery, re-authorization and sign-out read the
+  session too; a session reaches the pool only through `AccountSessionHost`
+  (teardown when the active credential changes). Account preferences,
   watchlist and Seerr route to `primaryAccount`.
 - **Linked accounts** (J-13, 04 §7.3): accounts added from Server Priority ›
   Add Server next to the primary account. Only Jellyfin can be linked
@@ -194,12 +200,13 @@ enabled flags), `ServerSession.swift` (one session), `ServerProbe.swift`
   "Disabled", "Your server", "Shared by X").
 
 Accounts (docs/jellyfin/04-architecture.md §7): `PlexAccountProvider` owns the
-Plex account's credentials and Home state (`PlexAccountState`), the plex.tv
-request core with the fresh-sign-in retry, and discovery; `PlexProfiles` the
-Home member calls; `PlexSignInFlow` the PIN calls. `MediaService` forwards its
-account properties (`primaryAccountToken`, `homeUsers`, `automaticHomeSignIn`, …)
-to that state and keeps the orchestration (teardown on account change, Home
-bootstrap and switch, persistence) in `+Auth` / `+Home`. `AccountStore` lists
+Plex account's session (`PlexAccountSession`: credentials, Plex Home
+bootstrap and switch, their persistence, over the values in
+`PlexAccountState`), the plex.tv request core with the fresh-sign-in retry, and
+discovery; `PlexProfiles` the Home member calls; `PlexSignInFlow` the PIN
+calls. Nothing outside `Providers/` names the Plex account state; the facade
+reads it through the neutral session names (`MediaService+Session`) and keeps
+the pool side (teardown on an account change) in `+Auth`. `AccountStore` lists
 the signed-in accounts as `StoredAccount`s read in place from the Keychain
 token (nothing new is stored); `sessionState`
 (`signedOut | bootstrapping | needsProfile | ready`) is what `ContentView`
