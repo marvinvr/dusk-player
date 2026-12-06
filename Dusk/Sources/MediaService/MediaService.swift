@@ -118,10 +118,13 @@ final class MediaService {
     ///     provider. The default (empty) makes every server Plex.
     ///   - additionalProviderFactories: Tests only: registered after the
     ///     standard factories, so Plex stays first (`DuskTests/Fakes`).
+    ///   - accountStorage: Tests only: where the accounts keep their sign-in
+    ///     (an in-memory secret store and a scratch defaults domain).
     init(
         urlProtocolClasses: [AnyClass]? = nil,
         serverRegistry: ServerRegistry = ServerRegistry(),
-        additionalProviderFactories: [any ProviderFactory] = []
+        additionalProviderFactories: [any ProviderFactory] = [],
+        accountStorage: AccountStorage = .standard
     ) {
         self.decoder = JSONDecoder()
         self.encoder = JSONEncoder()
@@ -135,7 +138,11 @@ final class MediaService {
             UserDefaults.standard.set(id, forKey: Self.defaultsClientIDKey)
             clientIdentifier = id
         }
-        let standard = ProviderSetup.standard(clientIdentifier: clientIdentifier, urlProtocolClasses: urlProtocolClasses)
+        let standard = ProviderSetup.standard(
+            clientIdentifier: clientIdentifier,
+            urlProtocolClasses: urlProtocolClasses,
+            accountStorage: accountStorage
+        )
         let providers = ProviderRegistry(standard.registry.factories + additionalProviderFactories)
         self.accountProvider = standard.account
         self.providers = providers

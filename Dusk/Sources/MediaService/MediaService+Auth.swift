@@ -203,13 +203,13 @@ extension MediaService {
         isUsingOfflineHomeSession = false
         homeSelectionRequested = false
         hasRememberedHomeUserToken = false
-        KeychainHelper.delete(key: Self.keychainActiveHomeTokenKey)
-        UserDefaults.standard.removeObject(forKey: Self.defaultsActiveHomeUserDataKey)
-        UserDefaults.standard.removeObject(forKey: Self.defaultsHomeMigrationCompletedKey)
-        UserDefaults.standard.removeObject(forKey: Self.defaultsPrimaryProfileIDKey)
+        plexAccount.storage.secrets.delete(key: Self.keychainActiveHomeTokenKey)
+        plexAccount.storage.defaults.removeObject(forKey: Self.defaultsActiveHomeUserDataKey)
+        plexAccount.storage.defaults.removeObject(forKey: Self.defaultsHomeMigrationCompletedKey)
+        plexAccount.storage.defaults.removeObject(forKey: Self.defaultsPrimaryProfileIDKey)
         if clearPreference {
             automaticHomeSignIn = true
-            UserDefaults.standard.removeObject(forKey: Self.defaultsAutomaticHomeSignInKey)
+            plexAccount.storage.defaults.removeObject(forKey: Self.defaultsAutomaticHomeSignInKey)
         }
     }
 }

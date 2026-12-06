@@ -19,6 +19,8 @@ final class PlexAccountProvider: MediaAccountProvider {
     let state: PlexAccountState
     /// The routed send every facet of this account's servers uses.
     let router: PlexServerRouter
+    /// Where the account's credentials and Home state are kept.
+    let storage: AccountStorage
     let account = AccountDescriptor(id: PlexAccountProvider.accountID, kind: .plex, displayName: "Plex")
 
     /// The one Plex account an install can hold.
@@ -45,9 +47,11 @@ final class PlexAccountProvider: MediaAccountProvider {
         return "https://plex.tv"
     }
 
+    /// - Parameter storage: Tests only: where the account keeps its sign-in.
     @MainActor
-    init(client: PlexClient) {
+    init(client: PlexClient, storage: AccountStorage = .standard) {
         self.client = client
+        self.storage = storage
         self.state = PlexAccountState()
         self.router = PlexServerRouter(client: client)
         router.account = self
@@ -82,7 +86,7 @@ final class PlexAccountProvider: MediaAccountProvider {
     @MainActor
     func restoreCredentials(readsStoredSignIn: Bool) {
         if readsStoredSignIn,
-           let data = KeychainHelper.load(key: Self.keychainTokenKey),
+           let data = storage.secrets.load(key: Self.keychainTokenKey),
            let token = String(data: data, encoding: .utf8) {
             state.primaryAccountToken = token.nilIfEmpty
         }
@@ -95,16 +99,16 @@ final class PlexAccountProvider: MediaAccountProvider {
         }
         #endif
 
-        if let profileData = UserDefaults.standard.data(forKey: Self.defaultsActiveHomeUserDataKey),
+        if let profileData = storage.defaults.data(forKey: Self.defaultsActiveHomeUserDataKey),
            let profile = try? JSONDecoder().decode(PlexHomeUser.self, from: profileData) {
             state.activeHomeUser = profile
         }
 
         let shouldAutomaticallySignIn: Bool
-        if UserDefaults.standard.object(forKey: Self.defaultsAutomaticHomeSignInKey) == nil {
+        if storage.defaults.object(forKey: Self.defaultsAutomaticHomeSignInKey) == nil {
             shouldAutomaticallySignIn = true
         } else {
-            shouldAutomaticallySignIn = UserDefaults.standard.bool(
+            shouldAutomaticallySignIn = storage.defaults.bool(
                 forKey: Self.defaultsAutomaticHomeSignInKey
             )
         }
@@ -115,14 +119,14 @@ final class PlexAccountProvider: MediaAccountProvider {
         // and, when off, the remembered member token is dropped. Kept as is.
         persistAutomaticHomeSignIn()
 
-        state.primaryProfileID = UserDefaults.standard
+        state.primaryProfileID = storage.defaults
             .string(forKey: Self.defaultsPrimaryProfileIDKey)?
             .nilIfEmpty
 
         if readsStoredSignIn,
            shouldAutomaticallySignIn,
            state.activeHomeUser != nil,
-           let data = KeychainHelper.load(key: Self.keychainActiveHomeTokenKey),
+           let data = storage.secrets.load(key: Self.keychainActiveHomeTokenKey),
            let token = String(data: data, encoding: .utf8)?.nilIfEmpty {
             state.activeAccountToken = token
             state.hasRememberedHomeUserToken = true
@@ -136,17 +140,17 @@ final class PlexAccountProvider: MediaAccountProvider {
     @MainActor
     func persistAutomaticHomeSignIn() {
         let enabled = state.automaticHomeSignIn
-        UserDefaults.standard.set(enabled, forKey: Self.defaultsAutomaticHomeSignInKey)
+        storage.defaults.set(enabled, forKey: Self.defaultsAutomaticHomeSignInKey)
 
         guard enabled else {
             state.hasRememberedHomeUserToken = false
-            KeychainHelper.delete(key: Self.keychainActiveHomeTokenKey)
+            storage.secrets.delete(key: Self.keychainActiveHomeTokenKey)
             return
         }
 
         guard state.activeHomeUser != nil, let activeAccountToken = state.activeAccountToken else { return }
         state.hasRememberedHomeUserToken = true
-        KeychainHelper.save(
+        storage.secrets.save(
             key: Self.keychainActiveHomeTokenKey,
             data: Data(activeAccountToken.utf8)
         )
@@ -215,9 +219,9 @@ final class PlexAccountProvider: MediaAccountProvider {
     @MainActor
     func saveCredential(_ token: String?) {
         if let token {
-            KeychainHelper.save(key: Self.keychainTokenKey, data: Data(token.utf8))
+            storage.secrets.save(key: Self.keychainTokenKey, data: Data(token.utf8))
         } else {
-            KeychainHelper.delete(key: Self.keychainTokenKey)
+            storage.secrets.delete(key: Self.keychainTokenKey)
         }
     }
 
@@ -227,7 +231,7 @@ final class PlexAccountProvider: MediaAccountProvider {
         state.activeAccountToken = nil
         state.authTokenUpdatedAt = nil
         state.currentUser = nil
-        KeychainHelper.delete(key: Self.keychainTokenKey)
+        storage.secrets.delete(key: Self.keychainTokenKey)
     }
 
     // MARK: - Server discovery

@@ -17,10 +17,16 @@ enum ProviderSetup {
     /// - Parameters:
     ///   - clientIdentifier: This install's stable device id.
     ///   - urlProtocolClasses: Tests only: serves every session's requests.
+    ///   - accountStorage: Tests only: where the Plex account keeps its
+    ///     sign-in.
     @MainActor
-    static func standard(clientIdentifier: String, urlProtocolClasses: [AnyClass]? = nil) -> Standard {
+    static func standard(
+        clientIdentifier: String,
+        urlProtocolClasses: [AnyClass]? = nil,
+        accountStorage: AccountStorage = .standard
+    ) -> Standard {
         let client = PlexClient(clientIdentifier: clientIdentifier, urlProtocolClasses: urlProtocolClasses)
-        let account = PlexAccountProvider(client: client)
+        let account = PlexAccountProvider(client: client, storage: accountStorage)
         let jellyfin = JellyfinAccountProvider(
             sessions: urlProtocolClasses.map { JellyfinSessions(urlProtocolClasses: $0) } ?? .standard
         )

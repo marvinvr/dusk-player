@@ -99,7 +99,7 @@ extension MediaService {
             currentUser = nil
             homeSelectionRequested = true
             hasRememberedHomeUserToken = false
-            KeychainHelper.delete(key: Self.keychainActiveHomeTokenKey)
+            plexAccount.storage.secrets.delete(key: Self.keychainActiveHomeTokenKey)
             markHomeBootstrapCompleted()
         } catch {
             guard !Task.isCancelled else { throw error }
@@ -115,7 +115,7 @@ extension MediaService {
                 homeBootstrapCompleted = false
                 throw error
             }
-            let migrationCompleted = UserDefaults.standard.bool(
+            let migrationCompleted = plexAccount.storage.defaults.bool(
                 forKey: Self.defaultsHomeMigrationCompletedKey
             )
             if !migrationCompleted, pool.primary != nil {
@@ -216,13 +216,13 @@ extension MediaService {
 
         if remember {
             hasRememberedHomeUserToken = true
-            KeychainHelper.save(
+            plexAccount.storage.secrets.save(
                 key: Self.keychainActiveHomeTokenKey,
                 data: Data(switchedToken.utf8)
             )
         } else {
             hasRememberedHomeUserToken = false
-            KeychainHelper.delete(key: Self.keychainActiveHomeTokenKey)
+            plexAccount.storage.secrets.delete(key: Self.keychainActiveHomeTokenKey)
         }
     }
 
@@ -276,7 +276,7 @@ extension MediaService {
             ?? "plex-account-\(account.id)"
 
         primaryProfileID = resolvedID
-        UserDefaults.standard.set(resolvedID, forKey: Self.defaultsPrimaryProfileIDKey)
+        plexAccount.storage.defaults.set(resolvedID, forKey: Self.defaultsPrimaryProfileIDKey)
     }
 
     private func activatePrimaryAccount(homeUser: PlexHomeUser?) {
@@ -284,20 +284,20 @@ extension MediaService {
         activeHomeUser = homeUser
         currentUser = nil
         homeSelectionRequested = false
-        KeychainHelper.delete(key: Self.keychainActiveHomeTokenKey)
+        plexAccount.storage.secrets.delete(key: Self.keychainActiveHomeTokenKey)
         hasRememberedHomeUserToken = false
 
         if let homeUser {
             persistActiveHomeUser(homeUser)
             if primaryProfileID == nil {
                 primaryProfileID = homeUser.stableProfileID
-                UserDefaults.standard.set(
+                plexAccount.storage.defaults.set(
                     homeUser.stableProfileID,
                     forKey: Self.defaultsPrimaryProfileIDKey
                 )
             }
         } else {
-            UserDefaults.standard.removeObject(forKey: Self.defaultsActiveHomeUserDataKey)
+            plexAccount.storage.defaults.removeObject(forKey: Self.defaultsActiveHomeUserDataKey)
         }
     }
 
@@ -311,13 +311,13 @@ extension MediaService {
 
     private func persistActiveHomeUser(_ user: PlexHomeUser) {
         if let data = try? encoder.encode(user) {
-            UserDefaults.standard.set(data, forKey: Self.defaultsActiveHomeUserDataKey)
+            plexAccount.storage.defaults.set(data, forKey: Self.defaultsActiveHomeUserDataKey)
         }
     }
 
     private func markHomeBootstrapCompleted() {
         isUsingOfflineHomeSession = false
         homeBootstrapCompleted = true
-        UserDefaults.standard.set(true, forKey: Self.defaultsHomeMigrationCompletedKey)
+        plexAccount.storage.defaults.set(true, forKey: Self.defaultsHomeMigrationCompletedKey)
     }
 }
