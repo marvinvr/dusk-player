@@ -676,7 +676,9 @@ private struct MacAccountSettingsPane: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { row in
-            Text(SettingsAccounts.signOutMessage(row, downloads: downloadManager))
+            if let message = SettingsAccounts.signOutMessage(row, downloads: downloadManager) {
+                Text(message)
+            }
         }
         .confirmationDialog(
             SettingsAccounts.signOutEverythingTitle,
@@ -688,7 +690,9 @@ private struct MacAccountSettingsPane: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(SettingsAccounts.signOutEverythingMessage(downloads: downloadManager))
+            if let message = SettingsAccounts.signOutEverythingMessage(downloads: downloadManager) {
+                Text(message)
+            }
         }
         .sheet(item: $signingInAgain) { row in
             SignInAgainView(accountID: row.id) { signingInAgain = nil }
@@ -720,7 +724,7 @@ private struct MacAccountSettingsPane: View {
                     }
                 } label: {
                     Text(row.title)
-                    Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)
+                    Text(SettingsAccounts.detail(row))
                 }
             }
             LabeledContent {

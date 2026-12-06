@@ -305,7 +305,9 @@ struct SettingsIOSView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(SettingsAccounts.signOutEverythingMessage(downloads: downloadManager))
+                    if let message = SettingsAccounts.signOutEverythingMessage(downloads: downloadManager) {
+                        Text(message)
+                    }
                 }
             } header: {
                 Text("Accounts")
@@ -1214,7 +1216,7 @@ private struct SettingsAccountRowLabel: View {
             Text(row.title)
                 .foregroundStyle(Color.duskTextPrimary)
                 .lineLimit(1)
-            Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)
+            Text(SettingsAccounts.detail(row))
                 .font(.subheadline)
                 .foregroundStyle(Color.duskTextSecondary)
                 .lineLimit(1)
@@ -1265,10 +1267,12 @@ private struct SettingsAccountPage: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(SettingsAccounts.signOutMessage(row, downloads: downloadManager))
+                        if let message = SettingsAccounts.signOutMessage(row, downloads: downloadManager) {
+                            Text(message)
+                        }
                     }
                 } header: {
-                    Text(row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail)
+                    Text(SettingsAccounts.detail(row))
                         .foregroundStyle(Color.duskTextSecondary)
                 }
                 .listRowBackground(Color.duskSurface)

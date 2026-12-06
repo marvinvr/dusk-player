@@ -198,7 +198,7 @@ struct SettingsTVView: View {
                 ForEach(rows) { row in
                     TVSettingsNavigationRow(
                         title: row.title,
-                        detail: row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail
+                        detail: SettingsAccounts.detail(row)
                     ) {
                         TVSettingsAccountPage(accountID: row.id) {
                             focusAfterRemoving(row.id, from: rows)
@@ -227,7 +227,9 @@ struct SettingsTVView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(SettingsAccounts.signOutEverythingMessage(downloads: downloadManager))
+                    if let message = SettingsAccounts.signOutEverythingMessage(downloads: downloadManager) {
+                        Text(message)
+                    }
                 }
             }
         } else {
@@ -641,7 +643,7 @@ private struct TVSettingsAccountPage: View {
         let row = media.accountRows.first { $0.id == accountID }
         TVSettingsPage(title: row?.title ?? "") {
             if let row {
-                TVSettingsSection(title: row.needsSignIn ? "\(row.detail) · Not Signed In" : row.detail) {
+                TVSettingsSection(title: SettingsAccounts.detail(row)) {
                     if row.needsSignIn {
                         TVSettingsActionRow(title: "Sign In Again", showsChevron: true) {
                             isSigningInAgain = true
@@ -665,7 +667,9 @@ private struct TVSettingsAccountPage: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(SettingsAccounts.signOutMessage(row, downloads: downloadManager))
+                        if let message = SettingsAccounts.signOutMessage(row, downloads: downloadManager) {
+                            Text(message)
+                        }
                     }
                 }
             }

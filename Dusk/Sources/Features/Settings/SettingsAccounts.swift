@@ -15,16 +15,21 @@ enum SettingsAccounts {
 
     static let signOutEverythingTitle = "Sign out of everything?"
 
-    /// One account of several: its servers leave, plus its downloads.
-    static func signOutMessage(_ row: AccountRow, downloads: DownloadManager) -> String {
-        join("Its servers leave Dusk.", deletion(downloads.downloadFootprint(ofAccount: row.id), lead: "Its"))
+    /// One account of several: the downloads from its servers that go with
+    /// it; nil when there are none.
+    static func signOutMessage(_ row: AccountRow, downloads: DownloadManager) -> String? {
+        deletion(downloads.downloadFootprint(ofAccount: row.id), lead: "Its")
     }
 
-    static func signOutEverythingMessage(downloads: DownloadManager) -> String {
-        join(
-            "Dusk forgets every account and returns to sign-in.",
-            deletion(downloads.downloadFootprintOfEveryAccount, lead: "Your")
-        )
+    static func signOutEverythingMessage(downloads: DownloadManager) -> String? {
+        deletion(downloads.downloadFootprintOfEveryAccount, lead: "Your")
+    }
+
+    /// An account row's subtitle: the product, and whether it needs a
+    /// sign-in. No server name: a Jellyfin server in Docker reports its
+    /// container id as its name.
+    static func detail(_ row: AccountRow) -> String {
+        row.needsSignIn ? "\(row.productName) · Not Signed In" : row.productName
     }
 
     /// Sign Out of Everything, confirmed: every download goes first, then
@@ -73,7 +78,4 @@ enum SettingsAccounts {
         return "\(lead) \(downloads) will be deleted from this device."
     }
 
-    private static func join(_ first: String, _ second: String?) -> String {
-        [first, second].compactMap { $0 }.joined(separator: " ")
-    }
 }
