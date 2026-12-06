@@ -774,6 +774,26 @@ Same ladder, same acceptance rules; only the request differs
     later, clock 10.0 s per 10 s over 50 s. The same file plays fine on Plex.
   - Cost: each start of such a file spends one FLAC ffmpeg start (~3 s);
     the suppression lasts for the item, not across items or launches.
+  - Resume start (2026-12-06, sim at 1800 s): same ladder; Jellyfin's
+    jobs were `-ss 00:29:54.876 … -codec:a:0 flac -ac 6` (`s32`, no
+    24-bit mark) then `alac -ac 6` (`s32p (24 bit)`). The owner's Apple
+    TV logged `lossless_audio_refused` on its own server twice that day,
+    so it runs the same path.
+- Playback Info (2026-12-06): "Source Audio" (was "Audio") is the file's
+  track from metadata, never what plays; a converted Jellyfin remux read
+  "DTS 6ch" there. "Delivered Audio" is `AVPlayerEngine`'s reading of the
+  playing item's audio track (`PlaybackAudioDelivery`: Core Audio format
+  id, channels, the source bit depth from the ALAC/FLAC format flags,
+  sample rate), e.g. `ALAC · 6ch · 24-bit · 48 kHz`; VLCKit direct play
+  shows the source track "decoded by VLCKit". "Audio Output" is the
+  session route (`HDMI · 6ch (max 8, preferred 8)`): 2ch with a higher
+  max means a system downmix. The tvOS info panel's Audio row shows the
+  delivered format with the source in brackets.
+- tvOS route (2026-12-06): `AVPlayerEngine.restoreMultichannelAudioSession`
+  also raises a `preferredOutputNumberOfChannels` below the route maximum
+  back to it. VLCKit sets 2 for a stereo title and nothing undid it, so a
+  later AVPlayer remux could reach HDMI as stereo for the rest of the
+  launch. Found by reading the code; not seen on a device.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
   spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the

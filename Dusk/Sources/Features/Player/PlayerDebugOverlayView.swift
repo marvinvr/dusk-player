@@ -158,11 +158,17 @@ struct PlayerPlaybackInfoView: View {
             PlaybackInfoEntry(label: "Container", value: debugInfo.containerLabel),
             PlaybackInfoEntry(label: "Source Bitrate", value: debugInfo.bitrateLabel),
             PlaybackInfoEntry(label: "Source Video", value: debugInfo.videoLabel),
-            PlaybackInfoEntry(label: "Audio", value: debugInfo.audioLabel),
+            PlaybackInfoEntry(label: "Source Audio", value: debugInfo.audioLabel),
+            PlaybackInfoEntry(label: "Delivered Audio", value: debugInfo.deliveredAudioLabel(live: engine.currentAudioDelivery)),
             PlaybackInfoEntry(label: "Selected Audio", value: selectedAudioTrackLabel),
             PlaybackInfoEntry(label: "Source Resolution", value: debugInfo.resolutionLabel),
             PlaybackInfoEntry(label: "Enhancement", value: videoEnhancementStatus.stateLabel),
         ]
+
+        // AVPlayer's route; VLCKit lists its own (Audio Route, Output Channels).
+        if let output = engine.currentAudioDelivery?.outputSummary {
+            entries.append(PlaybackInfoEntry(label: "Audio Output", value: output))
+        }
 
         let enhancementDetail = videoEnhancementStatus.detailLabel
         if !enhancementDetail.isEmpty {

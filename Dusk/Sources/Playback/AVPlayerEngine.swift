@@ -52,6 +52,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     private(set) var isBuffering = false
     private(set) var error: PlaybackError?
     private(set) var currentVideoQuality: PlaybackVideoQuality?
+    private(set) var currentAudioDelivery: PlaybackAudioDelivery?
     private(set) var availableSubtitleTracks: [SubtitleTrack] = []
     private(set) var availableAudioTracks: [AudioTrack] = []
     var selectedSubtitleTrackID: Int? {
@@ -379,12 +380,34 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// this, one VLCKit title leaves every later AVPlayer title downmixed to
     /// stereo for the rest of the app's lifetime, even though AVPlayer feeds
     /// tvOS multichannel AC-3/E-AC-3 natively.
+    ///
+    /// The same goes for the channel count: VLCKit asks for 2 output channels
+    /// for a stereo title (`configureAudioOutputPolicy`) and only resets
+    /// requests of its own, so a later AVPlayer title (a 5.1 remux) would
+    /// reach the HDMI route as stereo. A request below the route's maximum is raised back to it;
+    /// none at all (0) is left alone.
     private func restoreMultichannelAudioSession() {
+        let session = AVAudioSession.sharedInstance()
         do {
-            try AVAudioSession.sharedInstance().setSupportsMultichannelContent(true)
+            try session.setSupportsMultichannelContent(true)
         } catch {
             avPlayerEngineLogger.debug(
                 "Failed to restore multichannel audio session content support: \(error.localizedDescription, privacy: .public)"
+            )
+        }
+        // Read the ceiling after the opt-in: a session declared stereo-only
+        // reports a stereo maximum.
+        let maximum = session.maximumOutputNumberOfChannels
+        let preferred = session.preferredOutputNumberOfChannels
+        guard preferred > 0, preferred < maximum else { return }
+        do {
+            try session.setPreferredOutputNumberOfChannels(maximum)
+            avPlayerEngineLogger.notice(
+                "Raised the preferred output channel count left by an earlier title from \(preferred, privacy: .public) to \(maximum, privacy: .public)"
+            )
+        } catch {
+            avPlayerEngineLogger.debug(
+                "Failed to raise the preferred output channel count to \(maximum, privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
         }
     }
@@ -2047,6 +2070,7 @@ extension AVPlayerEngine {
                 do {
                     guard let item, let engine = self, engine.player.currentItem === item else { return }
                     await engine.refreshVideoQuality(of: item)
+                    await engine.refreshAudioDelivery(of: item)
                 }
                 try? await Task.sleep(for: AVPlayerEngine.videoQualityInterval)
             }
@@ -2057,6 +2081,7 @@ extension AVPlayerEngine {
         videoQualityTask?.cancel()
         videoQualityTask = nil
         currentVideoQuality = nil
+        currentAudioDelivery = nil
     }
 
     private func refreshVideoQuality(of item: AVPlayerItem) async {
@@ -2137,6 +2162,56 @@ extension AVPlayerEngine {
             currentVideoQuality = settled
         }
     }
+
+    /// What the item's enabled audio track really carries (the server's
+    /// converted codec on a remux, the file's own on direct play) and where
+    /// the session sends it. HLS item tracks appear once segments arrive.
+    private func refreshAudioDelivery(of item: AVPlayerItem) async {
+        var delivery = PlaybackAudioDelivery()
+        let audioTrack = item.tracks.first { $0.isEnabled && $0.assetTrack?.mediaType == .audio }
+            ?? item.tracks.first { $0.assetTrack?.mediaType == .audio }
+        if let assetTrack = audioTrack?.assetTrack,
+           let description = try? await assetTrack.load(.formatDescriptions).first,
+           let basic = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee {
+            delivery.codec = PlaybackAudioDelivery.codecName(for: basic.mFormatID)
+            delivery.channels = basic.mChannelsPerFrame > 0 ? Int(basic.mChannelsPerFrame) : nil
+            delivery.bitDepth = PlaybackAudioDelivery.bitDepth(
+                formatID: basic.mFormatID,
+                formatFlags: basic.mFormatFlags,
+                bitsPerChannel: basic.mBitsPerChannel
+            )
+            delivery.sampleRate = basic.mSampleRate > 0 ? basic.mSampleRate : nil
+        }
+        #if os(iOS) || os(tvOS)
+        let session = AVAudioSession.sharedInstance()
+        delivery.outputPort = session.currentRoute.outputs.first.map { Self.portLabel($0.portType) }
+        delivery.outputChannels = session.outputNumberOfChannels
+        delivery.maximumOutputChannels = session.maximumOutputNumberOfChannels
+        delivery.preferredOutputChannels = session.preferredOutputNumberOfChannels
+        #endif
+
+        guard player.currentItem === item, delivery != currentAudioDelivery else { return }
+        if delivery.codec != currentAudioDelivery?.codec || delivery.outputChannels != currentAudioDelivery?.outputChannels {
+            avPlayerEngineLogger.notice(
+                "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) decodes audio \(delivery.summary ?? "unknown", privacy: .public) to \(delivery.outputSummary ?? "unknown route", privacy: .public)"
+            )
+        }
+        currentAudioDelivery = delivery
+    }
+
+    #if os(iOS) || os(tvOS)
+    private static func portLabel(_ port: AVAudioSession.Port) -> String {
+        switch port {
+        case .HDMI: "HDMI"
+        case .airPlay: "AirPlay"
+        case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP: "Bluetooth"
+        case .builtInSpeaker: "Speaker"
+        case .headphones: "Headphones"
+        case .usbAudio: "USB"
+        default: port.rawValue
+        }
+    }
+    #endif
 
     /// Empty for a progressive file. Already loaded by the time the item plays,
     /// so this costs no extra playlist request.

@@ -1,3 +1,4 @@
+import CoreAudioTypes
 import Foundation
 
 /// What the viewer is actually watching right now, as opposed to what the Plex
@@ -297,5 +298,97 @@ extension PlaybackDebugInfo {
         // the file's metadata says nothing about whether Dolby Vision survived
         // the remux, so it never stands in.
         return live
+    }
+}
+
+/// The audio the engine is actually decoding, read from the playing item's
+/// audio track, plus the output route it goes to. Playback Info shows it
+/// beside the source track because a remux can convert the audio (DTS-HD MA
+/// to FLAC, ALAC or E-AC-3) and the source row cannot say which arrived.
+/// AVPlayer only: VLCKit decodes the source track itself and reports its
+/// route in its own diagnostics.
+struct PlaybackAudioDelivery: Equatable, Sendable {
+    /// Display name, e.g. `ALAC` (see `codecName(for:)`).
+    var codec: String?
+    var channels: Int?
+    /// Bits of the source PCM for lossless codecs and LPCM; nil for lossy.
+    var bitDepth: Int?
+    var sampleRate: Double?
+    /// The route as AVAudioSession reports it, e.g. `HDMI`.
+    var outputPort: String?
+    var outputChannels: Int?
+    var maximumOutputChannels: Int?
+    var preferredOutputChannels: Int?
+
+    /// `ALAC · 6ch · 24-bit · 48 kHz`.
+    var summary: String? {
+        let parts = [
+            codec,
+            channels.map { "\($0)ch" },
+            bitDepth.map { "\($0)-bit" },
+            sampleRate.flatMap(Self.sampleRateLabel),
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// `HDMI · 6ch (max 8, preferred 8)`: what the route opened, its ceiling
+    /// and the session's requested count (left out when 0, none asked).
+    /// 6ch for a 5.1 remux means surround reaches the TV/receiver; 2ch with a
+    /// higher max means the system is downmixing.
+    var outputSummary: String? {
+        guard let outputChannels else { return nil }
+        var parts = [outputPort, "\(outputChannels)ch"].compactMap { $0 }
+        var limits: [String] = []
+        if let maximumOutputChannels { limits.append("max \(maximumOutputChannels)") }
+        if let preferredOutputChannels, preferredOutputChannels > 0 {
+            limits.append("preferred \(preferredOutputChannels)")
+        }
+        if !limits.isEmpty { parts[parts.count - 1] += " (\(limits.joined(separator: ", ")))" }
+        return parts.joined(separator: " · ")
+    }
+
+    private static func sampleRateLabel(_ rate: Double) -> String? {
+        guard rate > 0 else { return nil }
+        let kilohertz = rate / 1_000
+        return kilohertz == kilohertz.rounded()
+            ? "\(Int(kilohertz)) kHz"
+            : String(format: "%.1f kHz", kilohertz)
+    }
+
+    /// Core Audio format id → display name.
+    static func codecName(for formatID: UInt32) -> String {
+        switch formatID {
+        case kAudioFormatAppleLossless: "ALAC"
+        case kAudioFormatFLAC: "FLAC"
+        case kAudioFormatEnhancedAC3: "E-AC-3"
+        case kAudioFormatAC3: "AC-3"
+        case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2, kAudioFormatMPEG4AAC_LD: "AAC"
+        case kAudioFormatLinearPCM: "LPCM"
+        case kAudioFormatMPEGLayer3: "MP3"
+        case kAudioFormatOpus: "Opus"
+        default:
+            String(bytes: withUnsafeBytes(of: formatID.bigEndian) { Array($0) }, encoding: .ascii)?
+                .trimmingCharacters(in: .whitespaces) ?? "\(formatID)"
+        }
+    }
+
+    /// The source bit depth an ALAC/FLAC description carries in its format
+    /// flags (Core Audio uses the Apple Lossless flag values for both), or
+    /// LPCM's bits per channel. Nil for lossy codecs.
+    static func bitDepth(formatID: UInt32, formatFlags: UInt32, bitsPerChannel: UInt32) -> Int? {
+        switch formatID {
+        case kAudioFormatAppleLossless, kAudioFormatFLAC:
+            switch formatFlags {
+            case kAppleLosslessFormatFlag_16BitSourceData: 16
+            case kAppleLosslessFormatFlag_20BitSourceData: 20
+            case kAppleLosslessFormatFlag_24BitSourceData: 24
+            case kAppleLosslessFormatFlag_32BitSourceData: 32
+            default: nil
+            }
+        case kAudioFormatLinearPCM:
+            bitsPerChannel > 0 ? Int(bitsPerChannel) : nil
+        default:
+            nil
+        }
     }
 }

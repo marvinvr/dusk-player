@@ -200,6 +200,9 @@ protocol PlaybackEngine: AnyObject {
     /// switches. Nil until the first reading. Views merge it with Plex metadata
     /// through `PlaybackDebugInfo.currentVideoQuality(live:)`.
     var currentVideoQuality: PlaybackVideoQuality? { get }
+    /// The audio the engine decodes right now and the route it plays to
+    /// (Playback Info's "Delivered Audio"). Nil until measured; AVPlayer only.
+    var currentAudioDelivery: PlaybackAudioDelivery? { get }
     /// The engine's own state for error reports (decoder, thermal state,
     /// lost pictures…). See `AnalyticsPlaybackDiagnostics`.
     var errorReportingDiagnostics: AnalyticsPlaybackDiagnostics { get }
@@ -320,6 +323,7 @@ extension PlaybackEngine {
 
     var playbackDiagnostics: [PlaybackEngineDiagnostic] { [] }
     var currentVideoQuality: PlaybackVideoQuality? { nil }
+    var currentAudioDelivery: PlaybackAudioDelivery? { nil }
 
     /// What error reports say about the engine's own state. Engines that
     /// know more (VLCKit: decoder, surface, lost pictures) override it.

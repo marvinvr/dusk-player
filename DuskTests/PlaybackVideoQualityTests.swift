@@ -342,3 +342,54 @@ struct PlaybackVideoQualityTests {
         )
     }
 }
+
+// MARK: - Delivered audio (Playback Info)
+
+extension PlaybackVideoQualityTests {
+    /// Jellyfin's ALAC rebuild of Tenet's DTS-HD MA 5.1: Core Audio carries
+    /// the 24-bit source depth in the format flags, not in bits per channel.
+    @Test func losslessRemuxAudioReadsCodecDepthAndRate() {
+        let delivery = PlaybackAudioDelivery(
+            codec: PlaybackAudioDelivery.codecName(for: kAudioFormatAppleLossless),
+            channels: 6,
+            bitDepth: PlaybackAudioDelivery.bitDepth(
+                formatID: kAudioFormatAppleLossless,
+                formatFlags: kAppleLosslessFormatFlag_24BitSourceData,
+                bitsPerChannel: 0
+            ),
+            sampleRate: 48_000
+        )
+        #expect(delivery.summary == "ALAC · 6ch · 24-bit · 48 kHz")
+        #expect(PlaybackAudioDelivery.bitDepth(
+            formatID: kAudioFormatFLAC, formatFlags: kAppleLosslessFormatFlag_32BitSourceData, bitsPerChannel: 0
+        ) == 32)
+        #expect(PlaybackAudioDelivery.bitDepth(
+            formatID: kAudioFormatEnhancedAC3, formatFlags: 0, bitsPerChannel: 0
+        ) == nil)
+        #expect(PlaybackAudioDelivery.codecName(for: kAudioFormatEnhancedAC3) == "E-AC-3")
+        #expect(PlaybackAudioDelivery.codecName(for: kAudioFormatFLAC) == "FLAC")
+        #expect(PlaybackAudioDelivery(sampleRate: 44_100).summary == "44.1 kHz")
+    }
+
+    @Test func outputSummaryNamesRouteChannelsAndRequests() {
+        var delivery = PlaybackAudioDelivery(outputPort: "HDMI", outputChannels: 2, maximumOutputChannels: 8)
+        #expect(delivery.outputSummary == "HDMI · 2ch (max 8)")
+        delivery.preferredOutputChannels = 2
+        #expect(delivery.outputSummary == "HDMI · 2ch (max 8, preferred 2)")
+        #expect(PlaybackAudioDelivery(codec: "ALAC").outputSummary == nil)
+    }
+
+    /// The source row stays the file's track; the delivered row is what the
+    /// engine decodes, and never borrows the source codec on a remux.
+    @Test func deliveredAudioLabelFollowsTheEngine() throws {
+        let remux = try debugInfo(decision: .spatialAudio)
+        #expect(remux.audioLabel == "EAC3 6ch")
+        #expect(remux.deliveredAudioLabel(live: nil) == "Unknown")
+        #expect(remux.deliveredAudioLabel(live: PlaybackAudioDelivery(codec: "ALAC", channels: 6)) == "ALAC · 6ch")
+
+        let vlcDirect = try debugInfo(decision: .directPlay, engine: .vlcKit)
+        #expect(vlcDirect.deliveredAudioLabel(live: nil) == "EAC3 6ch · decoded by VLCKit")
+        let vlcServer = try debugInfo(decision: .serverStream, engine: .vlcKit)
+        #expect(vlcServer.deliveredAudioLabel(live: nil) == "Unknown")
+    }
+}

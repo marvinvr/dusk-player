@@ -230,7 +230,11 @@ struct PlayerTVInfoPanel: View {
             entries.append(InfoEntry(label: "Quality", value: currentQualitySummary))
         }
         if let debugInfo = playback.debugInfo {
-            entries.append(InfoEntry(label: "Audio", value: debugInfo.audioLabel))
+            // What plays, not the source track: a remux converts DTS-HD MA
+            // to ALAC/FLAC/E-AC-3, and "DTS 6ch" read as if DTS arrived.
+            let delivered = viewModel.engine.currentAudioDelivery?.summary
+            let value = delivered.map { "\($0) (source \(debugInfo.audioLabel))" } ?? debugInfo.audioLabel
+            entries.append(InfoEntry(label: "Audio", value: value))
         }
         entries.append(InfoEntry(label: "Subtitles", value: context.subtitleControlTitle))
         return entries

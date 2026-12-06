@@ -387,6 +387,21 @@ struct PlaybackDebugInfo: Sendable {
         return codec
     }
 
+    /// What the engine decodes, which a remux can make differ from the
+    /// source (`audioLabel`): AVPlayer's reading of the playing audio track,
+    /// or the source track itself when VLCKit decodes the file directly.
+    /// "Unknown" until the first segment's track appears, and for VLCKit
+    /// server streams, whose decoded format libvlc does not expose here.
+    func deliveredAudioLabel(live: PlaybackAudioDelivery?) -> String {
+        if engine == .vlcKit {
+            switch decision {
+            case .directPlay, .localDownload: return "\(audioLabel) · decoded by VLCKit"
+            default: return "Unknown"
+            }
+        }
+        return live?.summary ?? "Unknown"
+    }
+
     var fileSizeLabel: String {
         guard let size = part.size else { return "Unknown" }
         return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
