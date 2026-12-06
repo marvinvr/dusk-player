@@ -212,7 +212,7 @@ extension MediaService {
                 handedOver += mine.map { $0.filed(underAccount: heirID) }
                 kept.formUnion(mine.map(\.clientIdentifier))
             } else {
-                let known = listedServerIDs[heirID].map { $0.intersection(open) } ?? open
+                let known = listedServerIDs[heirID].map { Set($0).intersection(open) } ?? open
                 for serverID in known {
                     waiting[serverID] = heirID
                 }

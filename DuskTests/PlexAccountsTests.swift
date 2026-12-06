@@ -349,6 +349,77 @@ struct SharedServerTests {
         #expect(ServerPool.pendingHandovers.isEmpty)
     }
 
+    // MARK: Server Priority
+
+    @Test func serverPriorityKeepsItsOrderAcrossLaunchesAndAppendsNewAccounts() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world, secrets: ["PlexAuthToken": world.a.token])
+        defer { rig.close() }
+        let first = rig.makeService()
+        try await first.bootstrapHomeSession()
+        try await first.connectAllServers()
+        try await first.addAccount(rig.jellyfinResult("J"))
+        let plexServers = first.serverPriority.entries.map(\.machineIdentifier)
+        #expect(Set(plexServers.prefix(2)) == [world.a.server, world.shared])
+        #expect(plexServers.last == "server-J")
+
+        // The user puts the other account's server first.
+        let chosen = ["server-J"] + plexServers.dropLast()
+        first.serverPriority.reorder(visible: chosen)
+
+        for _ in 0..<4 {
+            let service = rig.makeService()
+            try await service.bootstrapHomeSession()
+            #expect(service.serverPriority.entries.map(\.machineIdentifier) == chosen)
+            try await service.connectAllServers()
+            #expect(service.serverPriority.entries.map(\.machineIdentifier) == chosen)
+            #expect(service.pool.priorityOrderedIdentifiers == chosen)
+            #expect(service.pool.connections.map(\.serverID) == chosen.filter { $0 != "server-J" })
+        }
+
+        // A newly added account's server lands at the end.
+        let service = rig.makeService()
+        try await service.bootstrapHomeSession()
+        try await service.connectAllServers()
+        try await service.addAccount(rig.jellyfinResult("K"))
+        #expect(service.serverPriority.entries.map(\.machineIdentifier) == chosen + ["server-K"])
+        #expect(service.pool.priorityOrderedIdentifiers == chosen + ["server-K"])
+        let next = rig.makeService()
+        try await next.bootstrapHomeSession()
+        try await next.connectAllServers()
+        #expect(next.pool.priorityOrderedIdentifiers == chosen + ["server-K"])
+    }
+
+    @Test func anAccountAddedBeforeTheFirstPassStillLandsLast() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world, secrets: [:])
+        defer { rig.close() }
+        let service = rig.makeService()
+        // A fresh sign-in, and the next account added before any connect pass.
+        try await service.addAccount(try await service.plexSignInFlow.result(token: world.a.token))
+        try await service.addAccount(rig.jellyfinResult("J"))
+        try await service.connectAllServers()
+
+        let order = service.serverPriority.entries.map(\.machineIdentifier)
+        #expect(Set(order.prefix(2)) == [world.a.server, world.shared])
+        #expect(order.last == "server-J")
+        #expect(service.pool.priorityOrderedIdentifiers == order)
+    }
+
+    @Test func aPlexAccountAddedBeforeTheFirstPassLandsAfterJellyfin() async throws {
+        let world = TwoAccounts()
+        let rig = try PlexAccountsRig(world: world, secrets: [:])
+        defer { rig.close() }
+        let service = rig.makeService()
+        try await service.addAccount(rig.jellyfinResult("J"))
+        try await service.addAccount(try await service.plexSignInFlow.result(token: world.a.token))
+        try await service.connectAllServers()
+
+        let order = service.serverPriority.entries.map(\.machineIdentifier)
+        #expect(order.first == "server-J")
+        #expect(Set(order.dropFirst()) == [world.a.server, world.shared])
+    }
+
     @Test func aServerThePoolDoesNotKnowIsBuiltOnItsSnapshotsAccount() async throws {
         let world = TwoAccounts()
         let rig = try PlexAccountsRig(world: world)

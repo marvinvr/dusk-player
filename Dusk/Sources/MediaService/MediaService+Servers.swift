@@ -236,6 +236,7 @@ extension MediaService {
             guard let owner = pool.accountID(forServer: server.clientIdentifier) else { return false }
             return owner != id && present.contains(owner)
         }
+        await rankServers(ofAccountsBefore: account)
         serverPriority.reconcile(discovered: servers)
         for server in servers {
             serverRecoveryCooldowns[server.clientIdentifier] = nil
@@ -244,13 +245,35 @@ extension MediaService {
         accountsLogger.notice("Connected an account with \(servers.count, privacy: .public) server(s)")
     }
 
+    /// Server Priority keeps its stored order and appends a new server at the
+    /// end. An account added before a connect pass has ranked the accounts
+    /// ahead of it (a fresh sign-in, the next account added at once) would
+    /// otherwise put its server first: their servers are appended first, in
+    /// roster order, from what they listed this launch, else what they
+    /// remember, else a discovery now.
+    private func rankServers(ofAccountsBefore account: any MediaAccountProvider) async {
+        for earlier in signedInAccounts {
+            guard earlier !== account else { return }
+            let id = earlier.account.id
+            var identifiers = listedServerIDs[id] ?? storedServers(of: earlier).map(\.clientIdentifier)
+            let session = earlier.session
+            if identifiers.isEmpty, session.hasActiveCredential, session.canDiscoverServers,
+               let servers = try? await session.discoverServers() {
+                let filed = servers.map { $0.filed(underAccount: id) }
+                noteDiscovery(of: id, listed: filed)
+                identifiers = filed.map(\.clientIdentifier)
+            }
+            serverPriority.reconcile(identifiers: identifiers)
+        }
+    }
+
     /// An account's discovery answered: what it listed is remembered for a
     /// hand-over (`removeAccount`), and the servers handed to it while it
     /// could not be asked are settled: those it lists stay (the pass connects
     /// them with its own token), the rest leave.
     func noteDiscovery(of accountID: String, listed servers: [AccountServer]) {
+        listedServerIDs[accountID] = servers.map(\.clientIdentifier)
         let listed = Set(servers.map(\.clientIdentifier))
-        listedServerIDs[accountID] = listed
         var pending = ServerPool.pendingHandovers
         let waiting = Set(pending.filter { $0.value == accountID }.keys)
         guard !waiting.isEmpty else { return }

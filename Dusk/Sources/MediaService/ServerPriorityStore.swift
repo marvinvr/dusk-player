@@ -86,10 +86,13 @@ final class ServerPriorityStore {
     /// appended enabled, known ones keep their slot and flag, and nothing is
     /// removed just because it did not answer this time.
     func reconcile(discovered: [AccountServer]) {
+        reconcile(identifiers: discovered.map(\.clientIdentifier))
+    }
+
+    /// `reconcile(discovered:)` by machine identifier.
+    func reconcile(identifiers: [String]) {
         let known = Set(entries.map(\.machineIdentifier))
-        let appended = discovered
-            .map(\.clientIdentifier)
-            .filter { !known.contains($0) && !$0.isEmpty }
+        let appended = identifiers.filter { !known.contains($0) && !$0.isEmpty }
 
         guard !appended.isEmpty else { return }
 
