@@ -1,11 +1,13 @@
 import Foundation
 
-/// The account's Plex Watchlist, shared by the Home row, the detail-page
-/// bookmark and the card context menus so an edit in one shows everywhere.
+/// The Watchlist of every signed-in account, merged into one list (plan
+/// §4.3), shared by the Home row, the detail-page bookmark and the card
+/// context menus so an edit in one shows everywhere.
 /// `MediaService+Watchlist` loads it; screens change it only through
 /// `MediaService.setWatchlisted`, which edits optimistically and rolls back.
 ///
-/// The list itself is account-level (plex.tv), so it is per profile.
+/// Each list is account-level (plex.tv, Jellyfin favourites), so the store is
+/// per profile. Entries are in roster order, each title once.
 /// `matches` maps each entry's `guid` to the copy on the highest-priority
 /// connected server, if any; an entry without one is "not on your servers".
 ///
@@ -34,6 +36,14 @@ final class WatchlistStore {
     @ObservationIgnored private(set) var profileID: String?
     /// The connected servers (priority order) `matches` was built against.
     @ObservationIgnored private(set) var matchedServerIDs: [String] = []
+    /// The accounts (roster order) the list was read from.
+    @ObservationIgnored private(set) var loadedAccountIDs: [String] = []
+    /// `guid` → the accounts whose list holds it, in roster order: where a
+    /// removal goes.
+    @ObservationIgnored private(set) var listAccounts: [String: [String]] = [:]
+    /// `guid` → the account a bookmark for a server title is written to (the
+    /// account of the title's server), noted when its entry is built.
+    @ObservationIgnored var itemAccounts: [String: String] = [:]
     @ObservationIgnored var loadTask: Task<Void, Never>?
     /// The servers `loadTask` matches against.
     @ObservationIgnored var loadingServerIDs: [String] = []
@@ -57,8 +67,19 @@ final class WatchlistStore {
         matches[entry.guid]
     }
 
-    func isFresh(profileID: String?, serverIDs: [String], maxAge: TimeInterval) -> Bool {
+    /// The entries `accountID`'s list held at the last load or edit, in order.
+    func entries(ofAccount accountID: String) -> [WatchlistEntry] {
+        entries.filter { listAccounts[$0.guid]?.contains(accountID) == true }
+    }
+
+    func isFresh(
+        profileID: String?,
+        serverIDs: [String],
+        accountIDs: [String],
+        maxAge: TimeInterval
+    ) -> Bool {
         guard isLoaded, self.profileID == profileID, matchedServerIDs == serverIDs,
+              loadedAccountIDs == accountIDs,
               let loadedAt else { return false }
         return Date().timeIntervalSince(loadedAt) < maxAge
     }
@@ -74,6 +95,8 @@ final class WatchlistStore {
             state = .idle
             loadedAt = nil
             missCheckedAt = [:]
+            listAccounts = [:]
+            itemAccounts = [:]
         }
         self.profileID = profileID
         if state != .loaded {
@@ -82,18 +105,23 @@ final class WatchlistStore {
         return generation
     }
 
+    /// - Parameter listAccounts: `guid` → the accounts whose list holds it.
     func commit(
         entries: [WatchlistEntry],
+        listAccounts: [String: [String]],
         matches: [String: MediaItem],
         homeHubs: [HomeLayoutHub]?,
         serverIDs: [String],
+        accountIDs: [String],
         generation expected: Int
     ) {
         guard expected == generation else { return }
         self.entries = entries
+        self.listAccounts = listAccounts
         self.matches = matches
         self.homeHubs = homeHubs
         matchedServerIDs = serverIDs
+        loadedAccountIDs = accountIDs
         loadedAt = Date()
         state = .loaded
     }
@@ -118,6 +146,9 @@ final class WatchlistStore {
         loadedAt = nil
         profileID = nil
         matchedServerIDs = []
+        loadedAccountIDs = []
+        listAccounts = [:]
+        itemAccounts = [:]
         missCheckedAt = [:]
     }
 
@@ -126,23 +157,30 @@ final class WatchlistStore {
     struct Snapshot {
         fileprivate let entries: [WatchlistEntry]
         fileprivate let matches: [String: MediaItem]
+        fileprivate let listAccounts: [String: [String]]
     }
 
-    /// Applies an add or remove before plex.tv confirms it. Returns what to
-    /// restore if it fails. Newest first, like Plex lists it.
+    /// Applies an add or remove before the account's service confirms it.
+    /// Returns what to restore if it fails. Newest first, like Plex lists it.
+    /// - Parameter accountIDs: the accounts written to: the one an add goes
+    ///   to, every account a removal takes it off.
     func apply(
         watchlisted: Bool,
         entry: WatchlistEntry,
-        match: MediaItem?
+        match: MediaItem?,
+        accountIDs: [String]
     ) -> Snapshot {
-        let snapshot = Snapshot(entries: entries, matches: matches)
+        let snapshot = Snapshot(entries: entries, matches: matches, listAccounts: listAccounts)
         generation += 1
         entries.removeAll { $0.guid == entry.guid }
         if watchlisted {
             entries.insert(entry, at: 0)
+            listAccounts[entry.guid] = accountIDs
             if let match {
                 matches[entry.guid] = match
             }
+        } else {
+            listAccounts[entry.guid] = nil
         }
         return snapshot
     }
@@ -151,5 +189,6 @@ final class WatchlistStore {
         generation += 1
         entries = snapshot.entries
         matches = snapshot.matches
+        listAccounts = snapshot.listAccounts
     }
 }

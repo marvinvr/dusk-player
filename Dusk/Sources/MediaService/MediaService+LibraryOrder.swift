@@ -1,8 +1,9 @@
 import Foundation
 
-/// Account-level library order and hidden libraries, routed to the account's
-/// `AccountPreferencesProviding` (docs/jellyfin/04-architecture.md §17). For
-/// Plex that is the plex.tv `experience` user setting (`PlexAccountPreferences`).
+/// Account-level library order and hidden libraries, routed to each account's
+/// `AccountPreferencesProviding` (docs/jellyfin/04-architecture.md §17, plan
+/// §4.3: one route per account). For Plex that is the plex.tv `experience`
+/// user setting (`PlexAccountPreferences`).
 ///
 /// Read is best effort. A missing setting, a 404, or an unparseable blob all
 /// mean "this account never customized its order" and fall back to

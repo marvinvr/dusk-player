@@ -1,19 +1,37 @@
 import Foundation
 import OSLog
 
-/// The account's watchlist, routed to the account's `WatchlistProviding`
+/// Every signed-in account's watchlist, merged into one list (plan §4.3),
+/// each routed to its account's `WatchlistProviding`
 /// (docs/jellyfin/04-architecture.md §17; Plex: plex.tv Discover, Jellyfin:
 /// the user's favourites). A title the list names by guid is matched to a
 /// copy on a connected server by asking each server for that guid; a title
 /// the list already names on its server (`WatchlistEntry.serverItem`) is
-/// its own copy.
+/// its own copy. A bookmark is written to the account of the title's server;
+/// a removal goes to every account whose list holds the title.
 ///
 /// Everything here degrades to "no Watchlist": a failure is logged by outcome
 /// only and never surfaces on Home.
 extension MediaService {
-    /// The driving account's watchlist facet. EA-06 merges every account's.
-    var watchlistProvider: (any WatchlistProviding)? {
-        drivingAccount.watchlist
+    /// The accounts with a watchlist and a credential to read it with, in
+    /// roster order. With one account this is that account alone, as before.
+    var watchlistAccounts: [any MediaAccountProvider] {
+        signedInAccounts.filter { $0.watchlist != nil && $0.session.hasActiveCredential }
+    }
+
+    /// The account a title on `serverID` is bookmarked to: the server's
+    /// account, when it keeps a watchlist. With one account, that account.
+    private func watchlistAccount(forServer serverID: String?) -> (any MediaAccountProvider)? {
+        let accounts = watchlistAccounts
+        guard signedInAccounts.count > 1, let serverID = serverID?.nilIfEmpty else {
+            return accounts.first
+        }
+        let owner = owningAccount(forServer: serverID)
+        return accounts.first { $0 === owner }
+    }
+
+    private func watchlistAccount(id: String) -> (any MediaAccountProvider)? {
+        watchlistAccounts.first { $0.account.id == id }
     }
 
     /// How long a loaded list is reused when Home reloads.
@@ -25,13 +43,19 @@ extension MediaService {
 
     // MARK: - Load
 
-    /// Loads the list, Plex's Home layout and the server matches. Joins a
+    /// Loads the lists, Plex's Home layout and the server matches. Joins a
     /// load already running; reuses a recent one unless `force`.
     func loadWatchlist(force: Bool = false) async {
-        guard drivingSession.hasActiveCredential,
-              let profileID = activeProfileID else { return }
+        let accounts = watchlistAccounts
+        guard !accounts.isEmpty, let profileID = activeProfileID else { return }
         let serverIDs = mergeServerIDs
-        if !force, watchlist.isFresh(profileID: profileID, serverIDs: serverIDs, maxAge: Self.watchlistMaxAge) {
+        let accountIDs = accounts.map(\.account.id)
+        if !force, watchlist.isFresh(
+            profileID: profileID,
+            serverIDs: serverIDs,
+            accountIDs: accountIDs,
+            maxAge: Self.watchlistMaxAge
+        ) {
             return
         }
         // Join a load already running for the same servers. One started
@@ -46,7 +70,7 @@ extension MediaService {
         let generation = watchlist.beginLoad(profileID: profileID)
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.performWatchlistLoad(serverIDs: serverIDs, generation: generation)
+            await self.performWatchlistLoad(accounts: accounts, serverIDs: serverIDs, generation: generation)
         }
         watchlist.loadTask = task
         watchlist.loadingServerIDs = serverIDs
@@ -56,28 +80,70 @@ extension MediaService {
         }
     }
 
-    private func performWatchlistLoad(serverIDs: [String], generation: Int) async {
-        let provider = watchlistProvider
-        async let homeHubs = provider?.homeLayout()
-        let entries: [WatchlistEntry]
-        do {
-            guard let provider else { throw MediaServiceError.notAuthenticated }
-            entries = try await provider.entries()
-        } catch {
-            logWatchlistFailure("list", error: error)
-            _ = await homeHubs
+    private func performWatchlistLoad(
+        accounts: [any MediaAccountProvider],
+        serverIDs: [String],
+        generation: Int
+    ) async {
+        // Every account's list and Home layout at once.
+        let reads = accounts.map { account -> Task<WatchlistRead, Never>? in
+            guard let provider = account.watchlist else { return nil }
+            return Task { @MainActor in
+                async let layout = provider.homeLayout()
+                do {
+                    let entries = try await provider.entries()
+                    return WatchlistRead(entries: .success(entries), layout: await layout)
+                } catch {
+                    return WatchlistRead(entries: .failure(error), layout: await layout)
+                }
+            }
+        }
+        var results: [WatchlistRead?] = []
+        for read in reads {
+            results.append(await read?.value)
+        }
+
+        // Roster order, each title once (the earlier account's entry). An
+        // account whose read failed keeps what it listed before, so one
+        // account being down for a moment takes nothing off the row.
+        var entries: [WatchlistEntry] = []
+        var listAccounts: [String: [String]] = [:]
+        var anyRead = false
+        for (index, account) in accounts.enumerated() {
+            let id = account.account.id
+            let accountEntries: [WatchlistEntry]
+            switch results[index]?.entries {
+            case .success(let read)?:
+                anyRead = true
+                accountEntries = read
+            case .failure(let error)?:
+                logWatchlistFailure("list", error: error)
+                accountEntries = watchlist.entries(ofAccount: id)
+            case nil:
+                accountEntries = []
+            }
+            for entry in accountEntries {
+                if listAccounts[entry.guid] == nil {
+                    entries.append(entry)
+                }
+                listAccounts[entry.guid, default: []].append(id)
+            }
+        }
+        guard anyRead else {
             watchlist.fail(generation: generation)
             return
         }
 
         let matches = await matchWatchlist(entries, serverIDs: serverIDs)
-        let layout = await homeHubs
+        let layout = results.lazy.compactMap { $0?.layout }.first
         guard !Task.isCancelled else { return }
         watchlist.commit(
             entries: entries,
+            listAccounts: listAccounts,
             matches: matches,
             homeHubs: layout,
             serverIDs: serverIDs,
+            accountIDs: accounts.map(\.account.id),
             generation: generation
         )
         watchlistLogger.notice(
@@ -172,14 +238,56 @@ extension MediaService {
 
     // MARK: - Entries
 
-    /// The entry a server title is on the Watchlist as; nil when the account
-    /// cannot list it (no bookmark).
+    /// The entry a server title is on the Watchlist as, built by the account
+    /// of the title's server; nil when that account cannot list it (no
+    /// bookmark).
     func watchlistEntry(for item: MediaItem) -> WatchlistEntry? {
-        watchlistProvider?.entry(for: item)
+        guard let account = watchlistAccount(forServer: item.serverID),
+              let entry = account.watchlist?.entry(for: item) else { return nil }
+        watchlist.itemAccounts[entry.guid] = account.account.id
+        return entry
     }
 
     func watchlistEntry(for details: MediaDetails) -> WatchlistEntry? {
-        watchlistProvider?.entry(for: details)
+        guard let account = watchlistAccount(forServer: details.serverID),
+              let entry = account.watchlist?.entry(for: details) else { return nil }
+        watchlist.itemAccounts[entry.guid] = account.account.id
+        return entry
+    }
+
+    /// Where an edit goes. A removal: every account whose list holds the
+    /// title. An add: the account of the title's server (the one that built
+    /// its entry), else the account that listed it before, else the first.
+    private func watchlistAccounts(
+        forEdit watchlisted: Bool,
+        entry: WatchlistEntry,
+        match: MediaItem?
+    ) -> [any MediaAccountProvider] {
+        let listed = (watchlist.listAccounts[entry.guid] ?? []).compactMap(watchlistAccount(id:))
+        if !watchlisted, !listed.isEmpty {
+            return listed
+        }
+        let serverID = match?.serverID ?? entry.serverItem?.serverID
+        if let serverID, let account = watchlistAccount(forServer: serverID) {
+            return [account]
+        }
+        if let id = watchlist.itemAccounts[entry.guid], let account = watchlistAccount(id: id) {
+            return [account]
+        }
+        if let account = listed.first ?? watchlistAccounts.first {
+            return [account]
+        }
+        return []
+    }
+
+    /// The account a title the list holds was read from, for its details.
+    private func watchlistAccount(forItemID itemID: String) -> (any MediaAccountProvider)? {
+        if let entry = watchlist.entries.first(where: { $0.itemID == itemID }),
+           let id = watchlist.listAccounts[entry.guid]?.first,
+           let account = watchlistAccount(id: id) {
+            return account
+        }
+        return watchlistAccounts.first
     }
 
     // MARK: - Edits
@@ -188,10 +296,23 @@ extension MediaService {
     /// is restored if the account's service refuses. Throws that refusal for the caller's
     /// inline error.
     func setWatchlisted(_ watchlisted: Bool, entry: WatchlistEntry, match: MediaItem? = nil) async throws {
-        let snapshot = watchlist.apply(watchlisted: watchlisted, entry: entry, match: match)
+        let accounts = watchlistAccounts(forEdit: watchlisted, entry: entry, match: match)
+        if !watchlisted, let id = accounts.first?.account.id {
+            // Added back from the same page: to the account it came off.
+            watchlist.itemAccounts[entry.guid] = watchlist.itemAccounts[entry.guid] ?? id
+        }
+        let snapshot = watchlist.apply(
+            watchlisted: watchlisted,
+            entry: entry,
+            match: match,
+            accountIDs: accounts.map(\.account.id)
+        )
         do {
-            guard let provider = watchlistProvider else { throw MediaServiceError.notAuthenticated }
-            try await provider.setWatchlisted(watchlisted, entry: entry)
+            guard !accounts.isEmpty else { throw MediaServiceError.notAuthenticated }
+            for account in accounts {
+                guard let provider = account.watchlist else { throw MediaServiceError.notAuthenticated }
+                try await provider.setWatchlisted(watchlisted, entry: entry)
+            }
         } catch {
             logWatchlistFailure(watchlisted ? "add" : "remove", error: error)
             watchlist.restore(snapshot)
@@ -207,12 +328,16 @@ extension MediaService {
     // MARK: - Details (titles not on a server)
 
     func getWatchlistMetadata(itemID: String) async throws -> WatchlistEntry? {
-        guard let provider = watchlistProvider else { throw MediaServiceError.notAuthenticated }
+        guard let provider = watchlistAccount(forItemID: itemID)?.watchlist else {
+            throw MediaServiceError.notAuthenticated
+        }
         return try await provider.details(itemID: itemID)
     }
 
     func getWatchlistAvailabilities(itemID: String) async throws -> [WatchlistAvailability] {
-        guard let provider = watchlistProvider else { throw MediaServiceError.notAuthenticated }
+        guard let provider = watchlistAccount(forItemID: itemID)?.watchlist else {
+            throw MediaServiceError.notAuthenticated
+        }
         return try await provider.availabilities(itemID: itemID)
     }
 
@@ -229,6 +354,12 @@ extension MediaService {
         }
         watchlistLogger.notice("Watchlist \(stage, privacy: .public) failed: \(outcome, privacy: .public)")
     }
+}
+
+/// One account's list and Home layout.
+private struct WatchlistRead: Sendable {
+    let entries: Result<[WatchlistEntry], any Error>
+    let layout: [HomeLayoutHub]?
 }
 
 private struct WatchlistMatchJob: Sendable {

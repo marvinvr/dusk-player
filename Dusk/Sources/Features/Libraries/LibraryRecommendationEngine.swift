@@ -64,8 +64,9 @@ struct LibraryRecommendationEngine {
         }
 
         let currentUser = try? await media.getCurrentUser()
+        let accountID = historyAccountID(currentUser?.id, serverID: library.serverID)
         var history = try await media.getPlaybackHistory(
-            accountId: currentUser?.id,
+            accountId: accountID,
             librarySectionId: library.key,
             viewedSince: viewedSince,
             serverID: library.serverID
@@ -73,7 +74,7 @@ struct LibraryRecommendationEngine {
 
         // Some Plex servers under-serve account-scoped history. Fall back to
         // section-scoped history so recommendations still appear.
-        if history.isEmpty, currentUser != nil {
+        if history.isEmpty, accountID != nil {
             history = (try? await media.getPlaybackHistory(
                 accountId: nil,
                 librarySectionId: library.key,
@@ -168,6 +169,14 @@ struct LibraryRecommendationEngine {
                 shelfCount: shelves.count
             )
         )
+    }
+
+    /// Watch history is per server (plan §4.3). The signed-in user's id names
+    /// a user on the driving account's servers only; another account's
+    /// server is read without it, as the empty-history fallback does.
+    private func historyAccountID(_ userID: Int?, serverID: String?) -> Int? {
+        guard let userID, let serverID, media.signedInAccounts.count > 1 else { return userID }
+        return media.isDriving(media.owningAccount(forServer: serverID)) ? userID : nil
     }
 
     private func scoreGenres(
