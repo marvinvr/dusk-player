@@ -3,17 +3,55 @@ import SwiftUI
 /// Plex's sign-in steps inside the sign-in host (`SignInView`): a plex.tv PIN
 /// approved in the browser (iOS, macOS) or with the plex.tv/link code and QR
 /// code (tvOS), polled until it carries the account token.
+///
+/// Signed out, the token ends in `MediaService.completeSignIn`. From Add
+/// Server (`adding`) the account joins the roster beside the others
+/// (docs/accounts/equal-accounts-plan.md §5): an account already in Dusk is
+/// refused, an account with a Plex Home picks its member once, and nothing is
+/// stored before `MediaService.addAccount`.
 struct SignInPlexFlowView: View {
+    /// Add Server's ends of the flow. Sign In Again uses it too, with the
+    /// account's identity, so the token can only land on that account.
+    struct Adding {
+        /// Only this account (its plex.tv uuid) is accepted: Sign In Again.
+        var accountIdentity: String? = nil
+        /// Leaves the flow; nothing was stored.
+        let onCancel: () -> Void
+        /// The account is in the roster.
+        let onAdded: () -> Void
+    }
+
+    /// Sign In Again signed in to another account than the one it was for.
+    private struct OtherAccount: LocalizedError {
+        var errorDescription: String? { "This is a different Plex account." }
+    }
+
+    /// A Plex Home's members, waiting for the one-time pick.
+    private struct MemberPick {
+        let token: String
+        let members: [PlexHomeUser]
+    }
+
     @Environment(MediaService.self) private var media
     let flow: PlexSignInFlow
     /// The other providers' entries on the welcome screen, under Plex's own.
     var otherFlows: [SignInHostEntry] = []
+    /// Add Server; nil on the signed-out screen.
+    var adding: Adding? = nil
     @Environment(\.openURL) private var openURL
     @State private var linkPinCode: String?
     @State private var isSigningIn = false
     @State private var error: String?
     @State private var pollingTask: Task<Void, Never>?
     @State private var authURL: URL?
+    @State private var memberPick: MemberPick?
+    /// The approved account is being checked and added.
+    @State private var isFinishing = false
+    /// The flow went away (Cancel, a dismissed sheet): a pick still in flight
+    /// must not add the account.
+    @State private var isGone = false
+    /// Add Server starts the sign-in on arrival, once.
+    @State private var hasStarted = false
     #if os(macOS)
     /// The user chose "Use a code" instead of the browser approval page.
     @State private var macUsesLinkCodeOnly = false
@@ -21,19 +59,34 @@ struct SignInPlexFlowView: View {
     #endif
 
     var body: some View {
-        ZStack {
-            Color.duskBackground.ignoresSafeArea()
+        Group {
+            if let memberPick, let adding {
+                memberPicker(memberPick, adding: adding)
+            } else {
+                ZStack {
+                    #if os(macOS)
+                    // Add Server is a sheet over Settings: the system's
+                    // background, like the Settings forms.
+                    if adding == nil {
+                        Color.duskBackground.ignoresSafeArea()
+                    }
+                    #else
+                    Color.duskBackground.ignoresSafeArea()
+                    #endif
 
-            signInContent
-        }
-        #if os(iOS)
-        .sheet(isPresented: authSheetPresented) {
-            if let authURL {
-                DuskSafariView(url: authURL)
+                    signInContent
+                }
+                #if os(iOS)
+                .sheet(isPresented: authSheetPresented) {
+                    if let authURL {
+                        DuskSafariView(url: authURL)
+                    }
+                }
+                #endif
             }
         }
-        #endif
         .onDisappear {
+            isGone = true
             pollingTask?.cancel()
         }
     }
@@ -41,13 +94,239 @@ struct SignInPlexFlowView: View {
     @ViewBuilder
     private var signInContent: some View {
         #if os(tvOS)
-        tvSignInContent
+        if adding != nil {
+            tvAddContent
+        } else {
+            tvSignInContent
+        }
         #elseif os(macOS)
-        macSignInContent
+        if adding != nil {
+            macAddContent
+        } else {
+            macSignInContent
+        }
         #else
-        iosSignInContent
+        if adding != nil {
+            iosAddContent
+        } else {
+            iosSignInContent
+        }
         #endif
     }
+
+    // MARK: - Add Server
+
+    /// The one-time Plex Home member pick: the existing picker, choosing for
+    /// the account being added.
+    private func memberPicker(_ pick: MemberPick, adding: Adding) -> some View {
+        HomeUserPickerView(
+            profiles: pick.members.map(\.profile),
+            pick: HomeUserPickerView.Pick { profile, pin in
+                guard let member = pick.members.first(where: { $0.profile.id == profile.id }) else { return }
+                let memberToken = try await flow.memberToken(for: member, pin: pin, token: pick.token)
+                let result = try await flow.result(token: pick.token, member: member, memberToken: memberToken)
+                try await add(result, adding: adding)
+            },
+            onCancel: { leave(adding) }
+        )
+    }
+
+    /// The approved account, from Add Server: refused when it is in Dusk
+    /// already, the member pick when it has a Plex Home, else added.
+    private func finishAdding(token: String, adding: Adding) async {
+        isFinishing = true
+        authURL = nil
+        do {
+            let result = try await flow.result(token: token)
+            if let identity = adding.accountIdentity, identity != result.identity { throw OtherAccount() }
+            if isInDusk(result) { throw AccountRosterError.duplicate }
+            let members = try await flow.homeUsers(token: token)
+            guard !Task.isCancelled else { return }
+            if members.count > 1 {
+                memberPick = MemberPick(token: token, members: members)
+                return
+            }
+            try await add(result, adding: adding)
+        } catch {
+            guard !Task.isCancelled, !isGone else { return }
+            if error as? AccountRosterError != .duplicate, !(error is OtherAccount) {
+                ErrorReporter.report(.signInFailed, reason: .pinRequest, error: error)
+            }
+            self.error = error.localizedDescription
+            isSigningIn = false
+            isFinishing = false
+            linkPinCode = nil
+        }
+    }
+
+    private func add(_ result: SignInResult, adding: Adding) async throws {
+        guard !Task.isCancelled, !isGone else { throw CancellationError() }
+        try await media.addAccount(result)
+        adding.onAdded()
+    }
+
+    /// The account is signed in already. One that needs a new sign-in is
+    /// let through: adding it again is its Sign In Again. `addAccount` has
+    /// the last word; this only spares the member pick.
+    private func isInDusk(_ result: SignInResult) -> Bool {
+        media.signedInAccounts.contains { account in
+            guard account.account.kind == result.kind else { return false }
+            let identity = account.session.accountIdentity
+                ?? media.accounts.entry(id: account.account.id)?.identity
+            return identity == result.identity && !media.accountNeedsSignIn(account)
+        }
+    }
+
+    private func leave(_ adding: Adding) {
+        isGone = true
+        cancelSignIn()
+        adding.onCancel()
+    }
+
+    /// Add Server starts where the signed-out screen's button would.
+    private func startOnce() async {
+        guard !hasStarted else { return }
+        hasStarted = true
+        await signIn()
+    }
+
+    private func cancel() {
+        if let adding {
+            leave(adding)
+        } else {
+            cancelSignIn()
+        }
+    }
+
+    #if os(iOS)
+    /// The signed-out screen's waiting state under a navigation bar: the
+    /// approval page opens at once, the plex.tv/link code below.
+    private var iosAddContent: some View {
+        NavigationStack {
+            VStack(spacing: 24) {
+                Spacer()
+
+                if isSigningIn {
+                    VStack(spacing: 12) {
+                        Text("Complete sign-in in the Plex page that opened, or go to")
+                            .foregroundStyle(Color.duskTextSecondary)
+                            .font(.callout)
+                            .multilineTextAlignment(.center)
+
+                        if let linkPinCode {
+                            linkCodeContent(
+                                code: linkPinCode,
+                                titleFont: .headline,
+                                codeFont: .system(.title, design: .monospaced, weight: .bold)
+                            )
+                        }
+                    }
+                    .padding(.horizontal, 40)
+                }
+
+                signInError
+
+                Spacer()
+
+                signInButton
+                    .frame(maxWidth: 420)
+                    .padding(.horizontal, 40)
+            }
+            .padding(.bottom, 40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.duskBackground.ignoresSafeArea())
+            .navigationTitle("Plex")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: cancel)
+                }
+            }
+        }
+        .task { await startOnce() }
+    }
+    #endif
+
+    #if os(tvOS)
+    /// The code screen at once; after a failure, the reason and a retry.
+    @ViewBuilder
+    private var tvAddContent: some View {
+        Group {
+            if isSigningIn {
+                tvLinkContent
+                    .transition(.opacity)
+            } else {
+                tvAddRetryContent
+                    .transition(.opacity)
+            }
+        }
+        .onExitCommand(perform: cancel)
+        .task { await startOnce() }
+    }
+
+    private var tvAddRetryContent: some View {
+        VStack(spacing: 0) {
+            Text("Sign in with Plex")
+                .font(DuskFont.TV.pageTitle)
+                .foregroundStyle(Color.duskTextPrimary)
+
+            if let error {
+                Text(error)
+                    .font(DuskFont.TV.body)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 900)
+                    .padding(.top, 24)
+            }
+
+            VStack(spacing: 24) {
+                SignInCodeScreenButton(title: "Try Again") {
+                    Task { await signIn() }
+                }
+                SignInCodeScreenButton(title: "Cancel", action: cancel)
+            }
+            .padding(.top, 56)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    #endif
+
+    #if os(macOS)
+    /// The welcome screen's choices (browser or code) in a sheet, without
+    /// the branding.
+    private var macAddContent: some View {
+        VStack(spacing: 0) {
+            Text("Plex")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.duskTextPrimary)
+
+            Group {
+                if isSigningIn {
+                    macSigningInContent
+                } else {
+                    macWelcomeActions
+                }
+            }
+            .padding(.top, 24)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 420)
+        .padding(MacUILayout.contentInset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !isSigningIn {
+                HStack {
+                    Spacer()
+                    Button("Cancel", action: cancel)
+                        .keyboardShortcut(.cancelAction)
+                        .controlSize(.large)
+                }
+                .padding(MacUILayout.contentInset)
+            }
+        }
+        .animation(.default, value: isSigningIn)
+    }
+    #endif
 
     #if os(macOS)
     /// The Mac's welcome screen: one centred group (logo, name, tagline, a
@@ -172,10 +451,8 @@ struct SignInPlexFlowView: View {
             }
 
             HStack(spacing: 10) {
-                Button("Cancel") {
-                    cancelSignIn()
-                }
-                .keyboardShortcut(.cancelAction)
+                Button("Cancel", action: cancel)
+                    .keyboardShortcut(.cancelAction)
 
                 if let url = URL(string: "https://plex.tv/link") {
                     Button("Open plex.tv/link") {
@@ -315,14 +592,13 @@ struct SignInPlexFlowView: View {
             codeLength: 4,
             showsQRCode: true,
             qrPayload: linkPinCode.map(Self.linkURL(code:)),
-            status: linkPinCode == nil ? "Getting a code…" : "Waiting for approval…"
+            status: isFinishing ? "Signing In…" : linkPinCode == nil ? "Getting a code…" : "Waiting for approval…"
         ) {
             SignInCodeScreenButton(title: "New Code") {
                 Task { await signIn() }
             }
-            SignInCodeScreenButton(title: "Cancel") {
-                cancelSignIn()
-            }
+            .disabled(isFinishing)
+            SignInCodeScreenButton(title: "Cancel", action: cancel)
         }
     }
 
@@ -377,7 +653,7 @@ struct SignInPlexFlowView: View {
                         .tint(Color.duskPrimaryActionLabel)
                         #endif
                 }
-                Text(isSigningIn ? "Waiting for approval…" : "Sign in with Plex")
+                Text(isFinishing ? "Signing In…" : isSigningIn ? "Waiting for approval…" : "Sign in with Plex")
             }
             .font(DuskFont.buttonLabel(ios: .headline))
             .frame(maxWidth: .infinity)
@@ -419,6 +695,7 @@ struct SignInPlexFlowView: View {
     /// alone (the "use a code" option) and never opens the approval page.
     private func signIn(opensBrowser: Bool = true) async {
         isSigningIn = true
+        isFinishing = false
         error = nil
         linkPinCode = nil
 
@@ -472,20 +749,14 @@ struct SignInPlexFlowView: View {
                 guard !Task.isCancelled else { return }
 
                 if let token = try? await flow.checkPin(primaryPinID) {
-                    media.completeSignIn(flow.storedAccount(), credential: token)
-                    isSigningIn = false
-                    linkPinCode = nil
-                    authURL = nil
+                    await complete(token: token)
                     return
                 }
 
                 if attempt >= fallbackActivationAttempt,
                    let fallbackPinID,
                    let token = try? await flow.checkPin(fallbackPinID) {
-                        media.completeSignIn(flow.storedAccount(), credential: token)
-                        isSigningIn = false
-                        linkPinCode = nil
-                        authURL = nil
+                        await complete(token: token)
                         return
                 }
             }
@@ -501,9 +772,24 @@ struct SignInPlexFlowView: View {
         }
     }
 
+    /// The approved PIN's account token: signed in from the signed-out
+    /// screen, added from Add Server.
+    private func complete(token: String) async {
+        guard !Task.isCancelled else { return }
+        if let adding {
+            await finishAdding(token: token, adding: adding)
+            return
+        }
+        media.completeSignIn(flow.storedAccount(), credential: token)
+        isSigningIn = false
+        linkPinCode = nil
+        authURL = nil
+    }
+
     private func cancelSignIn() {
         pollingTask?.cancel()
         isSigningIn = false
+        isFinishing = false
         linkPinCode = nil
         authURL = nil
     }

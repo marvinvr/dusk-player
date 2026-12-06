@@ -6,7 +6,19 @@ import SwiftUI
 /// PINs are deliberately held only in this view's transient state. The service
 /// receives the PIN for the switch request and persists the resulting profile
 /// token only when `rememberSelection` is enabled.
+///
+/// Without a `Pick` it is the driving account's Switch User. With one it picks
+/// for whoever passed it in (Add Server's one-time Plex Home member pick,
+/// docs/accounts/equal-accounts-plan.md §5): no current user, no Remember
+/// toggle, and the active profile's queues are left alone.
 struct HomeUserPickerView: View {
+    /// A pick made for someone other than the driving account.
+    struct Pick {
+        var secret: ProfileSecretKind = .pin
+        /// Runs the pick; a thrown error is shown under the cards or the PIN.
+        let choose: (_ profile: Profile, _ secret: String?) async throws -> Void
+    }
+
     @Environment(MediaService.self) private var media
     @Environment(DownloadManager.self) private var downloadManager
     @Environment(OfflinePlaybackSyncManager.self) private var offlinePlaybackSyncManager
@@ -15,6 +27,7 @@ struct HomeUserPickerView: View {
     var onComplete: (() -> Void)? = nil
     var onCancel: (() -> Void)? = nil
     var onSignOut: (() -> Void)? = nil
+    private var pick: Pick?
 
     @State private var rememberSelection: Bool
     #if os(tvOS)
@@ -40,6 +53,22 @@ struct HomeUserPickerView: View {
         self.onCancel = onCancel
         self.onSignOut = onSignOut
         _rememberSelection = State(initialValue: rememberSelection)
+    }
+
+    /// A pick for someone other than the driving account; Cancel leaves it.
+    init(profiles: [Profile], pick: Pick, onCancel: @escaping () -> Void) {
+        self.users = profiles
+        self.pick = pick
+        self.onCancel = onCancel
+        _rememberSelection = State(initialValue: false)
+    }
+
+    private var secret: ProfileSecretKind {
+        pick?.secret ?? media.profileSecret
+    }
+
+    private func isCurrent(_ user: Profile) -> Bool {
+        pick == nil && user.id == media.activeProfile?.id
     }
 
     private var isMac: Bool {
@@ -143,7 +172,7 @@ struct HomeUserPickerView: View {
                         ForEach(users, id: \.id) { user in
                             MacHomeUserCard(
                                 user: user,
-                                isCurrent: user.id == media.activeProfile?.id,
+                                isCurrent: isCurrent(user),
                                 isSwitching: switchingProfileID == user.id,
                                 isDisabled: switchingProfileID != nil
                             ) {
@@ -219,7 +248,7 @@ struct HomeUserPickerView: View {
                         HomeUserCard(
                             user: user,
                             avatarSize: 88,
-                            isCurrent: user.id == media.activeProfile?.id,
+                            isCurrent: isCurrent(user),
                             isSwitching: switchingProfileID == user.id,
                             isDisabled: switchingProfileID != nil
                         ) {
@@ -261,7 +290,7 @@ struct HomeUserPickerView: View {
                         HomeUserCard(
                             user: user,
                             avatarSize: 142,
-                            isCurrent: user.id == media.activeProfile?.id,
+                            isCurrent: isCurrent(user),
                             isSwitching: switchingProfileID == user.id,
                             isDisabled: switchingProfileID != nil,
                             profileFocus: $focusedProfileID
@@ -308,7 +337,7 @@ struct HomeUserPickerView: View {
     /// A Plex Home PIN means Plex Home; any other account picks a user of
     /// its server.
     private var pickerPrompt: String {
-        switch media.profileSecret {
+        switch secret {
         case .pin:
             isMac
                 ? "Choose a Plex Home user. Watch history and recommendations stay with each profile."
@@ -321,7 +350,7 @@ struct HomeUserPickerView: View {
     /// Only Plex Home asks whether to reopen on the chosen member; other
     /// accounts always reopen on the last user.
     private var offersRememberSelection: Bool {
-        media.profileSecret == .pin
+        pick == nil && secret == .pin
     }
 
     private func pickerHeader(titleSize: CGFloat, iconSize: CGFloat) -> some View {
@@ -417,7 +446,7 @@ struct HomeUserPickerView: View {
 
     @ViewBuilder
     private func pinEntry(for user: Profile) -> some View {
-        if media.profileSecret == .password {
+        if secret == .password {
             HomeUserPasswordView(
                 user: user,
                 password: $pin,
@@ -476,6 +505,22 @@ struct HomeUserPickerView: View {
 
         switchError = nil
         switchingProfileID = user.id
+
+        if let pick {
+            Task {
+                do {
+                    try await pick.choose(user, pin?.nilIfEmpty)
+                    switchingProfileID = nil
+                    self.pin = ""
+                    onComplete?()
+                } catch {
+                    switchError = error.localizedDescription
+                    switchingProfileID = nil
+                    self.pin = ""
+                }
+            }
+            return
+        }
 
         Task {
             downloadManager.prepareForProfileSwitch()

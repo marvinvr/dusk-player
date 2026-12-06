@@ -793,14 +793,25 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
 - iOS/iPadOS use `EditButton` + `onMove` plus a per-row toggle; tvOS gives each
   server its own section with a position menu and a "Use This Server" toggle. The
   same tvOS rule as Library Order applies: **no focus-driven drag**.
-- **Add Server** (J-13, docs/jellyfin/04-architecture.md §7.3) is the last row
-  of the server list on iOS/macOS and the first row of "All Servers" on tvOS. It
-  opens `SignInAddServerView`, the sign-in host's Jellyfin flow (sheet; full
-  screen on tvOS) whose result becomes a **linked account** of the active profile
-  instead of the primary account. A server already in the pool is refused at the
-  address step ("This server is already in Dusk."). Only Jellyfin can be linked:
-  the Plex account is always the primary one. A Plex-only install sees this one
-  row and nothing else new.
+- **Add Server** (docs/accounts/equal-accounts-plan.md §5) is the last row of
+  the server list on iOS/macOS and the first row of "All Servers" on tvOS. It
+  opens `SignInAddServerView` (sheet; full screen on tvOS): one row per
+  provider ("Plex", "Jellyfin"), then that provider's flow, whose account joins
+  the roster after the others (`MediaService.addAccount`). Nothing is stored
+  before that, so leaving at any step adds nothing. Cancel leaves Add Server;
+  on tvOS Menu/Cancel goes back one step, to the rows.
+  - **Plex** (`SignInPlexFlowView` with `adding`): the signed-out screen's
+    waiting state, started at once (iOS: approval page + plex.tv/link code
+    under a "Plex" bar; tvOS: the code screen; Mac: the browser-or-code choice
+    in the sheet). An account already in Dusk is refused before anything else
+    ("This account is already in Dusk."); one that needs a new sign-in is let
+    through (its Sign In Again). An account with a Plex Home then shows
+    `HomeUserPickerView` once, with a `Pick` (no current user, no Remember
+    toggle, the active profile's queues untouched); a wrong PIN shows the
+    picker's usual error. The chosen member is the account's for good.
+    `Adding.accountIdentity` limits the flow to one account, for Sign In Again.
+  - **Jellyfin**: the sign-in host's Jellyfin flow; a server already in the
+    pool is refused at the address step ("This server is already in Dusk.").
 - A linked server's row can be removed: swipe / Delete in edit mode / context
   menu on iOS and macOS (`deleteDisabled` keeps every other row as it was), a red
   "Remove" row in its tvOS section. A confirmation follows; removing logs that
