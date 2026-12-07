@@ -206,11 +206,12 @@ account sees exactly today's screens.
 
 - **Settings, account section.**
   - One account: unchanged ("Sign Out", "Sign out of Plex?").
-  - Several: one row per account (user name; "Plex" or "Jellyfin · server
-    name"). The row opens a page with Manage / Delete Plex Account (Plex only)
+  - Several: one row per account (user name; "Plex" or "Jellyfin", plus
+    " · server name" only when two rows would read the same). The row opens a page with Manage / Delete Plex Account (Plex only)
     and **Sign Out** (plus **Sign In Again** while the account needs it).
     Below the rows: **Sign Out of Everything**.
-  - Sign Out dialog: "Sign out of ‹account›?" / "Its servers leave Dusk."
+  - Sign Out dialog: "Sign out of ‹account›?" (with " on ‹server›" when the
+    row names its server) / "Its servers leave Dusk."
   - Everything dialog: "Sign out of everything?" / "Dusk forgets every account
     and returns to sign-in."
   - Removing the last account is signing out.

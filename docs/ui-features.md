@@ -809,14 +809,22 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
     `HomeUserPickerView` once, with a `Pick` (no current user, no Remember
     toggle, the active profile's queues untouched); a wrong PIN shows the
     picker's usual error. The chosen member is the account's for good.
-    `Adding.accountIdentity` limits the flow to one account, for Sign In Again.
+    `Adding.accountIdentity` limits the flow to one account, for Sign In Again,
+    and `Adding.accountName` names it ("Sign in again as ‹account›."; tvOS:
+    the code screen's title). A plex.tv refusal reads "Plex couldn’t sign you
+    in right now. Try again in a moment.", no answer "Couldn’t reach Plex.
+    Check your connection and try again.", never a status code
+    (`SignInPlexFlowView.message(for:)`). On tvOS the refusal
+    screen focuses Cancel for an account already in Dusk, Try Again otherwise.
   - **Jellyfin**: the sign-in host's Jellyfin flow; a server already in the
     pool is refused at the address step ("This server is already in Dusk.").
 - A row whose account is exactly that one server (a Jellyfin account, while
   another account stays: `MediaService.removableServerIDs`, D4) can be removed:
-  swipe / Delete in edit mode / context menu on iOS and macOS (`deleteDisabled`
-  keeps every other row as it was), a red "Remove" row in its tvOS section. The
-  confirmation names the downloads that go with it
+  a "Remove" swipe action (also behind edit mode's delete control) and context
+  menu item on iOS and macOS (`deleteDisabled` keeps every other row as it
+  was), a red "Remove" row in its tvOS section. On iOS and macOS the
+  confirmation hangs off the row being removed (its popover points at it);
+  tvOS centres it. It names the downloads that go with it
   (`SettingsAccounts.removeServerMessage`); Remove is `removeServer`, which
   removes that account (`removeAccount`). A Plex account is removed from its
   Settings account row instead.
@@ -1602,13 +1610,16 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
     (Plex) and Sign Out ("Sign out of ‹product›?"), which keeps the downloads.
   - Several: an "Accounts" section with one row per account (its user name;
     subtitle the product, plus "· Not Signed In" while its credential is
-    refused; no server name, a Docker Jellyfin reports its container id), then
+    refused; the server name only when another row reads the same, as one
+    user on two Jellyfin servers: a Docker Jellyfin reports its container id),
+    then
     **Sign Out of Everything**. A row opens the account's page
     (`SettingsRoute.account`; the iPad sidebar opens it in the detail column):
     Manage / Delete Plex Account for a Plex account, **Sign In Again** while it
     needs it (`SignInAgainView`, the Add Server host limited to that account),
     and **Sign Out** of that account alone (`removeAccount`).
-  - Dialogs: "Sign out of ‹account›?" and "Sign out of everything?". Their
+  - Dialogs: "Sign out of ‹account›?" ("… ‹account› on ‹server›?" when the
+    row names its server) and "Sign out of everything?". Their
     message names only what gets deleted: the downloads from that account's
     servers, or every download (count and size from `DownloadManager`'s
     footprints, D3); no message when there are none. Sign Out of Everything
