@@ -15,6 +15,8 @@ struct SignInPlexFlowView: View {
     struct Adding {
         /// Only this account (its plex.tv uuid) is accepted: Sign In Again.
         var accountIdentity: String? = nil
+        /// Sign In Again: the account's name, which the screen names.
+        var accountName: String? = nil
         /// Leaves the flow; nothing was stored.
         let onCancel: () -> Void
         /// The account is in the roster.
@@ -42,6 +44,8 @@ struct SignInPlexFlowView: View {
     @State private var linkPinCode: String?
     @State private var isSigningIn = false
     @State private var error: String?
+    /// The account is in Dusk already: trying again cannot help.
+    @State private var isDuplicate = false
     @State private var pollingTask: Task<Void, Never>?
     @State private var authURL: URL?
     @State private var memberPick: MemberPick?
@@ -152,7 +156,8 @@ struct SignInPlexFlowView: View {
             if error as? AccountRosterError != .duplicate, !(error is OtherAccount) {
                 ErrorReporter.report(.signInFailed, reason: .pinRequest, error: error)
             }
-            self.error = error.localizedDescription
+            self.error = Self.message(for: error)
+            isDuplicate = error as? AccountRosterError == .duplicate
             isSigningIn = false
             isFinishing = false
             linkPinCode = nil
@@ -205,6 +210,14 @@ struct SignInPlexFlowView: View {
         NavigationStack {
             VStack(spacing: 24) {
                 Spacer()
+
+                if let signInAgainPrompt {
+                    Text(signInAgainPrompt)
+                        .foregroundStyle(Color.duskTextPrimary)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                }
 
                 if isSigningIn {
                     VStack(spacing: 12) {
@@ -266,7 +279,7 @@ struct SignInPlexFlowView: View {
 
     private var tvAddRetryContent: some View {
         VStack(spacing: 0) {
-            Text("Sign in with Plex")
+            Text(tvAddTitle)
                 .font(DuskFont.TV.pageTitle)
                 .foregroundStyle(Color.duskTextPrimary)
 
@@ -283,12 +296,21 @@ struct SignInPlexFlowView: View {
                 SignInCodeScreenButton(title: "Try Again") {
                     Task { await signIn() }
                 }
+                .focused($tvRetryFocus, equals: .tryAgain)
                 SignInCodeScreenButton(title: "Cancel", action: cancel)
+                    .focused($tvRetryFocus, equals: .cancel)
             }
             .padding(.top, 56)
+            // An account already in Dusk fails the same way again: Cancel.
+            .defaultFocus($tvRetryFocus, isDuplicate ? .cancel : .tryAgain)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            if isDuplicate { tvRetryFocus = .cancel }
+        }
     }
+
+    private enum TVRetryButton { case tryAgain, cancel }
     #endif
 
     #if os(macOS)
@@ -299,6 +321,12 @@ struct SignInPlexFlowView: View {
             Text("Plex")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Color.duskTextPrimary)
+
+            if let signInAgainPrompt {
+                Text(signInAgainPrompt)
+                    .foregroundStyle(Color.duskTextSecondary)
+                    .padding(.top, 8)
+            }
 
             Group {
                 if isSigningIn {
@@ -586,7 +614,7 @@ struct SignInPlexFlowView: View {
 
     private var tvLinkContent: some View {
         SignInCodeScreen(
-            title: "Sign in with Plex",
+            title: adding == nil ? "Sign in with Plex" : tvAddTitle,
             instructions: Text("Scan the QR code with your phone,\nor go to \(Text("plex.tv/link").foregroundStyle(Color.duskTextPrimary)) and enter this code."),
             code: linkPinCode,
             codeLength: 4,
@@ -697,6 +725,7 @@ struct SignInPlexFlowView: View {
         isSigningIn = true
         isFinishing = false
         error = nil
+        isDuplicate = false
         linkPinCode = nil
 
         do {
@@ -733,10 +762,36 @@ struct SignInPlexFlowView: View {
             #endif
         } catch {
             ErrorReporter.report(.signInFailed, reason: .pinRequest, error: error)
-            self.error = error.localizedDescription
+            self.error = Self.message(for: error)
             isSigningIn = false
         }
     }
+
+    /// What a failed sign-in says: plex.tv refusing or not answering reads
+    /// as what to do, never as a status code.
+    static func message(for error: any Error) -> String {
+        switch error {
+        case MediaServiceError.httpError:
+            "Plex couldn’t sign you in right now. Try again in a moment."
+        case MediaServiceError.networkError, is URLError:
+            "Couldn’t reach Plex. Check your connection and try again."
+        default:
+            error.localizedDescription
+        }
+    }
+
+    /// Sign In Again names the account it is for.
+    private var signInAgainPrompt: String? {
+        adding?.accountName?.nilIfEmpty.map { "Sign in again as \($0)." }
+    }
+
+    #if os(tvOS)
+    @FocusState private var tvRetryFocus: TVRetryButton?
+
+    private var tvAddTitle: String {
+        adding?.accountName?.nilIfEmpty.map { "Sign in again as \($0)" } ?? "Sign in with Plex"
+    }
+    #endif
 
     private func startPolling(primaryPinID: Int, fallbackPinID: Int? = nil) {
         pollingTask?.cancel()

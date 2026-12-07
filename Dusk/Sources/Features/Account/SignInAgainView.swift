@@ -41,7 +41,12 @@ struct SignInAgainView: View {
                 // does not say who it is could land on another Plex account.
                 SignInPlexFlowView(
                     flow: flow,
-                    adding: .init(accountIdentity: accountIdentity, onCancel: onDone, onAdded: onDone)
+                    adding: .init(
+                        accountIdentity: accountIdentity,
+                        accountName: media.accountRows.first { $0.id == accountID }?.title,
+                        onCancel: onDone,
+                        onAdded: onDone
+                    )
                 )
             }
         case nil:
