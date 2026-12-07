@@ -565,6 +565,7 @@ private struct MacAccountSettingsPane: View {
     @State private var confirmsSignOutOfEverything = false
     @State private var pendingSignOut: AccountRow?
     @State private var signingInAgain: AccountRow?
+    @State private var isAddingAccount = false
 
     var body: some View {
         @Bindable var preferences = preferences
@@ -572,7 +573,9 @@ private struct MacAccountSettingsPane: View {
         MacSettingsPane(height: 460) {
             if accountRows.count > 1 {
                 accountsSection
-            } else {
+            } else if !accountRows.isEmpty {
+                // Nothing while signed out (Settings stays open over the
+                // sign-in window): no account to manage or sign out of.
                 Section {
                     if media.hasOnlineAccount {
                         MacPlexAccountRow(user: media.signedInUser)
@@ -585,6 +588,7 @@ private struct MacAccountSettingsPane: View {
                             Text("Your account settings on plex.tv, including account deletion.")
                         }
                     }
+                    addAccountRow
                     LabeledContent {
                         Button("Sign Out…", role: .destructive) {
                             confirmsSignOut = true
@@ -696,11 +700,25 @@ private struct MacAccountSettingsPane: View {
         }
         .sheet(item: $signingInAgain) { row in
             SignInAgainView(accountID: row.id) { signingInAgain = nil }
-                .frame(minWidth: 480, minHeight: 360)
+        }
+        // Here, not on the row: the account section changes shape (one
+        // account, several) the moment the new account joins.
+        .sheet(isPresented: $isAddingAccount) {
+            SignInAddServerView { isAddingAccount = false }
         }
     }
 
     private var accountRows: [AccountRow] { media.accountRows }
+
+    /// Add Account: the Add Server flow, also on Server Priority.
+    @ViewBuilder
+    private var addAccountRow: some View {
+        if SignInAddServerView.isAvailable(in: media) {
+            LabeledContent("Add Account") {
+                Button("Add…") { isAddingAccount = true }
+            }
+        }
+    }
 
     /// Several accounts (docs/accounts/equal-accounts-plan.md §5): one row
     /// per account with its own Sign Out, then Sign Out of Everything.
@@ -727,6 +745,7 @@ private struct MacAccountSettingsPane: View {
                     Text(SettingsAccounts.detail(row))
                 }
             }
+            addAccountRow
             LabeledContent {
                 Button("Sign Out of Everything…", role: .destructive) {
                     confirmsSignOutOfEverything = true

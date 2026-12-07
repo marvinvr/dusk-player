@@ -205,11 +205,13 @@ Native controls, the look of today's Settings and Server Priority. A single
 account sees exactly today's screens.
 
 - **Settings, account section.**
-  - One account: unchanged ("Sign Out", "Sign out of Plex?").
+  - One account: unchanged ("Sign Out", "Sign out of Plex?"), plus **Add
+    Account** above Sign Out (opens Add Server).
   - Several: one row per account (user name; "Plex" or "Jellyfin", plus
     " · server name" only when two rows would read the same). The row opens a page with Manage / Delete Plex Account (Plex only)
     and **Sign Out** (plus **Sign In Again** while the account needs it).
-    Below the rows: **Sign Out of Everything**.
+    Below the rows: **Add Account** (opens Add Server), then **Sign Out of
+    Everything**.
   - Sign Out dialog: "Sign out of ‹account›?" (with " on ‹server›" when the
     row names its server) / "Its servers leave Dusk."
   - Everything dialog: "Sign out of everything?" / "Dusk forgets every account
@@ -218,7 +220,7 @@ account sees exactly today's screens.
 - **Profiles section** ("Plex Home" / "Users", Switch User, the automatic
   sign-in toggle): the driving account's, unchanged.
 - **Server Priority.** Rows unchanged. Add Server opens the host with two
-  rows, Plex and Jellyfin. Remove per D4.
+  rows, Plex and Jellyfin (also reached from Add Account). Remove per D4.
 - **Add Server, Plex.** The same screens as sign-in (browser hand-off or code
   on iOS and macOS; code and QR on tvOS). An account with a Plex Home then
   shows the existing picker once, PIN included. An account already added is

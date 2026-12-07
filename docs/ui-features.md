@@ -794,7 +794,10 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   server its own section with a position menu and a "Use This Server" toggle. The
   same tvOS rule as Library Order applies: **no focus-driven drag**.
 - **Add Server** (docs/accounts/equal-accounts-plan.md §5) is the last row of
-  the server list on iOS/macOS and the first row of "All Servers" on tvOS. It
+  the server list on iOS, an "Add Server…" button on macOS (one row of push
+  buttons with Check Again and Connection Diagnostics under the servers; row
+  toggles are switches there) and the first row of "All Servers" on tvOS. The
+  Settings account section's **Add Account** row opens the same flow. It
   opens `SignInAddServerView` (sheet; full screen on tvOS): one row per
   provider ("Plex", "Jellyfin"), then that provider's flow, whose account joins
   the roster after the others (`MediaService.addAccount`). Nothing is stored
@@ -818,6 +821,15 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
     screen focuses Cancel for an account already in Dusk, Try Again otherwise.
   - **Jellyfin**: the sign-in host's Jellyfin flow; a server already in the
     pool is refused at the address step ("This server is already in Dusk.").
+  - **Mac**: every step (the provider choice, Plex, each Jellyfin step) is
+    one `MacSignInPage`: a centred column (title, a line under it, the
+    step's content, Cancel/Back beside the default button, a quiet link for
+    the alternative) at the top of a fixed-height box, in a sheet of one
+    fixed size (`macSignInSheetSize`, also Sign In Again's). No navigation
+    stack, so no toolbar or back chevron appears between steps; the
+    signed-out window keeps its title bar hidden for every step
+    (`SignInView`). The Quick Connect step keeps the QR code's place while
+    the code loads or after it expired.
 - A row whose account is exactly that one server (a Jellyfin account, while
   another account stays: `MediaService.removableServerIDs`, D4) can be removed:
   a "Remove" swipe action (also behind edit mode's delete control) and context
@@ -1606,18 +1618,24 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
 - **Accounts** (docs/accounts/equal-accounts-plan.md §5; rows from
   `MediaService.accountRows` in roster order, copy and actions in
   `SettingsAccounts`):
-  - One account: today's section, unchanged: Manage / Delete Plex Account
-    (Plex) and Sign Out ("Sign out of ‹product›?"), which keeps the downloads.
+  - One account: today's section: Manage / Delete Plex Account (Plex), **Add
+    Account** and Sign Out ("Sign out of ‹product›?"), which keeps the
+    downloads.
   - Several: an "Accounts" section with one row per account (its user name;
     subtitle the product, plus "· Not Signed In" while its credential is
     refused; the server name only when another row reads the same, as one
     user on two Jellyfin servers: a Docker Jellyfin reports its container id),
-    then
-    **Sign Out of Everything**. A row opens the account's page
+    **Add Account**, then **Sign Out of Everything**. A row opens the account's page
     (`SettingsRoute.account`; the iPad sidebar opens it in the detail column):
     Manage / Delete Plex Account for a Plex account, **Sign In Again** while it
     needs it (`SignInAgainView`, the Add Server host limited to that account),
     and **Sign Out** of that account alone (`removeAccount`).
+  - **Add Account** (shown while `SignInAddServerView.isAvailable`) opens Add
+    Server (below, Server Priority), which stays there too. The sheet (full
+    screen on tvOS) hangs off the whole Settings view, not the row: the
+    section changes shape the moment the account joins. tvOS puts focus back
+    on Add Account when it closes. The Mac pane: "Add Account" / "Add…";
+    while signed out it shows no account rows.
   - Dialogs: "Sign out of ‹account›?" ("… ‹account› on ‹server›?" when the
     row names its server) and "Sign out of everything?". Their
     message names only what gets deleted: the downloads from that account's

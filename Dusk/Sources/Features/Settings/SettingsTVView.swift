@@ -12,6 +12,7 @@ struct SettingsTVView: View {
     @State private var showsSupporterSheet = false
     @State private var confirmsSigningOut = false
     @State private var confirmsSigningOutOfEverything = false
+    @State private var isAddingAccount = false
     /// The account rows' focus, so it lands on a row that is still there
     /// after an account page signed its account out.
     @FocusState private var focusedAccountRow: AccountFocus?
@@ -23,6 +24,17 @@ struct SettingsTVView: View {
         .duskPopUp(isPresented: $showsSupporterSheet) {
             SupporterView(context: .settings)
         }
+        // Here, not on the row: the account section changes shape (Account,
+        // Accounts) the moment the new account joins.
+        #if os(tvOS)
+        .fullScreenCover(isPresented: $isAddingAccount, onDismiss: focusAddAccount) {
+            SignInAddServerView { isAddingAccount = false }
+        }
+        #else
+        .sheet(isPresented: $isAddingAccount) {
+            SignInAddServerView { isAddingAccount = false }
+        }
+        #endif
     }
 
     private var settingsContent: some View {
@@ -187,9 +199,9 @@ struct SettingsTVView: View {
         }
     }
 
-    /// The account section. One account: Sign Out, as before there could be
-    /// several. Several: one row per account, each opening its page, and Sign
-    /// Out of Everything (docs/accounts/equal-accounts-plan.md §5).
+    /// The account section. One account: Add Account and Sign Out. Several:
+    /// one row per account, each opening its page, Add Account and Sign Out
+    /// of Everything (docs/accounts/equal-accounts-plan.md §5).
     @ViewBuilder
     private var accountSection: some View {
         let rows = media.accountRows
@@ -206,6 +218,11 @@ struct SettingsTVView: View {
                     }
                     .focused($focusedAccountRow, equals: .account(row.id))
 
+                    tvRowDivider
+                }
+
+                if SignInAddServerView.isAvailable(in: media) {
+                    addAccountRow
                     tvRowDivider
                 }
 
@@ -234,6 +251,11 @@ struct SettingsTVView: View {
             }
         } else {
             TVSettingsSection(title: "Account") {
+                if SignInAddServerView.isAvailable(in: media) {
+                    addAccountRow
+                    tvRowDivider
+                }
+
                 TVSettingsActionRow(
                     title: "Sign Out",
                     tint: .red,
@@ -253,6 +275,23 @@ struct SettingsTVView: View {
                     Button("Cancel", role: .cancel) {}
                 }
             }
+        }
+    }
+
+    /// Add Account: the Add Server flow, also on Server Priority.
+    private var addAccountRow: some View {
+        TVSettingsActionRow(title: "Add Account", showsChevron: true) {
+            isAddingAccount = true
+        }
+        .focused($focusedAccountRow, equals: .addAccount)
+    }
+
+    /// Back on Add Account after the flow closed: an added account rebuilds
+    /// the section, and tvOS would otherwise move focus to the tab bar.
+    private func focusAddAccount() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            focusedAccountRow = .addAccount
         }
     }
 
@@ -622,6 +661,7 @@ private struct TVSettingsPage<Content: View>: View {
 /// A focus target in the account section.
 private enum AccountFocus: Hashable {
     case account(String)
+    case addAccount
     case signOut
 }
 

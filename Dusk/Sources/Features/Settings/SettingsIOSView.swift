@@ -18,6 +18,7 @@ struct SettingsIOSView: View {
     @State private var confirmsDeletingDownloads = false
     @State private var confirmsSigningOut = false
     @State private var confirmsSigningOutOfEverything = false
+    @State private var isAddingAccount = false
     @State private var showsSupporterSheet = false
     @State private var showsIconPicker = false
     @State private var selectedCategory: SettingsIOSCategory = .playback
@@ -47,6 +48,11 @@ struct SettingsIOSView: View {
         #endif
         .sheet(isPresented: $showsSupporterSheet) {
             SupporterView(context: .settings)
+        }
+        // Here, not on the row: the account section changes shape (one
+        // account, several) the moment the new account joins.
+        .sheet(isPresented: $isAddingAccount) {
+            SignInAddServerView { isAddingAccount = false }
         }
     }
 
@@ -278,9 +284,9 @@ struct SettingsIOSView: View {
         .duskScrollContentBackgroundHidden()
     }
 
-    /// The account section. One account: Manage / Delete Plex Account and
-    /// Sign Out, as before there could be several. Several: one row per
-    /// account, each opening its page, and Sign Out of Everything
+    /// The account section. One account: Manage / Delete Plex Account, Add
+    /// Account and Sign Out. Several: one row per account, each opening its
+    /// page, Add Account and Sign Out of Everything
     /// (docs/accounts/equal-accounts-plan.md §5).
     @ViewBuilder
     private var accountSection: some View {
@@ -290,6 +296,8 @@ struct SettingsIOSView: View {
                 ForEach(rows) { row in
                     accountRow(row)
                 }
+
+                addAccountRow
 
                 Button("Sign Out of Everything", role: .destructive) {
                     confirmsSigningOutOfEverything = true
@@ -320,6 +328,8 @@ struct SettingsIOSView: View {
                     SettingsPlexAccountRows { presentedAccountURL = $0 }
                 }
 
+                addAccountRow
+
                 Button("Sign Out", role: .destructive) {
                     confirmsSigningOut = true
                 }
@@ -336,6 +346,20 @@ struct SettingsIOSView: View {
                 }
             }
             .listRowBackground(Color.duskSurface)
+        }
+    }
+
+    /// Add Account: the Add Server flow, also on Server Priority.
+    @ViewBuilder
+    private var addAccountRow: some View {
+        if SignInAddServerView.isAvailable(in: media) {
+            Button {
+                isAddingAccount = true
+            } label: {
+                Text("Add Account")
+                    .foregroundStyle(Color.duskTextPrimary)
+            }
+            .duskSuppressTVOSButtonChrome()
         }
     }
 
