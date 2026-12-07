@@ -141,9 +141,12 @@ final class PlexAccountSession: AccountSession {
         #if DEBUG
         // Screenshot mode signs in to the mock server's demo account and never
         // touches a real Plex sign-in stored in the Keychain. With
-        // `-DuskScreenshotJellyfin` it starts signed in to Jellyfin instead.
+        // `-DuskScreenshotJellyfin` it starts signed in to Jellyfin instead,
+        // or beside it with `-DuskScreenshotJellyfinBesidePlex`.
         // Only the first Plex account: screenshot mode has one.
-        if ScreenshotMode.isActive, ScreenshotMode.jellyfinBaseURL == nil, keys.usesLegacyNames {
+        if ScreenshotMode.isActive,
+           ScreenshotMode.jellyfinBaseURL == nil || ScreenshotMode.keepsPlexBesideJellyfin,
+           keys.usesLegacyNames {
             values.primaryAccountToken = ScreenshotMode.accountToken
         }
         #endif

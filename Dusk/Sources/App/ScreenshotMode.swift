@@ -15,6 +15,10 @@ enum ScreenshotMode {
         static let mode = "DuskScreenshotMode"
         static let plexTV = "DuskScreenshotPlexTV"
         static let jellyfin = "DuskScreenshotJellyfin"
+        static let jellyfinBesidePlex = "DuskScreenshotJellyfinBesidePlex"
+        static let jellyfinServerName = "DuskScreenshotJellyfinServerName"
+        static let jellyfinUserName = "DuskScreenshotJellyfinUserName"
+        static let settingsCategory = "DuskScreenshotSettingsCategory"
         static let screen = "DuskScreenshotScreen"
         static let item = "DuskScreenshotItem"
         static let itemType = "DuskScreenshotItemType"
@@ -90,6 +94,34 @@ enum ScreenshotMode {
     static var jellyfinBaseURL: URL? {
         guard isActive else { return nil }
         return defaults.string(forKey: Key.jellyfin)?.nilIfEmpty.flatMap(URL.init(string:))
+    }
+
+    /// `-DuskScreenshotJellyfinBesidePlex YES` (with `-DuskScreenshotJellyfin`):
+    /// the Plex demo account stays signed in and the Jellyfin user joins it as
+    /// a second account, both in memory, for screens that show a mixed roster
+    /// (Settings accounts, Server Priority).
+    static var keepsPlexBesideJellyfin: Bool {
+        guard isActive, jellyfinBaseURL != nil else { return false }
+        return defaults.bool(forKey: Key.jellyfinBesidePlex)
+    }
+
+    /// `-DuskScreenshotJellyfinServerName` / `-DuskScreenshotJellyfinUserName`:
+    /// the names the in-memory Jellyfin account shows (default "Jellyfin" and
+    /// "Demo"), as a real sign-in would have stored them.
+    static var jellyfinServerName: String {
+        defaults.string(forKey: Key.jellyfinServerName)?.nilIfEmpty ?? "Jellyfin"
+    }
+
+    static var jellyfinUserName: String {
+        defaults.string(forKey: Key.jellyfinUserName)?.nilIfEmpty ?? "Demo"
+    }
+
+    /// `-DuskScreenshotSettingsCategory <SettingsIOSCategory raw value>`: the
+    /// iPad Settings sidebar starts on that category (e.g. `libraries` for
+    /// Server Priority) instead of Playback.
+    static var settingsCategory: String? {
+        guard isActive else { return nil }
+        return defaults.string(forKey: Key.settingsCategory)?.nilIfEmpty
     }
 
     /// Must match `SERVER_PLACEHOLDER` / `USER_PLACEHOLDER` in the mock.

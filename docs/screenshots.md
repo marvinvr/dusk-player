@@ -20,6 +20,9 @@ by launch arguments:
 | `-DuskScreenshotMode YES` | Signs in with a fake account token (Keychain untouched); hero rotation off |
 | `-DuskScreenshotPlexTV <url>` | Replaces `https://plex.tv` (`MediaService.plexTVBase`) |
 | `-DuskScreenshotJellyfin <url>` | Starts signed in to the Jellyfin mock at that address instead of Plex (see Jellyfin mode below); item ids are Jellyfin ids |
+| `-DuskScreenshotJellyfinBesidePlex YES` | With `-DuskScreenshotJellyfin`: the Plex demo account stays signed in and the Jellyfin user joins it as a second account, both in memory (Server Priority and Settings show a mixed roster) |
+| `-DuskScreenshotJellyfinServerName <name>` / `-DuskScreenshotJellyfinUserName <name>` | Server and user name of the in-memory Jellyfin account (default "Jellyfin" / "Demo") |
+| `-DuskScreenshotSettingsCategory <category>` | iPad Settings sidebar starts on that category (`libraries` for Server Priority) instead of Playback |
 | `-DuskScreenshotScreen <name>` | `home`, `movies`, `shows`, `library`, `collections`, `detail`, `search`, `player`, `downloads`, `settings`, `serverPriority`, `connectionDiagnostics`, `hiddenLibraries`, `trakt`, `supporter`, `icons`, `playlists`, `playlist`, `playlistPlay`, `addToPlaylist`, `seerrSeason` |
 | `-DuskScreenshotPlaylistStart <n>` | `playlistPlay` (with `-DuskScreenshotItem <playlist rk>`): plays the playlist from item `n`; `addToPlaylist` opens the item's page with the Add to Playlist sheet |
 | `-DuskScreenshotItem <ratingKey>` / `-DuskScreenshotItemType <type>` | Item for `detail`/`player`; type also picks the `library` tab |

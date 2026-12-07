@@ -21,7 +21,7 @@ struct SettingsIOSView: View {
     @State private var isAddingAccount = false
     @State private var showsSupporterSheet = false
     @State private var showsIconPicker = false
-    @State private var selectedCategory: SettingsIOSCategory = .playback
+    @State private var selectedCategory: SettingsIOSCategory = Self.launchCategory
     /// The account whose page fills the iPad detail column: its sidebar row
     /// is the selected one then, not the category's.
     @State private var openAccountID: String?
@@ -57,6 +57,16 @@ struct SettingsIOSView: View {
     }
 
     private static let sidebarWidth: CGFloat = 320
+
+    /// Playback, or screenshot mode's `-DuskScreenshotSettingsCategory`.
+    private static var launchCategory: SettingsIOSCategory {
+        #if DEBUG
+        if let raw = ScreenshotMode.settingsCategory, let category = SettingsIOSCategory(rawValue: raw) {
+            return category
+        }
+        #endif
+        return .playback
+    }
 
     @ViewBuilder
     private var layout: some View {

@@ -151,10 +151,10 @@ final class JellyfinAccountProvider: MediaAccountProvider {
     func restoreScreenshotAccount(baseURL: URL) {
         let record = JellyfinAccountRecord(
             serverID: ScreenshotMode.jellyfinServerID,
-            serverName: "Jellyfin",
+            serverName: ScreenshotMode.jellyfinServerName,
             serverVersion: nil,
             userID: ScreenshotMode.jellyfinUserID,
-            userName: "Demo",
+            userName: ScreenshotMode.jellyfinUserName,
             baseURL: baseURL,
             localAddress: nil,
             deviceID: "dusk-screenshot",
