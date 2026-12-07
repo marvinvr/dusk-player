@@ -22,6 +22,9 @@ struct AccountRow: Sendable, Hashable, Identifiable {
     /// The account lives on a website Dusk links to for managing or deleting
     /// it (plex.tv).
     let managesOnlineAccount: Bool
+    /// Another row would read the same (same user, same product): the copy
+    /// adds the server name so the two can be told apart.
+    var namesServer = false
 
     /// The row's title: the user name, else the product.
     var title: String { userName ?? productName }

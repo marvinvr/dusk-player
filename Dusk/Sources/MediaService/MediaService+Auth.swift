@@ -14,7 +14,7 @@ extension MediaService {
     /// The signed-in accounts, driving account first, for Settings.
     var accountRows: [AccountRow] {
         let accounts = signedInAccounts
-        return accounts.enumerated().map { index, account in
+        var rows = accounts.enumerated().map { index, account in
             let session = account.session
             return AccountRow(
                 id: account.account.id,
@@ -28,6 +28,16 @@ extension MediaService {
                 managesOnlineAccount: session.hasOnlineAccount
             )
         }
+        // Server names stay out of the rows unless two would read the same
+        // (one user on two Jellyfin servers): a server in Docker reports its
+        // container id as its name.
+        for index in rows.indices where rows[index].serverName?.nilIfEmpty != nil {
+            let row = rows[index]
+            rows[index].namesServer = rows.contains {
+                $0.id != row.id && $0.title == row.title && $0.productName == row.productName
+            }
+        }
+        return rows
     }
 
     /// The product a server belongs to ("Plex", "Jellyfin"), for copy about

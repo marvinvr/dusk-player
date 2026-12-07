@@ -8,9 +8,13 @@ import Foundation
 /// Sign Out keeps today's dialog and deletes nothing.
 @MainActor
 enum SettingsAccounts {
-    /// "Sign out of ‹account›?"
+    /// "Sign out of ‹account›?", "Sign out of ‹account› on ‹server›?" when
+    /// another row reads the same.
     static func signOutTitle(_ row: AccountRow) -> String {
-        "Sign out of \(row.title)?"
+        guard row.namesServer, let serverName = row.serverName?.nilIfEmpty else {
+            return "Sign out of \(row.title)?"
+        }
+        return "Sign out of \(row.title) on \(serverName)?"
     }
 
     static let signOutEverythingTitle = "Sign out of everything?"
@@ -26,10 +30,11 @@ enum SettingsAccounts {
     }
 
     /// An account row's subtitle: the product, and whether it needs a
-    /// sign-in. No server name: a Jellyfin server in Docker reports its
-    /// container id as its name.
+    /// sign-in. The server name only when another row reads the same: a
+    /// Jellyfin server in Docker reports its container id as its name.
     static func detail(_ row: AccountRow) -> String {
-        row.needsSignIn ? "\(row.productName) · Not Signed In" : row.productName
+        let product = row.namesServer ? row.detail : row.productName
+        return row.needsSignIn ? "\(product) · Not Signed In" : product
     }
 
     /// Sign Out of Everything, confirmed: every download goes first, then
