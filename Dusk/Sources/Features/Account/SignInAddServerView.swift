@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Add Server (docs/accounts/equal-accounts-plan.md §5): the sign-in host
-/// opened from Server Priority. One row per provider, then that provider's
+/// opened from Server Priority and the Settings account section's Add
+/// Account. One row per provider, then that provider's
 /// flow, whose account joins the roster after the accounts already there
 /// (`MediaService.addAccount`). Nothing is stored before that, so leaving at
 /// any step adds nothing.
@@ -45,6 +46,9 @@ struct SignInAddServerView: View {
             }
         }
         .animation(.default, value: chosenFlow)
+        #if os(macOS)
+        .macSignInSheetSize()
+        #endif
     }
 
     private var entries: [Entry] {
@@ -89,6 +93,26 @@ struct SignInAddServerView: View {
         }
         .onExitCommand(perform: onDone)
     }
+    #elseif os(macOS)
+    private var chooser: some View {
+        MacSignInPage(title: "Add Server") {
+            VStack(spacing: 10) {
+                ForEach(entries) { entry in
+                    Button {
+                        chosenFlow = entry.id
+                    } label: {
+                        Text(entry.title)
+                            .frame(minWidth: 180)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                }
+            }
+        } actions: {
+            Button("Cancel", action: onDone)
+                .keyboardShortcut(.cancelAction)
+        }
+    }
     #else
     private var chooser: some View {
         NavigationStack {
@@ -108,18 +132,10 @@ struct SignInAddServerView: View {
                             }
                             .contentShape(Rectangle())
                         }
-                        #if os(macOS)
-                        .buttonStyle(.plain)
-                        #endif
                     }
                 }
                 .duskSettingsRowBackground()
             }
-            #if os(macOS)
-            .formStyle(.grouped)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            #endif
             .duskSettingsFormBackgroundHidden()
             .duskSettingsPageBackground()
             .duskNavigationTitle("Add Server")

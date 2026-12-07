@@ -16,6 +16,9 @@ struct SignInAgainView: View {
             .onChange(of: needsSignIn) { _, needsSignIn in
                 if !needsSignIn { onDone() }
             }
+            #if os(macOS)
+            .macSignInSheetSize()
+            #endif
     }
 
     @ViewBuilder

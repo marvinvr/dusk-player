@@ -31,6 +31,13 @@ struct SignInView: View {
             }
         }
         .animation(.default, value: chosenFlow)
+        #if os(macOS)
+        // The title bar stays hidden for every step, so the window does not
+        // change around the cross-fade; the traffic lights float over the
+        // page like an onboarding window.
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        #endif
     }
 
     private var otherEntries: [SignInHostEntry] {

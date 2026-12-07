@@ -314,42 +314,37 @@ struct SignInPlexFlowView: View {
     #endif
 
     #if os(macOS)
-    /// The welcome screen's choices (browser or code) in a sheet, without
-    /// the branding.
+    /// Add Server and Sign In Again: the sign-in page the Jellyfin steps
+    /// use, with Cancel in the same place before and while it waits.
     private var macAddContent: some View {
-        VStack(spacing: 0) {
-            Text("Plex")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Color.duskTextPrimary)
-
-            if let signInAgainPrompt {
-                Text(signInAgainPrompt)
-                    .foregroundStyle(Color.duskTextSecondary)
-                    .padding(.top, 8)
+        MacSignInPage(title: "Plex", subtitle: signInAgainPrompt) {
+            if isSigningIn {
+                macWaitingStatus
+            } else {
+                MacSignInError(message: error)
             }
-
-            Group {
-                if isSigningIn {
-                    macSigningInContent
-                } else {
-                    macWelcomeActions
+        } actions: {
+            Button("Cancel", action: cancel)
+                .keyboardShortcut(.cancelAction)
+            if isSigningIn {
+                if let url = URL(string: "https://plex.tv/link") {
+                    Button("Open plex.tv/link") {
+                        openURL(url)
+                    }
                 }
+            } else {
+                Button("Sign in with Plex") {
+                    Task { await signIn() }
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
             }
-            .padding(.top, 24)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: 420)
-        .padding(MacUILayout.contentInset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        } footer: {
             if !isSigningIn {
-                HStack {
-                    Spacer()
-                    Button("Cancel", action: cancel)
-                        .keyboardShortcut(.cancelAction)
-                        .controlSize(.large)
+                MacSignInLinkButton("Use a code on plex.tv/link instead") {
+                    Task { await signIn(opensBrowser: false) }
                 }
-                .padding(MacUILayout.contentInset)
+                .help("Sign in from any browser or device with a four-character code")
             }
         }
         .animation(.default, value: isSigningIn)
@@ -391,10 +386,7 @@ struct SignInPlexFlowView: View {
         .frame(maxWidth: 420)
         .padding(MacUILayout.contentInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // The window's title bar disappears behind the content here; the
-        // traffic lights float over the page like an onboarding window.
-        .toolbar(removing: .title)
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        // The host (`SignInView`) hides the window's title bar.
         .animation(.default, value: isSigningIn)
     }
 
@@ -455,6 +447,26 @@ struct SignInPlexFlowView: View {
 
     private var macSigningInContent: some View {
         VStack(spacing: 14) {
+            macWaitingStatus
+
+            HStack(spacing: 10) {
+                Button("Cancel", action: cancel)
+                    .keyboardShortcut(.cancelAction)
+
+                if let url = URL(string: "https://plex.tv/link") {
+                    Button("Open plex.tv/link") {
+                        openURL(url)
+                    }
+                }
+            }
+            .controlSize(.large)
+            .padding(.top, 4)
+        }
+    }
+
+    /// "Waiting for approval…" and the link code.
+    private var macWaitingStatus: some View {
+        VStack(spacing: 14) {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
@@ -477,19 +489,6 @@ struct SignInPlexFlowView: View {
                         .textSelection(.enabled)
                 }
             }
-
-            HStack(spacing: 10) {
-                Button("Cancel", action: cancel)
-                    .keyboardShortcut(.cancelAction)
-
-                if let url = URL(string: "https://plex.tv/link") {
-                    Button("Open plex.tv/link") {
-                        openURL(url)
-                    }
-                }
-            }
-            .controlSize(.large)
-            .padding(.top, 4)
         }
     }
     #endif

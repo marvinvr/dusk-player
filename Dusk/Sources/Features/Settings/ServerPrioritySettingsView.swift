@@ -19,6 +19,9 @@ struct ServerPrioritySettingsView: View {
     @State private var viewModel: ServerPrioritySettingsViewModel?
     @State private var isAddingServer = false
     @State private var pendingRemoval: ServerPrioritySettingsViewModel.Row?
+    #if os(macOS)
+    @State private var showsDiagnostics = false
+    #endif
 
     var body: some View {
         content
@@ -37,9 +40,6 @@ struct ServerPrioritySettingsView: View {
             #else
             .sheet(isPresented: $isAddingServer) {
                 SignInAddServerView { isAddingServer = false }
-                    #if os(macOS)
-                    .frame(minWidth: 480, minHeight: 360)
-                    #endif
             }
             #endif
             .task {
@@ -119,6 +119,7 @@ struct ServerPrioritySettingsView: View {
                     pendingRemoval = offsets.map { viewModel.rows[$0] }.first(where: \.isRemovable)
                 }
 
+                #if !os(macOS)
                 if canAddServer {
                     Button {
                         isAddingServer = true
@@ -128,6 +129,7 @@ struct ServerPrioritySettingsView: View {
                     }
                     .duskSuppressTVOSButtonChrome()
                 }
+                #endif
             } header: {
                 Text(viewModel.isSingleServer ? "Server" : "Priority")
                     .foregroundStyle(Color.duskTextSecondary)
@@ -137,6 +139,9 @@ struct ServerPrioritySettingsView: View {
             }
             .duskSettingsRowBackground()
 
+            #if os(macOS)
+            macActions(viewModel)
+            #else
             Section {
                 Button {
                     Task { await viewModel.refresh() }
@@ -167,10 +172,15 @@ struct ServerPrioritySettingsView: View {
                 }
             }
             .duskSettingsRowBackground()
+            #endif
         }
         .contentMargins(.top, 12, for: .scrollContent)
         .duskSettingsScrollBackgroundHidden()
-        #if !os(macOS)
+        #if os(macOS)
+        .navigationDestination(isPresented: $showsDiagnostics) {
+            ConnectionDiagnosticsView()
+        }
+        #else
         // The Mac reorders by dragging a row, no edit mode.
         .toolbar {
             if !viewModel.isSingleServer {
@@ -178,6 +188,35 @@ struct ServerPrioritySettingsView: View {
             }
         }
         #endif
+    }
+    #endif
+
+    #if os(macOS)
+    /// The Mac's page actions: push buttons in one row under the servers,
+    /// as in the other Settings panes, not full-width rows.
+    private func macActions(_ viewModel: ServerPrioritySettingsViewModel) -> some View {
+        Section {
+            HStack(spacing: 8) {
+                if canAddServer {
+                    Button("Add Server…") { isAddingServer = true }
+                }
+                Button("Check Again") {
+                    Task { await viewModel.refresh() }
+                }
+                .disabled(viewModel.isRefreshing)
+                if viewModel.isRefreshing {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                Spacer(minLength: 8)
+                Button("Connection Diagnostics") { showsDiagnostics = true }
+            }
+        } footer: {
+            if let accountError = viewModel.accountError {
+                Text(accountError)
+                    .foregroundStyle(Color.duskTextSecondary)
+            }
+        }
     }
     #endif
 
@@ -474,6 +513,12 @@ private struct ServerPriorityRow: View {
                 )
             )
             .labelsHidden()
+            #if os(macOS)
+            // A List row's toggle is a checkbox on the Mac; Settings uses
+            // switches.
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            #endif
         }
         .padding(.vertical, 4)
     }

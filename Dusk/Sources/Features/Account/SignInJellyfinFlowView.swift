@@ -326,6 +326,190 @@ struct SignInJellyfinFlowView: View {
         }
         .detailHeroNativePrimaryButtonStyle()
     }
+    #elseif os(macOS)
+    /// One step at a time in a single page, no navigation stack: a pushed
+    /// step brought its own toolbar (title, back chevron, buttons in the
+    /// title bar) and did not follow the flow's state, so the code screen
+    /// stayed on "Getting a code…".
+    private var content: some View {
+        ZStack {
+            switch path.last {
+            case nil:
+                macAddress
+                    .transition(.opacity)
+            case let .credentials(server):
+                macCredentials(server)
+                    .transition(.opacity)
+            case let .quickConnect(server):
+                macQuickConnect(server)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            // Signed out it fills the window; Add Server and Sign In Again
+            // are sheets on the system background.
+            if onComplete == nil {
+                Color.duskBackground.ignoresSafeArea()
+            }
+        }
+        .animation(.default, value: path)
+        .onChange(of: path) { _, newPath in
+            error = nil
+            if !newPath.contains(where: { if case .quickConnect = $0 { true } else { false } }) {
+                quickConnect = nil
+            }
+        }
+    }
+
+    private func goBack() {
+        error = nil
+        guard !path.isEmpty else {
+            onCancel()
+            return
+        }
+        path.removeLast()
+    }
+
+    private var macAddress: some View {
+        MacSignInPage(title: "Jellyfin", subtitle: "Enter the address of your Jellyfin server.") {
+            VStack(spacing: 10) {
+                TextField("Server Address", text: $address, prompt: Text("jellyfin.example.com"))
+                    .textContentType(.URL)
+                    .autocorrectionDisabled()
+                    .focused($focusedField, equals: .address)
+                    .onSubmit(submitAddress)
+                    .macSignInField()
+                MacSignInError(message: error)
+            }
+        } actions: {
+            Button("Cancel", action: onCancel)
+                .keyboardShortcut(.cancelAction)
+            macWorkingButton("Continue", action: submitAddress)
+                .disabled(trimmedAddress.isEmpty || isWorking)
+        }
+        .onAppear { focusedField = .address }
+    }
+
+    private func macCredentials(_ server: JellyfinSignInFlow.Server) -> some View {
+        MacSignInPage(title: server.name) {
+            VStack(spacing: 10) {
+                TextField("User Name", text: $username, prompt: Text("User Name"))
+                    .textContentType(.username)
+                    .autocorrectionDisabled()
+                    .focused($focusedField, equals: .username)
+                    .onSubmit { focusedField = .password }
+                    .macSignInField()
+                SecureField("Password", text: $password, prompt: Text("Password"))
+                    .textContentType(.password)
+                    .focused($focusedField, equals: .password)
+                    .onSubmit { signIn(to: server) }
+                    .macSignInField()
+                MacSignInError(message: error)
+            }
+        } actions: {
+            Button("Back", action: goBack)
+                .keyboardShortcut(.cancelAction)
+            macWorkingButton("Sign In") { signIn(to: server) }
+                .disabled(username.trimmingCharacters(in: .whitespaces).isEmpty || isWorking)
+        } footer: {
+            if server.quickConnectEnabled {
+                MacSignInLinkButton("Use Quick Connect") { useQuickConnect(on: server) }
+            }
+        }
+        .onAppear { focusedField = username.isEmpty ? .username : .password }
+    }
+
+    /// The code like Plex's link code, the QR code's place kept while the
+    /// code loads or after it expired, so nothing moves when it arrives.
+    private func macQuickConnect(_ server: JellyfinSignInFlow.Server) -> some View {
+        let status = quickConnectStatus
+        let code = quickConnect?.code
+        let showsQR = showsQRCode(server)
+        let qrImage = showsQR && status.isWaiting
+            ? quickConnectQRPayload(server).flatMap(SignInQRCode.image(for:))
+            : nil
+        return MacSignInPage(
+            title: server.name,
+            subtitle: showsQR
+                ? "Scan the QR code, or open Quick Connect in Jellyfin and enter this code."
+                : "In Jellyfin, open Quick Connect and enter this code."
+        ) {
+            VStack(spacing: 14) {
+                Text(code ?? "······")
+                    .font(.system(size: 34, weight: .semibold, design: .monospaced))
+                    .tracking(6)
+                    .foregroundStyle(code == nil || !status.isWaiting ? .secondary : .primary)
+                    .textSelection(.enabled)
+                    .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "")
+
+                if showsQR {
+                    ZStack {
+                        if let qrImage {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(.white)
+                            Image(decorative: qrImage, scale: 1)
+                                .interpolation(.none)
+                                .resizable()
+                                .scaledToFit()
+                                .padding(10)
+                        } else {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(.quaternary)
+                        }
+                    }
+                    .frame(width: 140, height: 140)
+                }
+
+                HStack(spacing: 8) {
+                    if status.isWaiting {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    Text(status.text)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                MacSignInError(message: error)
+            }
+        } actions: {
+            Button("Back", action: goBack)
+                .keyboardShortcut(.cancelAction)
+            if !status.isWaiting {
+                Button("New Code") { quickConnectAttempt += 1 }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+        } footer: {
+            MacSignInLinkButton("Sign in with Password") { usePassword(on: server) }
+        }
+        .task(id: quickConnectAttempt) { await runQuickConnect(on: server) }
+    }
+
+    /// The QR code is for a phone; the Mac always shows it when the server
+    /// serves the approval page.
+    private func showsQRCode(_ server: JellyfinSignInFlow.Server) -> Bool {
+        server.hasQuickConnectPage
+    }
+
+    /// The step's default button; a spinner beside the row while it works,
+    /// so the buttons do not move.
+    private func macWorkingButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .frame(minWidth: 64)
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
+        .overlay(alignment: .trailing) {
+            if isWorking {
+                ProgressView()
+                    .controlSize(.small)
+                    .offset(x: 28)
+            }
+        }
+    }
     #else
     private var content: some View {
         NavigationStack(path: $path) {
@@ -516,11 +700,7 @@ struct SignInJellyfinFlowView: View {
     /// Not on iPhone: the phone in hand is the one that would scan it.
     private func showsQRCode(_ server: JellyfinSignInFlow.Server) -> Bool {
         guard server.hasQuickConnectPage else { return false }
-        #if os(iOS)
         return UIDevice.current.userInterfaceIdiom == .pad
-        #else
-        return true
-        #endif
     }
 
     @ViewBuilder
@@ -535,9 +715,6 @@ struct SignInJellyfinFlowView: View {
         Button(action: action) {
             if isWorking {
                 ProgressView()
-                    #if os(macOS)
-                    .controlSize(.small)
-                    #endif
             } else {
                 Text(title)
             }
@@ -546,20 +723,27 @@ struct SignInJellyfinFlowView: View {
     #endif
 }
 
-#if !os(tvOS)
+#if os(iOS)
 private extension View {
     /// The settings forms' look: grouped, on the Dusk background.
     func jellyfinSignInFormStyle() -> some View {
         self
-            #if os(macOS)
-            .formStyle(.grouped)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            #else
             .navigationBarTitleDisplayMode(.inline)
-            #endif
             .duskSettingsFormBackgroundHidden()
             .duskSettingsPageBackground()
+    }
+}
+#endif
+
+#if os(macOS)
+private extension View {
+    /// A sign-in field: a standard rounded field at one width, text leading.
+    func macSignInField() -> some View {
+        self
+            .textFieldStyle(.roundedBorder)
+            .controlSize(.large)
+            .multilineTextAlignment(.leading)
+            .frame(width: 300)
     }
 }
 #endif

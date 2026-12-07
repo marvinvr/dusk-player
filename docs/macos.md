@@ -144,6 +144,7 @@ uploaded.
 | Player UI | `Mac/MacPlayerView.swift`, `Mac/MacPlayerHUD.swift`, `Mac/MacPlayerSupport.swift`; mounted through `PlayerControlsOverlay`'s macOS branch |
 | Engines | `Playback/AVPlayerEngine.swift` (`AVPlayerNSView`), `Playback/VLCKitRendererMacOS.swift`, `Playback/VideoEnhancementRenderer.swift` (AppKit Metal view) |
 | Shared-UI helpers | `Mac/MacUIHover.swift` (poster hover), `Mac/MacUISheet.swift` (sheet sizes), `Mac/MacUIToolbarPlacement.swift`, `Features/Settings/SettingsContainer.swift` (`SettingsList`) |
+| Sign-in steps | `Mac/MacSignInPage.swift`: every Jellyfin step, the Add Server choice and Plex's Add Server / Sign In Again sheet (one column, one sheet size; see docs/ui-features.md › Add Server) |
 
 Behaviour notes:
 

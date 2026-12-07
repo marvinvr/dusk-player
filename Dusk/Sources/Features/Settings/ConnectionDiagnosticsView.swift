@@ -61,15 +61,29 @@ struct ConnectionDiagnosticsView: View {
     private var content: some View {
         SettingsList {
             Section {
+                #if os(macOS)
+                // Push buttons in one row: plain rows did not read as buttons.
+                HStack(spacing: 8) {
+                    Button("Test Every Connection", action: testAll)
+                    Button("Re-select Now", action: reselect)
+                    Button(didCopy ? "Copied" : "Copy Report") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(reportText, forType: .string)
+                        didCopy = true
+                    }
+                    if isTesting {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                }
+                // SettingsList draws its buttons as plain rows.
+                .buttonStyle(.bordered)
+                .disabled(isTesting)
+                #else
                 Button("Test Every Connection", action: testAll)
                 Button("Re-select Now", action: reselect)
                 Button(didCopy ? "Copied" : "Copy Report") {
-                    #if os(macOS)
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(reportText, forType: .string)
-                    #else
                     UIPasteboard.general.string = reportText
-                    #endif
                     didCopy = true
                 }
                 if isTesting {
@@ -78,6 +92,7 @@ struct ConnectionDiagnosticsView: View {
                         Text("Probing…").foregroundStyle(Color.duskTextSecondary)
                     }
                 }
+                #endif
             }
             .duskSettingsRowBackground()
 
