@@ -25,26 +25,11 @@ struct ServerPrioritySettingsView: View {
             .duskSettingsPageBackground()
             .duskNavigationTitle("Server Priority")
             .duskNavigationBarTitleDisplayModeInline()
-            .confirmationDialog(
-                "Remove \(pendingRemoval?.name ?? "this server")?",
-                isPresented: Binding(
-                    get: { pendingRemoval != nil },
-                    set: { if !$0 { pendingRemoval = nil } }
-                ),
-                titleVisibility: .visible,
-                presenting: pendingRemoval
-            ) { row in
-                Button("Remove", role: .destructive) {
-                    Task { await viewModel?.remove(row.id) }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: { row in
-                // Removing the server signs out of its account, whose
-                // downloads go with it (plan D3).
-                if let message = SettingsAccounts.removeServerMessage(serverID: row.id, media: media, downloads: downloadManager) {
-                    Text(message)
-                }
-            }
+            #if os(tvOS)
+            // tvOS centres the dialog; iOS and the Mac hang it off the row
+            // being removed (`iosEditor`), so the popover points at it.
+            .modifier(removalConfirmation(for: nil))
+            #endif
             #if os(tvOS)
             .fullScreenCover(isPresented: $isAddingServer) {
                 SignInAddServerView { isAddingServer = false }
@@ -65,6 +50,16 @@ struct ServerPrioritySettingsView: View {
                 viewModel = model
                 await model.load()
             }
+    }
+
+    /// The Remove confirmation, for `row` alone or (nil) any pending row.
+    private func removalConfirmation(for row: ServerPrioritySettingsViewModel.Row?) -> ServerRemovalConfirmation {
+        ServerRemovalConfirmation(
+            pendingRemoval: $pendingRemoval,
+            row: row,
+            message: { SettingsAccounts.removeServerMessage(serverID: $0.id, media: media, downloads: downloadManager) },
+            remove: { row in Task { await viewModel?.remove(row.id) } }
+        )
     }
 
     @ViewBuilder
@@ -115,6 +110,7 @@ struct ServerPrioritySettingsView: View {
                     ServerPriorityRow(row: row, viewModel: viewModel)
                         .deleteDisabled(!row.isRemovable)
                         .modifier(ServerRemovalMenu(isRemovable: row.isRemovable) { pendingRemoval = row })
+                        .modifier(removalConfirmation(for: row))
                 }
                 .onMove { offsets, destination in
                     viewModel.move(fromOffsets: offsets, toOffset: destination)
@@ -378,19 +374,59 @@ private struct ServerPriorityNotice: View {
     }
 }
 
+/// "Remove ‹server›?". Removing the server signs out of its account, whose
+/// downloads go with it (plan D3); the message says so.
+private struct ServerRemovalConfirmation: ViewModifier {
+    @Binding var pendingRemoval: ServerPrioritySettingsViewModel.Row?
+    /// Only this row's removal; nil: any.
+    let row: ServerPrioritySettingsViewModel.Row?
+    let message: (ServerPrioritySettingsViewModel.Row) -> String?
+    let remove: (ServerPrioritySettingsViewModel.Row) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "Remove \(pendingRemoval?.name ?? "this server")?",
+            isPresented: Binding(
+                get: { pendingRemoval != nil && (row == nil || pendingRemoval?.id == row?.id) },
+                set: { if !$0 { pendingRemoval = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingRemoval
+        ) { pending in
+            Button("Remove", role: .destructive) { remove(pending) }
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            if let message = message(pending) {
+                Text(message)
+            }
+        }
+    }
+}
+
 // MARK: - iOS row
 
 #if !os(tvOS)
 /// The Remove item on a row added from Add Server; other rows get no menu.
+/// The swipe (and the edit mode's delete control) says Remove as well, as
+/// the dialog does.
 private struct ServerRemovalMenu: ViewModifier {
     let isRemovable: Bool
     let remove: () -> Void
 
     func body(content: Content) -> some View {
         if isRemovable {
-            content.contextMenu {
-                Button("Remove", role: .destructive, action: remove)
-            }
+            content
+                .contextMenu {
+                    Button("Remove", role: .destructive, action: remove)
+                }
+                #if os(iOS)
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    // Not `.destructive`: the List would take the row out
+                    // before the dialog confirms.
+                    Button("Remove", action: remove)
+                        .tint(.red)
+                }
+                #endif
         } else {
             content
         }
