@@ -515,9 +515,9 @@ private struct ServerPriorityRow: View {
             .labelsHidden()
             #if os(macOS)
             // A List row's toggle is a checkbox on the Mac; Settings uses
-            // switches.
+            // switches, at the Settings panes' size.
             .toggleStyle(.switch)
-            .controlSize(.small)
+            .controlSize(.mini)
             #endif
         }
         .padding(.vertical, 4)
