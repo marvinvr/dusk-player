@@ -1684,15 +1684,78 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   valid UTF-8 containing wrong characters. KOI8-R, GB18030, Big5, Shift-JIS,
   Hebrew, Greek, Thai, and mixed UTF-8 converted correctly. Dusk deliberately
   fetches original sidecars instead.
-- There is no Dusk text overlay. Both vendored VLC frameworks include FreeType's
-  CoreText family/fallback selectors, FriBidi and HarfBuzz; libass auto-selects
-  the Apple font provider and honors embedded fonts. Helvetica Neue stays the
-  libvlc family for the system caption face, with automatic paragraph
-  direction. AVPlayer renders tx3g/WebVTT and Plex remux captions natively; its
-  text style rules set only size, leaving style, font fallback and direction
-  to Apple (see "System caption style" below).
-  AirPlay/burned captions are rendered by Plex. No Latin typography changes or
-  bundled replacement font are needed for encoding correction.
+- There is no Dusk text overlay. The vendored VLC frameworks include FreeType's
+  CoreText family/fallback selectors, FriBidi and HarfBuzz; libass (0.17.3)
+  uses the CoreText font provider and honors embedded fonts. Helvetica Neue
+  stays the libvlc family for the system caption face (and libass's default
+  family), with automatic paragraph direction. AVPlayer renders tx3g/WebVTT
+  and Plex remux captions natively; its text style rules set only size,
+  leaving style, font fallback and direction to Apple (see "System caption
+  style" below). AirPlay/burned captions are rendered by Plex. Encoding
+  correction needs no Latin typography changes.
+- CJK fallback (issues #109, #85): both VLC renderers find a font for a glyph
+  their font lacks by asking CoreText `CTFontCreateForString` and then opening
+  the returned font's *file* with FreeType. For Han characters CoreText answers
+  PingFang (SC/TC/HK by the user's languages), which iOS/tvOS/macOS ship in
+  `FontServices.framework/…/PingFangUI.ttc` with `hvgl` outlines only (no
+  `glyf`/`CFF`; checked on the tvOS 26.4, iOS 27.0/27.1 and tvOS 27.2
+  simulator runtimes and the macOS host); on device the file may also be
+  unreadable from the sandbox.
+  FreeType cannot open it, so SRT and other text subtitles drew boxes (#109),
+  and libass, which does not cache a failed fallback, repeated the whole
+  search on every frame for every missing glyph (CoreText match plus opening
+  each face of the 61 MB collection). On Apple TV that stalls the video while
+  such an ASS line is up (#85). Kana and Hangul were never affected: Hiragino
+  and Apple SD Gothic Neo are ordinary CFF fonts in `/System/Library/Fonts`.
+  - Fix (`Playback/DuskVLCFontFallback.*`, installed by
+    `VLCKitEngine.sharedLibrary` before the first player): the app bundles
+    Noto Sans CJK 2.004 Regular as one OpenType collection
+    (`Resources/Fonts/NotoSansCJK-Regular.ttc`, OFL 1.1, notice in
+    `ThirdPartyNotices.txt`; 19.5 MB raw, about 15.6 MB compressed, in all
+    three app targets, not the Top Shelf extension). It is registered with
+    CoreText at process scope, and VLCKit's own `__got` slot for
+    `CTFontCreateForString` is pointed at a wrapper: CoreText's answer is kept
+    unless FreeType cannot draw it (unreadable file, or no
+    `glyf`/`CFF `/`CFF2`/`sbix`/`CBDT`/`EBDT` table), in which case the Noto
+    face for the same region is returned (PingFang SC → Noto Sans CJK SC, TC →
+    TC, HK/MO → HK, Hiragino → JP, Apple SD Gothic Neo → KR; otherwise by
+    script, then preferred languages). Both renderers then resolve that family
+    by name to the bundled file. Only the VLCKit image is rebound; AVPlayer and
+    the app's own text keep CoreText's normal fallback.
+  - Primary fonts do not change: Latin, Greek and Cyrillic stay Helvetica
+    Neue, ASS styles keep their embedded/named fonts, and Arabic/Hebrew/Thai
+    keep their system fallbacks (Geeza Pro, Arial Hebrew, Thonburi).
+    Only regular weight is bundled; libass synthesizes bold.
+  - Why the collection and not one 16.4 MB region OTF: every region face
+    covers all CJK code points, but the region decides glyph shapes (骨, 直,
+    戶 differ between SC, TC and JP). The 8.3 MB region-subset OTFs lack the
+    other regions' characters (Noto Sans SC has no Hangul).
+  - Why not `freetype-font` = the CJK font (Swiftfin's fix): that replaces
+    Helvetica Neue for Latin too. `ssa-fontsdir` only makes a font selectable
+    by name, it is not a fallback, and libvlc has no fallback-list option on
+    Darwin. The alternative to the import redirect is a `vlc-patches` change
+    plus a VLCKit rebuild.
+  - If `install()` fails (font missing, faces not resolving by PostScript
+    name, no import slot after a VLCKit update), it logs
+    `VLCKit CJK subtitle fallback unavailable` and subtitles behave as before.
+    A VLCKit bump must keep `CTFontCreateForString` as an import (check with
+    `otool -Iv`); a statically resolved call would bypass the wrapper.
+  - Verification (2026-12-09, iOS 27.0 and tvOS 27.2 simulators, a scratch
+    harness on the same VLCKit binaries and this source file; the simulator
+    runtimes carry the same `hvgl` PingFang, so the bug reproduces there):
+    before, Chinese lines and 日本語 were boxes, and the #85 ASS line logged
+    22–37 failed libass fallback searches per second and dropped 102 (iOS) /
+    130 (tvOS) frames in 11 s against 9 / 17 for the SRT clip; a full
+    Chinese ASS line in a font the device lacks (`Microsoft YaHei`) or in
+    `PingFang SC` played at 7–8 fps (tvOS). After, everything renders, libass
+    resolves the fallback once to the bundled file, all three ASS cases hold
+    30 fps, and frame drops match a Latin-only subtitle of the same size.
+    `-AppleLanguages (zh-Hant)` switches to the TC forms. Not verified:
+    a real device (where the PingFang file may be unreadable rather than
+    unopenable; the wrapper's readability check covers that) and the Mac app,
+    which is compile-only. `VLCKitFontFallbackTests` asserts in the hosted
+    test process (iOS and tvOS) that the font registers and the import slot
+    is rewritten.
 - `scripts/generate-subtitle-fixtures.py <directory>` creates mixed-script
   SRT/ASS/WebVTT, legacy-encoded SRT/ASS/MicroDVD, and an expected-text manifest
   without contacting Plex or launching a player. `SubtitleTextDecoderTests`
@@ -3612,6 +3675,9 @@ Plex clients do. There is no app setting: the server decides.
   `UserPreferences.subtitleFontSize`, both settings views, and
   `PlayerViewModel.selectSubtitleFontSize` with the pickers in
   `PlayerControlsSharedViews`/`PlayerView`.
+- VLCKit CJK subtitle fallback: `Playback/DuskVLCFontFallback.*` and
+  `Resources/Fonts/NotoSansCJK-Regular.ttc` (see "Subtitle character sets,
+  fonts, and direction").
 - Video enhancement: `Playback/VideoEnhancement*.swift`,
   `Playback/VideoEnhancementShaders.metal`, and
   `Playback/DuskVLCRawVideoOutput.*`.

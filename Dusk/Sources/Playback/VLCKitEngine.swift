@@ -514,7 +514,19 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     /// clock drift caused the cyclic audio dropouts documented in
     /// docs/audio-silence-postmortem.md) does not exist on this branch, so no
     /// `--aout` pin or A/B toggle is needed.
+    /// CJK subtitle fallback to the bundled Noto Sans CJK instead of PingFang,
+    /// which libvlc's FreeType cannot open (#109, #85). See
+    /// DuskVLCFontFallback.h. Installed once, before the shared library.
+    nonisolated static let isCJKSubtitleFallbackActive: Bool = {
+        let active = DuskVLCFontFallback.install()
+        if !active {
+            vlcKitEngineLogger.error("VLCKit CJK subtitle fallback unavailable")
+        }
+        return active
+    }()
+
     nonisolated(unsafe) private static let sharedLibrary: VLCLibrary = {
+        _ = isCJKSubtitleFallbackActive
         let library = VLCLibrary(options: [])
         library.loggers = [VLCLibraryLogBridge.shared]
         return library
