@@ -201,6 +201,11 @@ struct MediaVersion: Sendable, Identifiable {
     let bitrate: Int?
     let duration: Int?
     let optimizedForStreaming: Int?
+    /// The server's own name for this version, set only when it tells it apart
+    /// from its siblings: Jellyfin names alternate versions from the file
+    /// suffix (`Movie (2000) - Director's Cut.mkv` → "Director's Cut").
+    /// Plex versions have none (Plex editions are separate items).
+    let name: String?
 
     var parts: [MediaPart]
 
@@ -229,6 +234,7 @@ struct MediaVersion: Sendable, Identifiable {
         bitrate: Int?,
         duration: Int?,
         optimizedForStreaming: Int?,
+        name: String? = nil,
         parts: [MediaPart]
     ) {
         self.id = id
@@ -244,6 +250,7 @@ struct MediaVersion: Sendable, Identifiable {
         self.bitrate = bitrate
         self.duration = duration
         self.optimizedForStreaming = optimizedForStreaming
+        self.name = name
         self.parts = parts
     }
 }

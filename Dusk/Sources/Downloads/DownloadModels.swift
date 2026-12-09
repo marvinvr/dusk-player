@@ -226,7 +226,7 @@ struct DownloadedMediaRecord: Codable, Sendable, Identifiable, Hashable {
             id: media.id, container: media.container, videoCodec: media.videoCodec, audioCodec: media.audioCodec,
             videoResolution: media.videoResolution, videoProfile: media.videoProfile, audioProfile: media.audioProfile,
             audioChannels: media.audioChannels, width: media.width, height: media.height, bitrate: media.bitrate,
-            duration: media.duration, optimizedForStreaming: media.optimizedForStreaming, parts: [part]
+            duration: media.duration, optimizedForStreaming: media.optimizedForStreaming, name: media.name, parts: [part]
         ), part)
     }
     var relativeVideoPath: String?

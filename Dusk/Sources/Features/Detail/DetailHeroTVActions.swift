@@ -109,7 +109,8 @@ private struct DetailHeroTVIconRowLayout: Layout {
 struct DetailHeroVersionDropdown<ID: Hashable>: View {
     struct Option: Identifiable {
         let id: ID
-        /// Short label: resolution + HDR/DV (`MediaTextFormatter.playbackVersionTitle`).
+        /// Short label: the version's name, else resolution + HDR/DV
+        /// (`MediaTextFormatter.playbackVersionTitle`).
         let title: String
         /// The Play Version details line; its first part (the size) tells
         /// versions with the same short title apart in the menu.

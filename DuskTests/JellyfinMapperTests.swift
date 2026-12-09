@@ -392,4 +392,56 @@ struct JellyfinMapperTests {
         #expect(videos.filter { $0.type?.matches(.video) == true }
             .allSatisfy { JellyfinItemMapper.map($0, serverID: nil).isClip })
     }
+
+    // MARK: Version names (#110)
+
+    /// Sources in the 12.4 shape: alternate versions are named from the file
+    /// suffix, a lone version from its whole file name.
+    private func sources(_ entries: [(name: String, height: Int)]) throws -> [JellyfinMediaSourceDTO] {
+        let json = entries.enumerated().map { index, entry in
+            """
+            {"Id": "\(String(repeating: String(index + 1), count: 32))", "Name": "\(entry.name)",
+             "Path": "/data/movies/Movie (2000) - \(entry.name).mkv", "Container": "mkv",
+             "MediaStreams": [{"Type": "Video", "Index": 0, "Codec": "h264",
+                               "Width": \(entry.height * 16 / 9), "Height": \(entry.height)}]}
+            """
+        }
+        return try JSONDecoder().decode([JellyfinMediaSourceDTO].self, from: Data("[\(json.joined(separator: ","))]".utf8))
+    }
+
+    @Test("named versions keep their suffix name; quality moves to the detail")
+    func namedVersions() throws {
+        let versions = JellyfinMediaMapper.map(
+            try sources([("directors cut", 2160), ("theatrical", 1080)]), itemID: "ab"
+        )
+        #expect(versions.map(\.name) == ["directors cut", "theatrical"])
+        #expect(versions.map(MediaTextFormatter.playbackVersionTitle) == ["directors cut", "theatrical"])
+        #expect(MediaTextFormatter.playbackVersionDetail(versions[0])?.hasPrefix("4K · ") == true)
+        #expect(MediaTextFormatter.playbackVersionDetail(versions[1])?.hasPrefix("1080p · ") == true)
+    }
+
+    @Test("names that add nothing are dropped", arguments: [
+        // jellyfin-demo "Dusk Two Versions": the suffixes are resolutions.
+        [("2160p", 2160), ("1080p", 1080)],
+        // The same name twice tells nothing apart.
+        [("Extended", 2160), ("extended", 1080)],
+        // One version: Jellyfin names it after the file.
+        [("Movie (2000)", 1080)],
+    ])
+    func meaninglessNames(_ entries: [(String, Int)]) throws {
+        let versions = JellyfinMediaMapper.map(try sources(entries.map { (name: $0.0, height: $0.1) }), itemID: "ab")
+        #expect(versions.allSatisfy { $0.name == nil })
+        #expect(versions.allSatisfy { !MediaTextFormatter.playbackVersionTitle($0).lowercased().contains("movie") })
+    }
+
+    @Test("a resolution-named sibling keeps the quality title")
+    func mixedNames() {
+        #expect(JellyfinMediaMapper.versionNames(["Director's Cut", "1080p"]) == ["Director's Cut", nil])
+    }
+
+    @Test("a shared whole-file-name prefix is stripped")
+    func fileNamePrefix() {
+        #expect(JellyfinMediaMapper.versionNames(["Movie (2000) - Director's Cut", "Movie (2000) - Theatrical"])
+            == ["Director's Cut", "Theatrical"])
+    }
 }

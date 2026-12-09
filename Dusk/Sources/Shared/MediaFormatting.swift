@@ -189,9 +189,16 @@ enum MediaTextFormatter {
         }
     }
 
-    /// Play Version item title: resolution plus dynamic range, nothing else
-    /// ("4K · Dolby Vision", "1080p"). SDR goes unsaid.
+    /// Play Version item title: the version's own name when the server gives
+    /// it one ("Director's Cut", Jellyfin), else resolution plus dynamic
+    /// range, nothing else ("4K · Dolby Vision", "1080p"). SDR goes unsaid.
     static func playbackVersionTitle(_ media: MediaVersion) -> String {
+        if let name = media.name?.nilIfEmpty { return name }
+        return playbackVersionQuality(media) ?? "Version \(media.id)"
+    }
+
+    /// Resolution plus dynamic range ("4K · Dolby Vision"), nil when unknown.
+    private static func playbackVersionQuality(_ media: MediaVersion) -> String? {
         var parts = [playbackVersionResolution(media)].compactMap { $0 }
         if let video = media.parts.flatMap(\.streams).first(where: { $0.kind == .video }) {
             if video.dolbyVision?.present == true || video.dolbyVision?.profile != nil {
@@ -200,13 +207,18 @@ enum MediaTextFormatter {
                 parts.append(StreamResolver.hdrVideoLabel(for: media))
             }
         }
-        return parts.isEmpty ? "Version \(media.id)" : parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// Play Version item secondary text: size first, then codecs, container,
     /// bitrate, Optimized and the owning library when copies span libraries.
+    /// A named version leads with the resolution and dynamic range its title
+    /// would otherwise show.
     static func playbackVersionDetail(_ media: MediaVersion, library: String? = nil) -> String? {
         var parts: [String] = []
+        if media.name?.nilIfEmpty != nil, let quality = playbackVersionQuality(media) {
+            parts.append(quality)
+        }
         let sizes = media.parts.compactMap(\.size)
         if sizes.count == media.parts.count, !sizes.isEmpty, sizes.allSatisfy({ $0 > 0 }) {
             parts.append(ByteCountFormatter.string(fromByteCount: Int64(sizes.reduce(0, +)), countStyle: .file))

@@ -23,12 +23,14 @@ import Foundation
 enum JellyfinMediaMapper {
     // MARK: Versions
 
-    /// Every version of `itemID`, in server order.
+    /// Every version of `itemID`, in server order. With several versions each
+    /// keeps its Jellyfin name (`versionNames`).
     static func map(_ sources: [JellyfinMediaSourceDTO], itemID: String) -> [MediaVersion] {
-        sources.map { map($0, itemID: itemID) }
+        let names = versionNames(sources.map(\.name))
+        return zip(sources, names).map { map($0, itemID: itemID, name: $1) }
     }
 
-    static func map(_ source: JellyfinMediaSourceDTO, itemID: String) -> MediaVersion {
+    static func map(_ source: JellyfinMediaSourceDTO, itemID: String, name: String? = nil) -> MediaVersion {
         let itemID = JellyfinID.normalized(itemID)
         let sourceID = JellyfinID.normalized(source.id)
         let container = JellyfinCodecAliases.container(source.container, path: source.path)
@@ -65,8 +67,52 @@ enum JellyfinMediaMapper {
             bitrate: kilobits(source.bitrate),
             duration: duration,
             optimizedForStreaming: nil,
+            name: name,
             parts: [part]
         )
+    }
+
+    /// The names worth showing for an item's versions, one per source (nil =
+    /// none). Jellyfin names an alternate version from its file suffix
+    /// (`Movie (2000) - Director's Cut.mkv` → "Director's Cut") and a lone
+    /// version from its file name, so a name only means something next to
+    /// siblings. Dropped:
+    /// - everything when there is one version, or when the names do not
+    ///   tell the versions apart;
+    /// - a bare resolution ("2160p", "4K"): the title already says it;
+    /// - a shared `"… - "` prefix, for servers that name every source after
+    ///   its whole file name.
+    static func versionNames(_ raw: [String?]) -> [String?] {
+        guard raw.count > 1 else { return raw.map { _ in nil } }
+        var names = raw.map { $0?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty }
+        let present = names.compactMap { $0 }
+        if present.count == names.count, let prefix = sharedDashPrefix(present) {
+            names = names.map { $0.map { String($0.dropFirst(prefix.count)) }?.nilIfEmpty }
+        }
+        names = names.map { name in
+            guard let name, !isResolutionOnly(name) else { return nil }
+            return name
+        }
+        guard Set(names.map { $0?.lowercased() }).count > 1 else { return names.map { _ in nil } }
+        return names
+    }
+
+    /// The longest prefix ending in `" - "` that every name starts with.
+    private static func sharedDashPrefix(_ names: [String]) -> String? {
+        guard let first = names.first else { return nil }
+        var best: String?
+        var searchStart = first.startIndex
+        while let range = first.range(of: " - ", range: searchStart..<first.endIndex) {
+            let candidate = String(first[..<range.upperBound])
+            guard names.allSatisfy({ $0.hasPrefix(candidate) }) else { break }
+            best = candidate
+            searchStart = range.upperBound
+        }
+        return best
+    }
+
+    private static func isResolutionOnly(_ name: String) -> Bool {
+        name.range(of: #"^(\d{3,4}[pi]|[48]k|uhd|fhd|hd|sd)$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// `/Videos/{itemId}/stream?static=true&mediaSourceId={id}`: the direct-play
