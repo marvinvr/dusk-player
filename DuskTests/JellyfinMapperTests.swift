@@ -439,6 +439,16 @@ struct JellyfinMapperTests {
         #expect(JellyfinMediaMapper.versionNames(["Director's Cut", "1080p"]) == ["Director's Cut", nil])
     }
 
+    @Test("the base file's name next to a suffixed version is dropped")
+    func baseFileName() {
+        let names = JellyfinMediaMapper.versionNames(
+            ["Movie (2000)", "Director's Cut"],
+            paths: ["/data/movies/Movie (2000)/Movie (2000).mkv",
+                    "/data/movies/Movie (2000)/Movie (2000) - Director's Cut.mkv"]
+        )
+        #expect(names == [nil, "Director's Cut"])
+    }
+
     @Test("a shared whole-file-name prefix is stripped")
     func fileNamePrefix() {
         #expect(JellyfinMediaMapper.versionNames(["Movie (2000) - Director's Cut", "Movie (2000) - Theatrical"])

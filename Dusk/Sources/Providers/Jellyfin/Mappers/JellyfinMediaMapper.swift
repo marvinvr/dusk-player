@@ -26,7 +26,7 @@ enum JellyfinMediaMapper {
     /// Every version of `itemID`, in server order. With several versions each
     /// keeps its Jellyfin name (`versionNames`).
     static func map(_ sources: [JellyfinMediaSourceDTO], itemID: String) -> [MediaVersion] {
-        let names = versionNames(sources.map(\.name))
+        let names = versionNames(sources.map(\.name), paths: sources.map(\.path))
         return zip(sources, names).map { map($0, itemID: itemID, name: $1) }
     }
 
@@ -80,11 +80,18 @@ enum JellyfinMediaMapper {
     /// - everything when there is one version, or when the names do not
     ///   tell the versions apart;
     /// - a bare resolution ("2160p", "4K"): the title already says it;
+    /// - the file name itself, the base file's name next to a suffixed one
+    ///   (`Movie (2000).mkv` beside `Movie (2000) - Director's Cut.mkv`);
     /// - a shared `"… - "` prefix, for servers that name every source after
     ///   its whole file name.
-    static func versionNames(_ raw: [String?]) -> [String?] {
+    static func versionNames(_ raw: [String?], paths: [String?] = []) -> [String?] {
         guard raw.count > 1 else { return raw.map { _ in nil } }
-        var names = raw.map { $0?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty }
+        var names = raw.enumerated().map { index, name -> String? in
+            guard let name = name?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else { return nil }
+            let path = index < paths.count ? paths[index] : nil
+            let stem = path.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension }
+            return stem?.caseInsensitiveCompare(name) == .orderedSame ? nil : name
+        }
         let present = names.compactMap { $0 }
         if present.count == names.count, let prefix = sharedDashPrefix(present) {
             names = names.map { $0.map { String($0.dropFirst(prefix.count)) }?.nilIfEmpty }

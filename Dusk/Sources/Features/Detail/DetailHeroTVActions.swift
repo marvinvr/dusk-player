@@ -165,7 +165,8 @@ struct DetailHeroVersionDropdown<ID: Hashable>: View {
     }
 
     /// tvOS menus show one line, so a short title shared by two versions
-    /// gets the first detail (the size) to tell them apart.
+    /// gets the first detail (the size; the quality for a named version) to
+    /// tell them apart.
     private func menuTitle(_ option: Option) -> String {
         guard options.filter({ $0.title == option.title }).count > 1,
               let first = option.detail?.components(separatedBy: " · ").first,
