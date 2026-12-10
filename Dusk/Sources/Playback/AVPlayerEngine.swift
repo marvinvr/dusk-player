@@ -2474,8 +2474,13 @@ fileprivate struct CueOverlayState: Equatable {
 /// `SubtitlePlacement`: at rest near the bottom of the view (in a letterboxed
 /// film's bar), above the controls or the Up Next poster while they show.
 private struct CueOverlay: View {
-    /// The renderer's text height at 100%, as a fraction of the picture.
+    /// The renderer's text height at 100%, as a fraction of the picture,
+    /// matched to AVPlayer's own captions (tvOS draws them larger).
+    #if os(tvOS)
+    private static let fontHeight = 0.053
+    #else
     private static let fontHeight = 0.047
+    #endif
 
     let engine: AVPlayerEngine
     @State private var textHeight: CGFloat = 0
