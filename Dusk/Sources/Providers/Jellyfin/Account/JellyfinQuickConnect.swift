@@ -104,6 +104,7 @@ final class JellyfinQuickConnectSession {
             phase = .disabled
             return nil
         }
+        let error = JellyfinSignInFlow.Failure.localNetworkDenial(in: error) ?? error
         failure = error
         phase = .failed(error.localizedDescription)
         return nil

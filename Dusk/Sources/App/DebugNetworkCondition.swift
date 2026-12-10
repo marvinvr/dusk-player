@@ -14,6 +14,10 @@ import Network
 /// - `refuse`: the route is there and every host refuses the connection.
 /// - `plextv`: only plex.tv (or the screenshot-mode stand-in) refuses; servers
 ///   answer, as on a LAN without internet.
+/// - `localdenied`: Local Network access is off. LAN hosts
+///   (`LocalNetworkAccess.requiresPermission`) fail with
+///   `notConnectedToInternet` and a "Local network prohibited" path, as iOS
+///   does; `LocalNetworkGate` answers denied. Everything else works.
 ///
 /// Covers the Plex and Jellyfin sessions, artwork and `URLSession.shared`.
 /// Local files, VLCKit's own sockets and the background download session
@@ -23,6 +27,7 @@ enum DebugNetworkCondition: String {
     case hang
     case refuse
     case plextv
+    case localdenied
 
     static let current = UserDefaults.standard.string(forKey: "DuskDebugNetwork")
         .flatMap { DebugNetworkCondition(rawValue: $0.lowercased()) }
@@ -54,7 +59,11 @@ class DebugNetworkBlocker: URLProtocol {
         guard let condition = DebugNetworkCondition.current, let url = request.url else { return false }
         let scheme = url.scheme?.lowercased()
         guard scheme == "http" || scheme == "https" else { return false }
-        return condition != .plextv || isPlexTV(url)
+        switch condition {
+        case .plextv: return isPlexTV(url)
+        case .localdenied: return url.host.map(LocalNetworkAccess.requiresPermission(host:)) ?? false
+        default: return true
+        }
     }
 
     private static func isPlexTV(_ url: URL) -> Bool {
@@ -69,6 +78,11 @@ class DebugNetworkBlocker: URLProtocol {
         switch DebugNetworkCondition.current {
         case .offline where !Self.waitsForConnectivity:
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+        case .localdenied:
+            client?.urlProtocol(self, didFailWithError: URLError(
+                .notConnectedToInternet,
+                userInfo: [LocalNetworkAccess.pathKey: "unsatisfied (Local network prohibited), interface: en0[802.11]"]
+            ))
         case .refuse, .plextv:
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
         default:

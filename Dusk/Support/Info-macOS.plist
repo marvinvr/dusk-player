@@ -40,7 +40,7 @@
 		<string>_plexmediasvr._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Dusk uses your local network to connect to Plex and Seerr servers on your network.</string>
+	<string>Dusk uses your local network to connect to media servers on your network.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>

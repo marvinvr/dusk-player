@@ -90,6 +90,16 @@ struct ServerAvailabilityStateView: View {
             FeatureErrorView(message: message) {
                 Task { await connections.refresh() }
             }
+            #if os(iOS)
+            if message == LocalNetworkAccess.deniedMessage {
+                LocalNetworkSettingsButton()
+                    .font(.headline)
+                    .foregroundStyle(Color.duskTextPrimary)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 12)
+                    .background(Color.duskSurface, in: Capsule())
+            }
+            #endif
             serverPriorityButton("Server Priority")
         }
         #endif

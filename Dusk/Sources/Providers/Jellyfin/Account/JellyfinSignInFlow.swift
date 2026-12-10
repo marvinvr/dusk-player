@@ -63,6 +63,9 @@ struct JellyfinSignInFlow: SignInFlow {
         case userUnavailable
         /// Add Server only: the server is in Dusk already.
         case serverAlreadyAdded
+        /// A LAN address failed because Dusk has no Local Network access
+        /// (`LocalNetworkAccess`). `cause` is the transport error's.
+        case localNetworkDenied(cause: AnalyticsErrorCause? = nil)
 
         var errorDescription: String? {
             switch self {
@@ -73,6 +76,7 @@ struct JellyfinSignInFlow: SignInFlow {
             case .wrongPassword: "Incorrect password."
             case .userUnavailable: "That user is no longer available."
             case .serverAlreadyAdded: "This server is already in Dusk."
+            case .localNetworkDenied: LocalNetworkAccess.deniedMessage
             }
         }
 
@@ -89,8 +93,24 @@ struct JellyfinSignInFlow: SignInFlow {
             case .wrongPassword: cause = AnalyticsErrorCause(kind: .wrongPassword)
             case .userUnavailable: cause = AnalyticsErrorCause(kind: .userUnavailable)
             case .serverAlreadyAdded: cause = AnalyticsErrorCause(kind: .serverAlreadyAdded)
+            case let .localNetworkDenied(underlying): cause = LocalNetworkAccess.deniedCause(underlying)
             }
             return cause
+        }
+
+        var isLocalNetworkDenied: Bool {
+            if case .localNetworkDenied = self { return true }
+            return false
+        }
+
+        /// `error` as denied Local Network access, when it is one: this
+        /// failure, or a request whose network path said so.
+        static func localNetworkDenial(in error: any Error) -> Failure? {
+            if let failure = error as? Failure { return failure.isLocalNetworkDenied ? failure : nil }
+            if case let .transport(_, _, cause)? = error as? JellyfinError, cause?.kind == .localNetworkDenied {
+                return .localNetworkDenied(cause: cause)
+            }
+            return nil
         }
     }
 
@@ -109,13 +129,34 @@ struct JellyfinSignInFlow: SignInFlow {
         let identity = JellyfinClientIdentity.dusk(deviceID: deviceID)
         let transport = account.sessions.probeTransport
 
-        let outcomes = await Self.race(candidates, grace: Self.preferenceGrace) { url in
-            await Self.probePublicInfo(baseURL: url, identity: identity, transport: transport)
+        // A LAN address: ask now, so the Local Network prompt is up while
+        // the first probe runs (which fails until it is answered).
+        let gate: Task<LocalNetworkGate.Status?, Never>? = LocalNetworkAccess.requiresPermission(anyOf: candidates)
+            ? Task { await LocalNetworkGate.connectionStatus(forAnyOf: candidates.compactMap(\.host)) }
+            : nil
+        let probeAll = {
+            await Self.race(candidates, grace: Self.preferenceGrace) { url in
+                await Self.probePublicInfo(baseURL: url, identity: identity, transport: transport)
+            }
+        }
+
+        var outcomes = await probeAll()
+        var gateStatus: LocalNetworkGate.Status?
+        if !outcomes.contains(where: { $0?.info != nil }), let gate {
+            let status = await gate.value
+            gateStatus = status
+            // Allowed just now, in the prompt the first probe ran into.
+            if status == .allowed, Self.hitPrompt(outcomes, candidates: candidates) {
+                outcomes = await probeAll()
+            }
         }
 
         guard let index = outcomes.firstIndex(where: { $0?.info != nil }),
               let info = outcomes[index]?.info else {
             if outcomes.contains(where: { $0?.isOtherServer == true }) { throw Failure.notJellyfin }
+            if let cause = Self.localNetworkDenial(outcomes, candidates: candidates, gate: gateStatus) {
+                throw Failure.localNetworkDenied(cause: cause)
+            }
             let failed = outcomes.lazy.compactMap { $0 }.first { $0.failure != nil }
             throw Failure.unreachable(failed?.failure ?? "Could not reach this server.", cause: failed?.cause)
         }
@@ -132,6 +173,35 @@ struct JellyfinSignInFlow: SignInFlow {
             hasQuickConnectPage: quickConnectEnabled ? await webClient : false,
             deviceID: deviceID
         )
+    }
+
+    /// The cause of the first probe that failed because Local Network access
+    /// is off, or nil when none did (`LocalNetworkAccess.isDenied`).
+    nonisolated static func localNetworkDenial(
+        _ outcomes: [ProbeOutcome?],
+        candidates: [URL],
+        gate: LocalNetworkGate.Status?
+    ) -> AnalyticsErrorCause? {
+        for (outcome, url) in zip(outcomes, candidates) {
+            guard let cause = outcome?.cause else { continue }
+            if LocalNetworkAccess.isDenied(
+                domain: cause.domain, code: cause.code, host: url.host ?? "",
+                pathReportsDenial: cause.kind == .localNetworkDenied, gate: gate
+            ) {
+                return cause
+            }
+        }
+        return nil
+    }
+
+    /// A LAN probe failed as "not connected", the way a request fails while
+    /// the Local Network prompt is still on screen.
+    nonisolated static func hitPrompt(_ outcomes: [ProbeOutcome?], candidates: [URL]) -> Bool {
+        zip(outcomes, candidates).contains { outcome, url in
+            guard let cause = outcome?.cause, cause.domain == NSURLErrorDomain,
+                  cause.code == URLError.notConnectedToInternet.rawValue else { return false }
+            return LocalNetworkAccess.requiresPermission(host: url.host ?? "")
+        }
     }
 
     private static func hasQuickConnectPage(client: JellyfinClient, version: String?) async -> Bool {
@@ -238,6 +308,8 @@ struct JellyfinSignInFlow: SignInFlow {
             return try await finish(result, server: server, client: client)
         } catch JellyfinError.unauthorized {
             throw Failure.wrongCredentials
+        } catch {
+            throw Failure.localNetworkDenial(in: error) ?? error
         }
     }
 

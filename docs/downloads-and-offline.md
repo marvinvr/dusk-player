@@ -499,7 +499,7 @@ bootstrap with a simulated `notConnectedToInternet` failure.
 Jellyfin's pre-pass `/Users/Me` refresh uses the probe session, so a dead
 network costs seconds before its probe fails, not the shared session's 30 s.
 
-To check these on a simulator, DEBUG `-DuskDebugNetwork offline|hang|refuse|plextv`
+To check these on a simulator, DEBUG `-DuskDebugNetwork offline|hang|refuse|plextv|localdenied`
 (`App/DebugNetworkCondition.swift`) fakes airplane mode, unpaid plane Wi-Fi (no
 answer), refused connections, or only plex.tv down, inside the app.
 

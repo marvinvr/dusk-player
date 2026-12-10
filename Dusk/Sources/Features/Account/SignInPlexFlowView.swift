@@ -154,7 +154,7 @@ struct SignInPlexFlowView: View {
         } catch {
             guard !Task.isCancelled, !isGone else { return }
             if error as? AccountRosterError != .duplicate, !(error is OtherAccount) {
-                ErrorReporter.report(.signInFailed, reason: .pinRequest, error: error)
+                ErrorReporter.reportSignInFailure(reason: .pinRequest, error: error, targetPrivate: false)
             }
             self.error = Self.message(for: error)
             isDuplicate = error as? AccountRosterError == .duplicate
@@ -760,7 +760,7 @@ struct SignInPlexFlowView: View {
             #endif
             #endif
         } catch {
-            ErrorReporter.report(.signInFailed, reason: .pinRequest, error: error)
+            ErrorReporter.reportSignInFailure(reason: .pinRequest, error: error, targetPrivate: false)
             self.error = Self.message(for: error)
             isSigningIn = false
         }
@@ -821,7 +821,7 @@ struct SignInPlexFlowView: View {
             isSigningIn = false
             linkPinCode = nil
             authURL = nil
-            ErrorReporter.report(.signInFailed, reason: .timeout)
+            ErrorReporter.reportSignInFailure(reason: .timeout, targetPrivate: false)
             error = "Sign-in timed out. Please try again."
         }
     }

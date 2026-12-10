@@ -126,14 +126,7 @@ enum SeerrServerURL {
     /// names. Loopback does not raise the prompt.
     static func requiresLocalNetworkPermission(host: String) -> Bool {
         guard let host = normalizedHost(host) else { return false }
-        if isLoopback(host) { return false }
-        if isPrivateOrLinkLocal(host) { return true }
-        if host.hasSuffix(".local") || isSingleLabel(host) { return true }
-        if host.hasSuffix(".lan") || host.hasSuffix(".home")
-            || host.hasSuffix(".internal") || host.hasSuffix(".home.arpa") {
-            return true
-        }
-        return false
+        return LocalNetworkAccess.requiresPermission(host: host)
     }
 
     static func isPrivateOrLinkLocal(_ host: String) -> Bool {

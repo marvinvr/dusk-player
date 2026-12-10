@@ -184,6 +184,9 @@ enum AnalyticsErrorKind: String, Sendable {
     case wrongPassword = "wrong_password"
     case userUnavailable = "user_unavailable"
     case serverAlreadyAdded = "server_already_added"
+    /// Local Network access is off for Dusk (`LocalNetworkAccess`); domain and
+    /// code stay the transport error's.
+    case localNetworkDenied = "local_network_denied"
 }
 
 /// An error that knows its reportable cause better than its own bridged
@@ -376,6 +379,10 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     /// comma-separated (`AnalyticsErrorSanitizer.connectionClasses`).
     var triedConnections: String?
     var failedConnections: String?
+    /// `sign_in_failed`: whether the server address is a LAN one that needs
+    /// Local Network access (`LocalNetworkAccess.requiresPermission`). Never
+    /// the address itself.
+    var targetPrivate: Bool?
     var media = AnalyticsMediaProfile()
     /// The engine's own state when it happened (`ErrorReporter` fills it in).
     var diagnostics = AnalyticsPlaybackDiagnostics()
@@ -483,6 +490,7 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         put("provider", provider?.rawValue)
         put("tried", triedConnections)
         put("failed", failedConnections)
+        put("target_private", targetPrivate.map { $0 ? "true" : "false" })
         put("engine", media.engine)
         put("delivery", media.delivery)
         put("network", media.network)
@@ -897,6 +905,14 @@ enum ErrorReporter {
         }
         if let diagnostics = playbackDiagnostics?() { report.diagnostics = diagnostics }
         return report
+    }
+
+    /// A `sign_in_failed` report. `targetPrivate`: the server is a LAN
+    /// address (`LocalNetworkAccess.requiresPermission`); plex.tv never is.
+    static func reportSignInFailure(reason: AnalyticsErrorReason, error: (any Error)? = nil, targetPrivate: Bool) {
+        var report = AnalyticsErrorReport(.signInFailed, reason: reason, error: error)
+        report.targetPrivate = targetPrivate
+        self.report(report)
     }
 
     static func report(

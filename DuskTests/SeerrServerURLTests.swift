@@ -208,7 +208,7 @@ struct SeerrLiveConnectionTests {
         ]
         let session = makeSession()
         defer { session.session.invalidateAndCancel() }
-        let permission = await SeerrLocalNetworkGate.status(for: host)
+        let permission = await LocalNetworkGate.status(for: host)
         for raw in variants {
             let resolved = try await SeerrProbe.resolve(
                 rawURL: raw,

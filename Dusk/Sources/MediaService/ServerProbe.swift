@@ -194,6 +194,76 @@ struct ConnectionReport: Sendable, Identifiable {
 }
 
 extension ConnectionReport {
+    /// The failed candidates denied Local Network access could explain (a
+    /// LAN host, a transport failure), or that the path said were denied.
+    var localNetworkSuspects: [Int] {
+        entries.indices.filter { index in
+            guard case let .failed(_, cause?) = entries[index].outcome else { return false }
+            if cause.kind == .localNetworkDenied { return true }
+            return LocalNetworkAccess.isSuspect(
+                domain: cause.domain, code: cause.code, host: entries[index].url.host ?? ""
+            )
+        }
+    }
+
+    /// A LAN candidate failed as "not connected", the way a request fails
+    /// while the Local Network prompt is still on screen.
+    var hitLocalNetworkPrompt: Bool {
+        localNetworkSuspects.contains { index in
+            guard case let .failed(_, cause?) = entries[index].outcome else { return false }
+            return cause.code == URLError.notConnectedToInternet.rawValue
+        }
+    }
+
+    /// The report with its denied candidates marked (`local_network_denied`).
+    func markingLocalNetworkDenied(gate: LocalNetworkGate.Status?) -> ConnectionReport {
+        var report = self
+        for index in localNetworkSuspects {
+            guard case let .failed(reason, cause?) = entries[index].outcome,
+                  LocalNetworkAccess.isDenied(
+                    domain: cause.domain, code: cause.code, host: entries[index].url.host ?? "",
+                    pathReportsDenial: cause.kind == .localNetworkDenied, gate: gate
+                  ) else { continue }
+            report.entries[index].outcome = .failed(reason, cause: LocalNetworkAccess.deniedCause(cause))
+        }
+        return report
+    }
+
+    var hasLocalNetworkDenial: Bool {
+        entries.contains {
+            if case let .failed(_, cause?) = $0.outcome { return cause.kind == .localNetworkDenied }
+            return false
+        }
+    }
+}
+
+extension ConnectionSelector.Selection {
+    /// A selection that found nothing, checked against Local Network access
+    /// (`LocalNetworkGate`): a candidate denied access fails with
+    /// `LocalNetworkAccess.deniedMessage`. `reselect` runs when access was
+    /// allowed just now, in the prompt the first pass ran into. Only on
+    /// failure, so a working server never waits for the gate.
+    static func checkingLocalNetwork(
+        _ selection: Self,
+        gate: ([String]) async -> LocalNetworkGate.Status? = LocalNetworkGate.connectionStatus(forAnyOf:),
+        reselect: () async -> Self
+    ) async -> Self {
+        guard case .failed = selection.resolution else { return selection }
+        let suspects = selection.report.localNetworkSuspects
+        guard !suspects.isEmpty else { return selection }
+        let gate = await gate(suspects.compactMap { selection.report.entries[$0].url.host })
+        if gate == .allowed, selection.report.hitLocalNetworkPrompt {
+            return await reselect()
+        }
+        let report = selection.report.markingLocalNetworkDenied(gate: gate)
+        guard report.hasLocalNetworkDenial else { return selection }
+        var marked = report
+        marked.result = "Nothing reachable: Local Network access is off"
+        return Self(resolution: .failed(LocalNetworkAccess.deniedMessage), report: marked)
+    }
+}
+
+extension ConnectionReport {
     /// The anonymous `connection_failed` report for this selection: which
     /// candidate classes were tried and failed, how many, and the failure of
     /// the best-ranked failed candidate (the one that would have been
@@ -424,7 +494,7 @@ enum ConnectionSelector {
         } catch let error as URLError where error.code == .cancelled {
             return .skipped
         } catch let error as URLError {
-            return .failed(describe(error), cause: AnalyticsErrorCause(error: error))
+            return .failed(describe(error), cause: LocalNetworkAccess.cause(of: error))
         } catch {
             return .failed(error.localizedDescription, cause: AnalyticsErrorCause(error: error))
         }

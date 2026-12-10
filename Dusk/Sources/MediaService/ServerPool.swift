@@ -693,11 +693,14 @@ final class ServerPool {
     }
 
     private nonisolated static func resolve(_ work: ProbeWork, session: URLSession) async -> ConnectionSelector.Selection {
-        await ConnectionSelector.select(
-            candidates: work.candidates, serverID: work.serverID, serverName: work.name,
-            token: work.token, headers: work.headers, session: session, trigger: work.trigger,
-            probe: work.probe
-        )
+        let select = {
+            await ConnectionSelector.select(
+                candidates: work.candidates, serverID: work.serverID, serverName: work.name,
+                token: work.token, headers: work.headers, session: session, trigger: work.trigger,
+                probe: work.probe
+            )
+        }
+        return await .checkingLocalNetwork(await select(), reselect: select)
     }
 
     private enum WorkResolution {

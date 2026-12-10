@@ -202,9 +202,9 @@ final class SeerrService {
 
     func resolveServerURL(serverURLString: String) async throws -> URL {
         let candidates = try SeerrServerURL.candidates(from: serverURLString)
-        let permission: SeerrLocalNetworkGate.Status
+        let permission: LocalNetworkGate.Status
         if let host = candidates.first?.host {
-            permission = await SeerrLocalNetworkGate.status(for: host)
+            permission = await LocalNetworkGate.status(for: host)
         } else {
             permission = .notRequired
         }

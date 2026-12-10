@@ -48,6 +48,16 @@ struct SignInJellyfinFlowView: View {
 
     var body: some View {
         content
+            #if DEBUG
+            .task {
+                // `-DuskSignInAddress <address>` (with `-DuskSignInFlow
+                // jellyfin`): submits it at launch, for simulator screenshots.
+                guard address.isEmpty, path.isEmpty,
+                      let debugAddress = UserDefaults.standard.string(forKey: "DuskSignInAddress") else { return }
+                address = debugAddress
+                submitAddress()
+            }
+            #endif
     }
 
     // MARK: - Actions
@@ -66,9 +76,9 @@ struct SignInJellyfinFlowView: View {
                 path = [server.quickConnectEnabled ? .quickConnect(server) : .credentials(server)]
             } catch {
                 if !Self.isAddressMistake(error) {
-                    ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
+                    Self.report(.jellyfinSignIn, error, target: JellyfinAddress.candidates(for: address))
                 }
-                self.error = error.localizedDescription
+                self.error = Self.message(for: error)
                 #if !os(tvOS)
                 focusedField = .address
                 #endif
@@ -91,9 +101,9 @@ struct SignInJellyfinFlowView: View {
                 try await complete(result)
             } catch {
                 if !Self.isUnreported(error) {
-                    ErrorReporter.report(.signInFailed, reason: .jellyfinSignIn, error: error)
+                    Self.report(.jellyfinSignIn, error, target: [server.baseURL])
                 }
-                self.error = error.localizedDescription
+                self.error = Self.message(for: error)
                 #if !os(tvOS)
                 focusedField = .password
                 #endif
@@ -106,6 +116,24 @@ struct SignInJellyfinFlowView: View {
     private static func isUnreported(_ error: any Error) -> Bool {
         guard let failure = error as? JellyfinSignInFlow.Failure else { return false }
         return failure == .wrongCredentials || failure == .serverAlreadyAdded
+    }
+
+    /// A `sign_in_failed` report, with whether the server is on the LAN
+    /// (`target_private`), never its address.
+    private static func report(_ reason: AnalyticsErrorReason, _ error: any Error, target: [URL]) {
+        ErrorReporter.reportSignInFailure(
+            reason: reason, error: error, targetPrivate: LocalNetworkAccess.requiresPermission(anyOf: target)
+        )
+    }
+
+    private static func message(for error: any Error) -> String {
+        (JellyfinSignInFlow.Failure.localNetworkDenial(in: error) ?? error).localizedDescription
+    }
+
+    /// The error is denied Local Network access: iOS offers Open Settings.
+    private var needsLocalNetwork: Bool {
+        error == LocalNetworkAccess.deniedMessage
+            || quickConnect?.phase == .failed(LocalNetworkAccess.deniedMessage)
     }
 
     private static func isAddressMistake(_ error: any Error) -> Bool {
@@ -131,7 +159,7 @@ struct SignInJellyfinFlowView: View {
             if session.phase == .disabled {
                 path = [.credentials(server)]
             } else if let failure = session.failure {
-                ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: failure)
+                Self.report(.jellyfinQuickConnect, failure, target: [server.baseURL])
             }
             return
         }
@@ -139,9 +167,9 @@ struct SignInJellyfinFlowView: View {
             try await complete(result)
         } catch {
             if !Self.isUnreported(error) {
-                ErrorReporter.report(.signInFailed, reason: .jellyfinQuickConnect, error: error)
+                Self.report(.jellyfinQuickConnect, error, target: [server.baseURL])
             }
-            self.error = error.localizedDescription
+            self.error = Self.message(for: error)
         }
     }
 
@@ -657,6 +685,11 @@ struct SignInJellyfinFlowView: View {
                         .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
                 }
+
+                if needsLocalNetwork {
+                    LocalNetworkSettingsButton()
+                        .font(.callout.weight(.semibold))
+                }
             }
 
             Spacer()
@@ -706,8 +739,14 @@ struct SignInJellyfinFlowView: View {
     @ViewBuilder
     private var errorFooter: some View {
         if let error {
-            Text(error)
-                .foregroundStyle(.red)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(error)
+                    .foregroundStyle(.red)
+                if needsLocalNetwork {
+                    LocalNetworkSettingsButton()
+                        .font(.footnote.weight(.semibold))
+                }
+            }
         }
     }
 

@@ -80,7 +80,7 @@ struct JellyfinClient: Sendable {
             throw JellyfinError.transport(
                 code: error.code.rawValue,
                 description: error.localizedDescription,
-                cause: AnalyticsErrorCause(error: error)
+                cause: LocalNetworkAccess.cause(of: error)
             )
         } catch let error as JellyfinError {
             throw error

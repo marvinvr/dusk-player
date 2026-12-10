@@ -400,6 +400,19 @@ reach his server on build 76):
   request already moved the server it just retries there. Recovery falls back
   to the stored server snapshot when plex.tv is unreachable, and so does a
   whole pass (`connectAllServers`), so a LAN-only network still connects.
+- **Local Network permission** (iOS/tvOS; `MediaService/LocalNetworkAccess.swift`,
+  `LocalNetworkGate.swift`): denied access fails LAN requests with -1009,
+  exactly like airplane mode. Only when a selection *fails* and a LAN
+  candidate failed with a transport error does `ServerPool.resolve` ask the
+  gate (`Selection.checkingLocalNetwork`): allowed after a -1009 (the prompt
+  the first pass ran into) re-selects once; denied (or the request's path
+  said "Local network prohibited") fails with `LocalNetworkAccess.deniedMessage`,
+  which `ServerAvailabilityStateView` pairs with Open Settings on iOS. A
+  working server never waits for the gate. Jellyfin's address step
+  (`JellyfinSignInFlow.connect`) starts the gate alongside the probe for a
+  LAN address, so the prompt shows on first sign-in, and maps the same way
+  (`Failure.localNetworkDenied`). macOS skips the gate. Simulate with
+  `-DuskDebugNetwork localdenied`.
 - **Network change** (`ServerConnectionCoordinator`, `NWPathMonitor`): any
   change of interfaces/types (`utun` = VPN, Wi-Fi ↔ cellular), gateways or
   `isExpensive` forces a full re-selection.

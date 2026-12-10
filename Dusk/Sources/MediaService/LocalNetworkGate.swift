@@ -6,40 +6,68 @@ import UIKit
 import AppKit
 #endif
 
-/// Triggers the iOS/tvOS Local Network prompt before a LAN Seerr connection.
+/// Triggers the iOS/tvOS Local Network prompt and tells whether access is
+/// allowed, before or after a connection to a LAN server (Seerr, sign-in,
+/// server connection; see `LocalNetworkAccess`).
 ///
 /// A Bonjour browse of the Plex service already declared in the app's
 /// Info.plist is what makes the system show the prompt. `kDNSServiceErr_PolicyDenied`
 /// (-65570) means the prompt is up or the user has already denied it. A working
 /// HTTP connection still wins: the simulator sometimes reports the DNS error
 /// even though the request is allowed.
-enum SeerrLocalNetworkGate {
+enum LocalNetworkGate {
     enum Status: Equatable, Sendable {
         case notRequired
         case allowed
         case denied
     }
 
+    /// Whether sign-in and server connections consult the gate. macOS is left
+    /// out: Dusk's Mac app does not ask for Local Network access there.
+    static var appliesToConnections: Bool {
+        #if os(macOS)
+        false
+        #else
+        true
+        #endif
+    }
+
+    /// The gate for sign-in and server connections: nil where it does not
+    /// apply (`appliesToConnections`).
+    static func connectionStatus(forAnyOf hosts: [String]) async -> Status? {
+        guard appliesToConnections else { return nil }
+        return await status(forAnyOf: hosts)
+    }
+
     static func status(for host: String) async -> Status {
-        guard SeerrServerURL.requiresLocalNetworkPermission(host: host) else {
+        await status(forAnyOf: [host])
+    }
+
+    /// `.notRequired` unless one of `hosts` needs the permission. Waits while
+    /// the system prompt is on screen; a previous denial answers in about 5 s.
+    static func status(forAnyOf hosts: [String]) async -> Status {
+        guard hosts.contains(where: LocalNetworkAccess.requiresPermission(host:)) else {
             return .notRequired
         }
+        #if DEBUG
+        if DebugNetworkCondition.current == .localdenied { return .denied }
+        #endif
         return await Waiter().run()
     }
 }
 
-private final class SeerrLocalNetworkWaiter: @unchecked Sendable {
+private final class LocalNetworkWaiter: @unchecked Sendable {
     private let lock = NSLock()
     private var browser: NWBrowser?
-    private var continuation: CheckedContinuation<SeerrLocalNetworkGate.Status, Never>?
+    private var continuation: CheckedContinuation<LocalNetworkGate.Status, Never>?
     private var resumed = false
     private var sawDenial = false
     private var promptVisible = false
-    private let queue = DispatchQueue(label: "seerr.local-network")
+    private let queue = DispatchQueue(label: "dusk.local-network")
     private var denyWork: DispatchWorkItem?
     private var capWork: DispatchWorkItem?
 
-    func run() async -> SeerrLocalNetworkGate.Status {
+    func run() async -> LocalNetworkGate.Status {
         await withCheckedContinuation { continuation in
             lock.lock()
             self.continuation = continuation
@@ -139,7 +167,7 @@ private final class SeerrLocalNetworkWaiter: @unchecked Sendable {
         }
     }
 
-    private func finish(_ status: SeerrLocalNetworkGate.Status) {
+    private func finish(_ status: LocalNetworkGate.Status) {
         lock.lock()
         guard !resumed, let continuation else {
             lock.unlock()
@@ -165,9 +193,9 @@ private final class SeerrLocalNetworkWaiter: @unchecked Sendable {
     }
 }
 
-private typealias Waiter = SeerrLocalNetworkWaiter
+private typealias Waiter = LocalNetworkWaiter
 
-private extension SeerrLocalNetworkWaiter {
+private extension LocalNetworkWaiter {
     /// The system's Local Network prompt takes the app out of the active state
     /// while it is on screen (iOS/tvOS), or out of the key app (macOS).
     @MainActor
