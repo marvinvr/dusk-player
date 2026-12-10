@@ -46,12 +46,25 @@ enum PlayerOverlayLayout {
     static let bottomTrailingIgnoredSafeAreaEdges: Edge.Set = .bottom
     #endif
 
-    /// Gap between a lifted subtitle and the Up Next poster below it.
+    /// Gap between a raised subtitle and the controls or the Up Next poster
+    /// below it.
     #if os(tvOS)
     static let subtitleClearanceSpacing: CGFloat = 28
     #else
     static let subtitleClearanceSpacing: CGFloat = 10
     #endif
+
+    /// The bottom controls' top edge in global coordinates, reported by the
+    /// HUD (`reportsBottomControlsTop()`) so the session can keep subtitles
+    /// above it while the controls show (#111). The highest one wins.
+    struct BottomControlsTopKey: PreferenceKey {
+        static let defaultValue: CGFloat? = nil
+
+        static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
+            guard let next = nextValue() else { return }
+            value = min(value ?? next, next)
+        }
+    }
 
     static func skipMarkerBottomInset(controlsVisible: Bool) -> CGFloat {
         controlsVisible ? skipMarkerRaisedBottomInset : skipMarkerRestingBottomInset
@@ -570,9 +583,15 @@ private struct PlayerSessionView: View {
     @State private var viewModel: PlayerViewModel
     @State private var scrubPreviewSource: ScrubPreviewFrameSet?
     @Environment(\.displayScale) private var displayScale
-    @State private var playerContainerSize: CGSize = .zero
+    /// The engine view's frame in global coordinates: the area the picture
+    /// and its subtitles are laid out in.
+    @State private var engineViewFrame: CGRect = .zero
     @State private var playerSafeAreaInsets = EdgeInsets()
     @State private var upNextPosterCoveredHeight: CGFloat?
+    /// The HUD's bottom cluster's top edge and the safe area's bottom edge,
+    /// both in global coordinates (`PlayerOverlayLayout.BottomControlsTopKey`).
+    @State private var bottomControlsTopY: CGFloat?
+    @State private var safeAreaMaxY: CGFloat = 0
     #if os(tvOS)
     /// Owns the tvOS HUD state machine for the whole session. Lives here, not
     /// in the overlay, because the remote bridge drives it while the HUD is
@@ -607,33 +626,40 @@ private struct PlayerSessionView: View {
         self.controlsTopSafeAreaInset = PlayerOverlayLayout.capturedStatusBarTopInset
     }
 
-    /// Non-nil while the Up Next poster sits over the picture on this screen.
-    /// It does not check for a subtitle track or a cue: lifting moves only cues
-    /// being drawn, so with subtitles off or in a silent stretch nothing visible
-    /// changes, and a cue that starts under the poster is already above it.
-    /// AirPlay and Picture in Picture draw subtitles somewhere else.
-    private var subtitleClearance: SubtitleClearance? {
-        guard playback.upNextPoster != nil,
-              playback.upNextPresentation == nil,
+    /// Where subtitles sit on this screen (#111): near the bottom of the view,
+    /// clear of the safe area, and above the controls or the Up Next poster
+    /// while they show. It does not check for a subtitle track or a cue:
+    /// placing moves only cues being drawn, so with subtitles off or in a
+    /// silent stretch nothing visible changes. Nil where cues are drawn
+    /// somewhere else (AirPlay, Picture in Picture) or nothing is on screen.
+    private var subtitlePlacement: SubtitlePlacement? {
+        guard playback.upNextPresentation == nil,
               viewModel.playbackError == nil,
-              !playback.isPictureInPictureActive,
-              let upNextPosterCoveredHeight else { return nil }
+              !playback.isPictureInPictureActive else { return nil }
         #if !os(tvOS)
         guard !playback.isAirPlayPlaybackActive else { return nil }
         #endif
-        // The picture's own area: inset in fit, and the poster's height is
-        // measured from the screen bottom, below the picture area's bottom.
+        // Everything in the engine view's own points, measured from its
+        // bottom edge. The Up Next poster measures itself from the screen
+        // bottom, which is the engine view's except for iPhone portrait's
+        // fit inset (`videoInsets`).
         #if os(iOS)
-        let insets = videoInsets
+        let screenBottomInset = videoInsets.bottom
         #else
-        let insets = EdgeInsets()
+        let screenBottomInset: CGFloat = 0
         #endif
-        return SubtitleClearance(
-            containerSize: CGSize(
-                width: max(playerContainerSize.width - insets.leading - insets.trailing, 0),
-                height: max(playerContainerSize.height - insets.top - insets.bottom, 0)
-            ),
-            coveredHeight: max(upNextPosterCoveredHeight - insets.bottom, 0),
+        let engineBottom = engineViewFrame.maxY
+        var covered: CGFloat = 0
+        if playback.upNextPoster != nil, let upNextPosterCoveredHeight {
+            covered = upNextPosterCoveredHeight - screenBottomInset
+        }
+        if viewModel.showControls, let bottomControlsTopY {
+            covered = max(covered, engineBottom - bottomControlsTopY)
+        }
+        return SubtitlePlacement(
+            containerSize: engineViewFrame.size,
+            bottomSafeInset: max(engineBottom - safeAreaMaxY, 0),
+            coveredHeight: max(covered, 0),
             spacing: PlayerOverlayLayout.subtitleClearanceSpacing,
             displayScale: displayScale
         )
@@ -656,6 +682,7 @@ private struct PlayerSessionView: View {
             Color.black.ignoresSafeArea()
 
             viewModel.engineView
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { engineViewFrame = $0 }
                 #if os(iOS)
                 .padding(videoInsets)
                 #endif
@@ -777,16 +804,20 @@ private struct PlayerSessionView: View {
         // already ignores the same edge for the whole cover; this keeps the
         // session correct on its own terms.
         .ignoresSafeArea(.container, edges: PlayerOverlayLayout.ignoredStatusBarSafeAreaEdges)
-        // Measured over the whole screen; on iOS the picture keeps to the
+        // The safe area (a background does not extend past it, even with
+        // `ignoresSafeArea`) and its insets; on iOS the picture keeps to the
         // safe area unless zoomed (`PlayerOverlayLayout.videoInsets`).
         .background {
             Color.clear
                 .ignoresSafeArea()
-                .onGeometryChange(for: CGSize.self, of: { $0.size }) { playerContainerSize = $0 }
                 .onGeometryChange(for: EdgeInsets.self, of: { $0.safeAreaInsets }) { playerSafeAreaInsets = $0 }
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { safeAreaMaxY = $0 }
         }
-        .onChange(of: subtitleClearance, initial: true) { _, clearance in
-            viewModel.engine.setSubtitleClearance(clearance)
+        .onPreferenceChange(PlayerOverlayLayout.BottomControlsTopKey.self) { topY in
+            bottomControlsTopY = topY
+        }
+        .onChange(of: subtitlePlacement, initial: true) { _, placement in
+            viewModel.engine.setSubtitlePlacement(placement)
         }
         #if !os(tvOS)
         // Track the player's orientation from its own layout size (works on
@@ -1904,3 +1935,18 @@ private final class PlayerKeyboardShortcutView: UIView {
 }
 #endif
 #endif
+
+extension View {
+    /// Marks the HUD's bottom cluster (play bar, transport, settings panel):
+    /// subtitles rise above it while the controls show (#111).
+    func reportsBottomControlsTop(_ isReporting: Bool = true) -> some View {
+        background {
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: PlayerOverlayLayout.BottomControlsTopKey.self,
+                    value: isReporting ? proxy.frame(in: .global).minY : nil
+                )
+            }
+        }
+    }
+}

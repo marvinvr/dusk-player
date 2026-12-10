@@ -79,6 +79,7 @@ struct MacPlayerHUD: View {
                 Spacer(minLength: 0)
 
                 playBar
+                    .reportsBottomControlsTop()
                     .frame(maxWidth: commandTarget.isFullScreen
                         ? MacPlayerHUDLayout.fullScreenBarMaxWidth
                         : MacPlayerHUDLayout.barMaxWidth)

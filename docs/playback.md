@@ -2814,33 +2814,58 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   next episode still follows when this one really ends. With no countdown
   running Back keeps its usual job. iOS has no equivalent: the chip is a plain
   tap target with no back gesture on it.
-- **Subtitles clear the Up Next poster.** While the poster is up, `PlayerSessionView`
-  passes its covered height to `PlaybackEngine.setSubtitleClearance(_:)`, and nil
-  when it goes (also under AirPlay and Picture in Picture). `SubtitleClearance.lift`
-  subtracts letterbox bars, so a cue that already clears the poster does not
-  move. There is deliberately no cue check: only drawn cues move, so subtitles
-  off or a silent stretch show no change, and a cue starting under the poster
-  is already above it. VLCKit steps libvlc's live `sub-margin` on the vout
-  (`DuskVLCTextRenderer`; render pixels, so `max(video height, picture height on
-  screen)`). ASS/SSA tracks are never lifted on VLCKit: libass hands libvlc
-  bitmaps already placed on the frame and `sub-margin` moves every one of them,
-  so typeset signs rode up into top-pinned lines (#84 follow-up). The engine
-  checks the drawn track's codec (libvlc's `ssa`, or the sidecar's Plex codec)
-  and re-checks when the drawn track changes under the poster; bottom ASS
-  dialogue may then sit behind the poster. AVPlayer cannot move a cue on screen: a rule's line position and
-  `suppressesPlayerRendering` only apply from the next cue, and tx3g ignores
-  rules. So while lifted, `LiftedCueOverlay` draws the cues from an
-  `AVPlayerItemLegibleOutput` as plain text in the caption style. Taking over drops
-  the track for a second to clear the native cue (HLS ignores anything shorter);
-  native rendering returns at the first gap after the poster leaves. Neither
-  engine can push a cue off the picture (#84): libvlc's `SpuAreaFitInside`
-  clamps a margin-raised cue to the picture's top edge, and `LiftedCueOverlay`
-  caps its rise by the measured text height the same way (a tall cue in a
-  short picture may then overlap the poster, but stays readable). The vout's
-  pixel scale is `window.screen.scale` (libvlc 3.0.x `ios.m`), which is what
-  `displayScale` feeds in. Device unchecked: VLC on a 4K Apple TV (tvOS
-  simulators show no VLCKit picture). With Up Next During Credits off there is
-  no poster, so nothing is lifted.
+- **Subtitle placement (#111).** One rule for every engine and platform,
+  `SubtitlePlacement` (`PlaybackEngine.swift`, tested in
+  `SubtitlePlacementTests`): a text cue's bottom edge rests on the bottom of
+  the *engine view*, not of the picture, at `max(safe-area bottom, 5% of the
+  view height)` (the 60 pt overscan margin on tvOS, the home indicator on
+  iPhone), so a letterboxed film's cues use the black bar. Very tall bars
+  (iPhone portrait, a tall Mac window) cap the drop at 10% of the picture
+  height below the picture. While the controls (`viewModel.showControls`) or
+  the Up Next poster cover the bottom, the cue rises to `covered + spacing`
+  (10 pt, 28 pt on tvOS), capped at 75% of the picture, and drops back when
+  they go. `PlayerSessionView` / `MacPlayerSessionView` build it from the
+  engine view's own global frame, the safe area's bottom edge and the HUD's
+  reported top (`PlayerOverlayLayout.BottomControlsTopKey`, set by
+  `reportsBottomControlsTop()` on the iOS bottom bar, the tvOS transport or
+  settings panel, and the Mac play bar), and pass it to
+  `PlaybackEngine.setSubtitlePlacement(_:)`; nil under AirPlay, Picture in
+  Picture, an error or the Up Next screen, where each renderer keeps its own
+  default. Measure the engine view itself: a `background` never extends past
+  the safe area even with `ignoresSafeArea`, which once made the Up Next lift
+  use a 626x382 pt "picture" for a 750x402 pt one.
+  - **AVPlayer** cannot place cues outside the picture nor move one already on
+    screen (a rule's line position only applies from the next cue, tx3g
+    ignores rules), so whenever a placement is set Dusk draws the text cues
+    itself: `CueOverlay` from the `AVPlayerItemLegibleOutput`, with
+    `suppressesPlayerRendering` set when the output is attached (before the
+    first cue, so nothing flashes), in the caption style's colours, keeping
+    italic and bold (`SubtitleCueText`). Its bottom padding animates (0.3 s)
+    with the placement. Handing back (nil) restores native rendering from the
+    next cue; taking over with a native cue on screen drops the track for a
+    second to clear it (`flushRenderedNativeCue`; HLS ignores anything
+    shorter). Limits: per-cue WebVTT/tx3g positions and colours are not
+    reproduced (every cue is bottom-centred), and a tall cue in a short
+    picture stops at the picture's top edge.
+  - **VLCKit** steps libvlc's live `sub-margin` on the vout
+    (`DuskVLCTextRenderer`, `SubtitleLiftAnimator`; render pixels, so
+    `max(video height, picture height on screen)`), re-applied whenever the
+    placement, the drawn SPU track, the video size or the zoom changes (the
+    time callbacks check). libvlc 3 draws cues only inside the picture (the
+    SPU canvas is the placed picture and `SpuAreaFitInside` clamps to it), so
+    a letterboxed film's cues come down to the picture's bottom edge
+    (`SubtitlePlacement.vlcMargin`: at most libvlc's own 4% `margin_ratio`)
+    but cannot reach the bar; drawing in the bar needs a libvlc patch. A
+    full-height picture's cues are never raised at rest (libvlc's 4% already
+    sits a little below the AVPlayer target). Only text codecs (`subt`, `srt`,
+    `subrip`, `tx3g`, `mov_text`, `wvtt`/`webvtt`, `ttml`) move down at rest;
+    image subtitles (PGS, VobSub, DVB) keep their authored place and only rise
+    above the controls or the poster; ASS/SSA never move: libass hands libvlc
+    bitmaps already placed on the frame and `sub-margin` moves every one of
+    them, so typeset signs rode up into top-pinned lines (#84 follow-up).
+  - There is deliberately no cue check: only drawn cues move, so subtitles
+    off or a silent stretch show no change. Verified in the iOS and tvOS
+    simulators (tvOS 27.2 shows a VLCKit picture), not on devices.
 - **Auto-skip fires at most once per marker per playback session.** Skipping a
   marker — by countdown or by tapping Skip Intro — records its id in
   `PlaybackCoordinator.spentAutoSkipMarkerIDs`, and `updateAutoSkipState` never
@@ -2919,7 +2944,7 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   corners. The insets are symmetric (the larger of leading/trailing, the top on
   iPhone) so the picture stays centred; the home indicator's bottom inset and
   iPad's status-bar top inset are left out. Zoom uses no insets and fills the
-  whole screen. Subtitle clearance measures the inset picture area. Cinema
+  whole screen. Subtitle placement measures the inset engine view itself. Cinema
   pre-rolls (`PlayerPrerollView`) have no zoom control and always fit this way.
 - The choice is persisted **per orientation** and remembered across sessions via
   `UserPreferences.playerAspectFill(isLandscape:)` /
@@ -3214,8 +3239,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   `advanceIntervalForDelegateInvocation` = range + 0.5 s (negative delays need
   cues early) and `suppressesPlayerRendering`; its cues go into
   `SubtitleCueTimeline` and a 20 Hz tick draws the shifted cue through
-  `LiftedCueOverlay` (which measures the picture itself when no Up Next
-  clearance did). Flushed on seek, `outputSequenceWasFlushed` and track change.
+  `CueOverlay` (the same overlay that draws every cue while a
+  `SubtitlePlacement` is set; it measures its own view). Flushed on seek, `outputSequenceWasFlushed` and track change.
   The output stays for the rest of the item, also back at 0: removing a legible
   output mid-item stalled the other output's cues and stranded the overlay in
   the simulator.

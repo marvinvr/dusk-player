@@ -218,8 +218,10 @@ private struct MacPlayerSessionView: View {
     @Environment(\.displayScale) private var displayScale
     @State private var viewModel: PlayerViewModel
     @State private var scrubPreviewSource: ScrubPreviewFrameSet?
-    @State private var playerContainerSize: CGSize = .zero
     @State private var upNextPosterCoveredHeight: CGFloat?
+    /// See `PlayerSessionView.bottomControlsTopY` and `engineViewFrame`.
+    @State private var bottomControlsTopY: CGFloat?
+    @State private var engineViewFrame: CGRect = .zero
     @State private var isPointerInside = false
     @State private var lastPointerLocation: CGPoint?
 
@@ -255,16 +257,21 @@ private struct MacPlayerSessionView: View {
         self.onDismiss = onDismiss
     }
 
-    /// See `PlayerSessionView.subtitleClearance`.
-    private var subtitleClearance: SubtitleClearance? {
-        guard playback.upNextPoster != nil,
-              playback.upNextPresentation == nil,
+    /// See `PlayerSessionView.subtitlePlacement`. A window has no safe area.
+    private var subtitlePlacement: SubtitlePlacement? {
+        guard playback.upNextPresentation == nil,
               viewModel.playbackError == nil,
-              !playback.isPictureInPictureActive,
-              let upNextPosterCoveredHeight else { return nil }
-        return SubtitleClearance(
-            containerSize: playerContainerSize,
-            coveredHeight: upNextPosterCoveredHeight,
+              !playback.isPictureInPictureActive else { return nil }
+        var covered: CGFloat = 0
+        if playback.upNextPoster != nil, let upNextPosterCoveredHeight {
+            covered = upNextPosterCoveredHeight
+        }
+        if viewModel.showControls, let bottomControlsTopY {
+            covered = max(covered, engineViewFrame.maxY - bottomControlsTopY)
+        }
+        return SubtitlePlacement(
+            containerSize: engineViewFrame.size,
+            coveredHeight: covered,
             spacing: PlayerOverlayLayout.subtitleClearanceSpacing,
             displayScale: displayScale
         )
@@ -277,6 +284,7 @@ private struct MacPlayerSessionView: View {
             Color.black
 
             viewModel.engineView
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { engineViewFrame = $0 }
 
             if let upNextPresentation = playback.upNextPresentation {
                 PlayerUpNextOverlayView(
@@ -325,9 +333,8 @@ private struct MacPlayerSessionView: View {
                 }
             }
         }
-        .background {
-            Color.clear
-                .onGeometryChange(for: CGSize.self, of: { $0.size }) { playerContainerSize = $0 }
+        .onPreferenceChange(PlayerOverlayLayout.BottomControlsTopKey.self) { topY in
+            bottomControlsTopY = topY
         }
         // Any pointer movement over the player brings the HUD back, the way
         // every Mac video player behaves; the HUD then fades on its own timer.
@@ -356,8 +363,8 @@ private struct MacPlayerSessionView: View {
         .onChange(of: viewModel.showControls || hasVisiblePlaybackError, initial: true) { _, isVisible in
             commandTarget.setWindowControlsVisible(isVisible)
         }
-        .onChange(of: subtitleClearance, initial: true) { _, clearance in
-            viewModel.engine.setSubtitleClearance(clearance)
+        .onChange(of: subtitlePlacement, initial: true) { _, placement in
+            viewModel.engine.setSubtitlePlacement(placement)
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.activeSkipMarker?.id)
         .animation(.easeInOut(duration: 0.25), value: playback.upNextPoster?.creditsMarkerID)

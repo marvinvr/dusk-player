@@ -154,11 +154,14 @@ protocol PlaybackEngine: AnyObject {
     /// only changed in Settings, so a change reaches the next session.
     func applySubtitleStyle(_ style: SubtitleStyle)
 
-    /// Raises the subtitles above an overlay resting on the bottom of the
-    /// player (the Up Next poster), or back to their normal place when nil.
-    /// Moves what is on screen smoothly and draws nothing by itself, so with
-    /// subtitles off or between cues there is no visible change at all.
-    func setSubtitleClearance(_ clearance: SubtitleClearance?)
+    /// Where text subtitles sit on this screen (#111): near the bottom of the
+    /// player view rather than of the picture, and above the controls or the
+    /// Up Next poster while either covers the bottom. Nil while the cues are
+    /// drawn somewhere else (Picture in Picture, AirPlay), where each engine's
+    /// own renderer keeps its default place. Moves what is on screen smoothly
+    /// and draws nothing by itself, so with subtitles off or between cues
+    /// there is no visible change at all.
+    func setSubtitlePlacement(_ placement: SubtitlePlacement?)
 
     /// Whether `setAudioDelay(milliseconds:)` does anything. Only VLCKit can
     /// shift audio against video; AVPlayer has no such control (#67).
@@ -341,7 +344,7 @@ extension PlaybackEngine {
     // subtitles themselves override this.
     func applySubtitleFontSize(_ size: SubtitleFontSize) {}
     func applySubtitleStyle(_ style: SubtitleStyle) {}
-    func setSubtitleClearance(_ clearance: SubtitleClearance?) {}
+    func setSubtitlePlacement(_ placement: SubtitlePlacement?) {}
 
     var supportsAudioDelay: Bool { false }
     func setAudioDelay(milliseconds: Int) {}
@@ -445,38 +448,43 @@ enum SubtitleFontSize: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// The part of the player an overlay covers, measured from the bottom edge, in
-/// the player's own points. Each engine turns it into a lift of its subtitles,
-/// because only the engine knows where its picture and its cues sit.
-struct SubtitleClearance: Equatable, Sendable {
-    /// Highest lift, as a fraction of the picture height. Keeps a raised cue on
-    /// screen in a very short window.
-    static let maximumLift = 0.7
+/// Where text subtitles sit (#111), in the player view's own points. Each
+/// engine turns it into its renderer's terms, because only the engine knows
+/// where its picture and its cues are.
+///
+/// One rule for every engine and platform: a cue's bottom edge rests on the
+/// bottom of the *view*, not of the picture, so a letterboxed film's cues move
+/// into the black bar. It keeps clear of the safe area (home indicator, tvOS
+/// overscan) and sits at least `restingFraction` of the view height up. While
+/// the controls or the Up Next poster cover the bottom, it rises above them.
+struct SubtitlePlacement: Equatable, Sendable {
+    /// Lowest resting place of a cue's bottom edge, as a fraction of the view
+    /// height: the edge of the 90% title-safe area.
+    static let restingFraction = 0.05
+    /// A screen-anchored cue never sits further below the picture than this
+    /// fraction of the picture height, so very tall bars (iPhone portrait, a
+    /// tall Mac window) keep it near the picture instead of at the far edge.
+    static let maximumDropBelowPicture = 0.1
+    /// Highest place of a cue's bottom edge, as a fraction of the picture
+    /// height above the picture's bottom. Keeps a raised cue on screen in a
+    /// very short window.
+    static let maximumRise = 0.75
+    /// libvlc's own resting place for a text cue: the region's bottom edge sits
+    /// 4% of the picture height above the picture's bottom (`margin_ratio` in
+    /// libvlc 3's `substext.h`).
+    static let vlcRestingCueBottom = 0.04
 
     var containerSize: CGSize
-    var coveredHeight: CGFloat
-    /// Breathing room between the raised cue and the overlay.
-    var spacing: CGFloat
+    /// The part of the view's bottom edge the system keeps for itself (the
+    /// home indicator, the tvOS overscan margin).
+    var bottomSafeInset: CGFloat = 0
+    /// How much of the view an overlay (the controls, the Up Next poster)
+    /// covers, measured from its bottom edge; 0 when nothing does.
+    var coveredHeight: CGFloat = 0
+    /// Breathing room between a raised cue and the overlay below it.
+    var spacing: CGFloat = 0
     /// Pixels per point on the player's screen.
-    var displayScale: CGFloat
-
-    /// How far to raise cues, as a fraction of the picture height. A
-    /// letterboxed picture's cues already sit above its bars, so a cue that
-    /// clears the overlay as it is gets a lift of 0 and stays where it was.
-    ///
-    /// - Parameters:
-    ///   - videoSize: the picture's pixel size; zero when it is not known yet.
-    ///   - fillsContainer: the iOS zoom control's aspect-fill mode.
-    ///   - restingCueBottom: where an unmoved cue's bottom edge sits, as a
-    ///     fraction of the picture height above the picture's bottom edge.
-    func lift(videoSize: CGSize, fillsContainer: Bool, restingCueBottom: Double) -> Double {
-        guard containerSize.width > 0, containerSize.height > 0 else { return 0 }
-
-        let pictureHeight = pictureHeight(videoSize: videoSize, fillsContainer: fillsContainer)
-        let pictureBottomInset = (containerSize.height - pictureHeight) / 2
-        let target = (coveredHeight + spacing - pictureBottomInset) / pictureHeight
-        return min(max(target - restingCueBottom, 0), Self.maximumLift)
-    }
+    var displayScale: CGFloat = 1
 
     /// The picture's height on screen, in points.
     func pictureHeight(videoSize: CGSize, fillsContainer: Bool) -> CGFloat {
@@ -484,6 +492,60 @@ struct SubtitleClearance: Equatable, Sendable {
         let scaleToWidth = containerSize.width / videoSize.width
         let scaleToHeight = containerSize.height / videoSize.height
         return videoSize.height * (fillsContainer ? max(scaleToWidth, scaleToHeight) : min(scaleToWidth, scaleToHeight))
+    }
+
+    /// The letterbox bar under the picture; negative when a zoomed picture
+    /// runs past the view.
+    func pictureBottomInset(videoSize: CGSize, fillsContainer: Bool) -> CGFloat {
+        (containerSize.height - pictureHeight(videoSize: videoSize, fillsContainer: fillsContainer)) / 2
+    }
+
+    /// Where a cue's bottom edge rests with nothing covering the view, in
+    /// points above the view's bottom edge.
+    func restingCueBottom(videoSize: CGSize, fillsContainer: Bool) -> CGFloat {
+        let picture = pictureHeight(videoSize: videoSize, fillsContainer: fillsContainer)
+        let bar = pictureBottomInset(videoSize: videoSize, fillsContainer: fillsContainer)
+        let screen = max(bottomSafeInset, containerSize.height * Self.restingFraction)
+        return max(screen, bar - picture * Self.maximumDropBelowPicture)
+    }
+
+    /// Where a cue's bottom edge goes now: its resting place, or above the
+    /// overlay covering the bottom of the view.
+    func cueBottom(videoSize: CGSize, fillsContainer: Bool) -> CGFloat {
+        let resting = restingCueBottom(videoSize: videoSize, fillsContainer: fillsContainer)
+        guard coveredHeight > 0 else { return resting }
+        return max(resting, min(coveredHeight + spacing, highestCueBottom(videoSize: videoSize, fillsContainer: fillsContainer)))
+    }
+
+    func highestCueBottom(videoSize: CGSize, fillsContainer: Bool) -> CGFloat {
+        pictureBottomInset(videoSize: videoSize, fillsContainer: fillsContainer)
+            + pictureHeight(videoSize: videoSize, fillsContainer: fillsContainer) * Self.maximumRise
+    }
+
+    /// How far libvlc has to move its cues from where it puts them itself, as
+    /// a fraction of the picture height; negative is down. libvlc draws cues
+    /// only inside the picture (`SpuAreaFitInside` clamps them to it), so a
+    /// letterboxed film's cues stop at the picture's bottom edge rather than
+    /// reaching the bar. A full-height picture's cues are never raised at
+    /// rest: libvlc already puts them a little lower than `restingCueBottom`.
+    ///
+    /// - Parameter lowersAtRest: false for tracks whose resting place must stay
+    ///   libvlc's (image subtitles, which carry their own positions); they
+    ///   still rise above an overlay.
+    func vlcMargin(videoSize: CGSize, lowersAtRest: Bool) -> Double {
+        guard containerSize.width > 0, containerSize.height > 0 else { return 0 }
+        let picture = pictureHeight(videoSize: videoSize, fillsContainer: false)
+        guard picture > 0 else { return 0 }
+        let bar = pictureBottomInset(videoSize: videoSize, fillsContainer: false)
+        let native = bar + picture * Self.vlcRestingCueBottom
+        var target = lowersAtRest
+            ? min(restingCueBottom(videoSize: videoSize, fillsContainer: false), native)
+            : native
+        if coveredHeight > 0 {
+            target = max(target, min(coveredHeight + spacing, highestCueBottom(videoSize: videoSize, fillsContainer: false)))
+        }
+        // Below the picture's bottom edge libvlc would clamp it anyway.
+        return max(target - native, -picture * Self.vlcRestingCueBottom) / picture
     }
 }
 

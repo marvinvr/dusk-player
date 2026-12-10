@@ -29,6 +29,7 @@ struct PlayerControlsTVOverlay: View {
                 backdrop
 
                 transport
+                    .reportsBottomControlsTop(controller.mode != .panel)
                     .opacity(controller.mode == .panel ? 0 : 1)
                     .accessibilityHidden(controller.mode == .panel)
 
@@ -46,6 +47,7 @@ struct PlayerControlsTVOverlay: View {
                         alignment: .bottom
                     )
                     .padding(.horizontal, PlayerTVHUDLayout.horizontalInset)
+                    .reportsBottomControlsTop()
                     .padding(.bottom, PlayerTVHUDLayout.bottomInset)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }

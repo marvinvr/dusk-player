@@ -21,14 +21,16 @@ private let avPlayerEngineLogger = Logger(
 /// (which requires `NSObjectProtocol`), mirroring `VLCKitEngine`.
 @MainActor @Observable
 final class AVPlayerEngine: NSObject, PlaybackEngine {
-    /// Reads the cues of the current item, for `LiftedCueOverlay`.
+    /// Reads the cues of the current item, for `CueOverlay`.
     @ObservationIgnored private var legibleOutput: AVPlayerItemLegibleOutput?
-    @ObservationIgnored private var latestLegibleCueText: String?
-    /// The raised cue drawn over the picture; nil while AVPlayer draws its own.
-    fileprivate var liftedCueOverlay: LiftedCueOverlayState?
-    @ObservationIgnored private var liftedCueTargetLift: Double = 0
+    @ObservationIgnored private var latestLegibleCueText: AttributedString?
+    /// The cue Dusk draws over the picture; nil while AVPlayer draws its own
+    /// (Picture in Picture, AirPlay).
+    fileprivate var cueOverlay: CueOverlayState?
+    /// Where the session wants cues (#111); nil hands them back to AVPlayer.
+    @ObservationIgnored private var subtitlePlacement: SubtitlePlacement?
     /// Subtitle delay (positive = later). While non-zero a second legible
-    /// output runs ahead of playback into `cueTimeline` and `LiftedCueOverlay`
+    /// output runs ahead of playback into `cueTimeline` and `CueOverlay`
     /// draws its cues shifted; AVPlayer's own renderer is suppressed.
     @ObservationIgnored private var subtitleDelayMilliseconds = 0
     /// Once attached it stays for the rest of the item, also back at zero:
@@ -36,7 +38,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// strands the overlay (seen in the simulator).
     @ObservationIgnored private var delayedCueOutput: AVPlayerItemLegibleOutput?
     @ObservationIgnored private var delayedCueTickObserver: Any?
-    @ObservationIgnored private var cueTimeline = SubtitleCueTimeline()
+    @ObservationIgnored private var cueTimeline = SubtitleCueTimeline<AttributedString>()
     @ObservationIgnored private var delayedCueSelection: AVMediaSelectionOption?
     /// `flushRenderedNativeCue` deselects the track for a moment; the delay
     /// control must not vanish under the viewer's finger meanwhile.
@@ -283,7 +285,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     // MARK: - Lifecycle
 
     func load(source: PlaybackSource) {
-        liftedCueOverlay = nil
+        cueOverlay = nil
         latestLegibleCueText = nil
         guard (try? source.credentialPolicy.validate(URLRequest(url: source.url))) != nil else {
             stop()
@@ -604,6 +606,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     func setVideoFillEnabled(_ enabled: Bool) {
         playerLayer.videoGravity = enabled ? .resizeAspectFill : .resizeAspect
         videoEnhancementRenderer?.setVideoFillEnabled(enabled)
+        refreshCueOverlayGeometry()
     }
 
     #if os(iOS) || os(macOS)
@@ -758,12 +761,12 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             // window then projects the non-upscaled stream directly from AVPlayer.
             return AnyView(ZStack {
                 EnhancedPlayerView(engine: self, renderer: videoEnhancementRenderer)
-                LiftedCueOverlay(engine: self)
+                CueOverlay(engine: self)
             })
         }
         return AnyView(ZStack {
             AVPlayerLayerRepresentable(playerLayer: playerLayer)
-            LiftedCueOverlay(engine: self)
+            CueOverlay(engine: self)
         })
     }
 
@@ -1011,12 +1014,15 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         item.preferredForwardBufferDuration = PlaybackBufferPolicy.avPlayerForwardBufferDuration
         item.textStyleRules = subtitleTextStyleRules
         let legibleOutput = AVPlayerItemLegibleOutput()
+        // Set before the first cue: suppression only applies from the next one.
+        legibleOutput.suppressesPlayerRendering = subtitlePlacement != nil
         legibleOutput.setDelegate(self, queue: .main)
         item.add(legibleOutput)
         self.legibleOutput = legibleOutput
         if subtitleDelayMilliseconds != 0 {
             attachDelayedCueOutput(to: item)
         }
+        updateCueOverlay()
 
         if videoEnhancementRenderer != nil {
             let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
@@ -1730,55 +1736,46 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     }
 
     /// AVPlayer's renderer cannot move a cue already on screen (a rule's line
-    /// position only applies from the next cue, and tx3g ignores rules), so
-    /// while raised the cues come from the legible output and are drawn by
-    /// `LiftedCueOverlay` instead.
-    func setSubtitleClearance(_ clearance: SubtitleClearance?) {
-        let videoSize = player.currentItem?.presentationSize ?? .zero
-        let fillsContainer = playerLayer.videoGravity == .resizeAspectFill
-        let lift = clearance?.lift(
-            videoSize: videoSize,
-            fillsContainer: fillsContainer,
-            restingCueBottom: LiftedCueOverlay.restingCueBottom
-        ) ?? 0
-        setLiftedCueOverlay(lift: lift, clearance: clearance, videoSize: videoSize, fillsContainer: fillsContainer)
+    /// position only applies from the next cue, and tx3g ignores rules), and it
+    /// only draws inside the picture. So whenever the session places cues,
+    /// Dusk draws them itself from the legible output (`CueOverlay`), which
+    /// can sit in a letterbox bar and rise smoothly above the controls (#111).
+    func setSubtitlePlacement(_ placement: SubtitlePlacement?) {
+        guard placement != subtitlePlacement else { return }
+        subtitlePlacement = placement
+        updateCueOverlay()
     }
 
-    private func setLiftedCueOverlay(
-        lift: Double,
-        clearance: SubtitleClearance?,
-        videoSize: CGSize,
-        fillsContainer: Bool
-    ) {
-        guard lift > 0, let clearance else {
-            guard var overlay = liftedCueOverlay else { return }
-            overlay.lift = 0
-            liftedCueOverlay = overlay
-            handBackLiftedCueIfDone()
+    /// Dusk draws the cues while the session places them or a subtitle delay
+    /// shifts them; otherwise AVPlayer draws its own.
+    private var drawsCuesItself: Bool { subtitlePlacement != nil || drawsTimelineCues }
+
+    private func updateCueOverlay() {
+        guard drawsCuesItself else {
+            // Native rendering returns from the next cue; nothing local is on
+            // screen to keep (Picture in Picture, AirPlay, Up Next screen).
+            legibleOutput?.suppressesPlayerRendering = false
+            cueOverlay = nil
             return
         }
-
-        liftedCueTargetLift = lift
-        let pictureHeight = clearance.pictureHeight(videoSize: videoSize, fillsContainer: fillsContainer)
-        // A delayed session's text comes from the timeline on the next tick.
-        var overlay = liftedCueOverlay ?? makeCueOverlayState(text: drawsTimelineCues ? nil : latestLegibleCueText)
-        let isNew = liftedCueOverlay == nil
-        overlay.pictureHeight = pictureHeight
-        overlay.pictureBottomInset = (clearance.containerSize.height - pictureHeight) / 2
-        legibleOutput?.suppressesPlayerRendering = true
-
-        if isNew {
-            flushRenderedNativeCue()
-            // Mount at the cue's own place first, so it visibly rises from there.
-            liftedCueOverlay = overlay
-            Task { @MainActor [weak self] in
-                guard let self, self.liftedCueOverlay != nil else { return }
-                self.liftedCueOverlay?.lift = self.liftedCueTargetLift
-            }
-        } else {
-            overlay.lift = lift
-            liftedCueOverlay = overlay
+        if cueOverlay == nil {
+            let nativeCueOnScreen = legibleOutput?.suppressesPlayerRendering == false
+            legibleOutput?.suppressesPlayerRendering = true
+            // A delayed session's text comes from the timeline on the next tick.
+            cueOverlay = makeCueOverlayState(text: drawsTimelineCues ? nil : latestLegibleCueText)
+            if nativeCueOnScreen { flushRenderedNativeCue() }
         }
+        legibleOutput?.suppressesPlayerRendering = true
+        refreshCueOverlayGeometry()
+    }
+
+    /// The overlay's copy of the placement and the picture's geometry.
+    private func refreshCueOverlayGeometry() {
+        guard var overlay = cueOverlay else { return }
+        overlay.placement = subtitlePlacement
+        overlay.videoSize = player.currentItem?.presentationSize ?? .zero
+        overlay.fillsContainer = playerLayer.videoGravity == .resizeAspectFill
+        if overlay != cueOverlay { cueOverlay = overlay }
     }
 
     /// Suppressing rendering only applies from the next cue. Dropping the track
@@ -1798,15 +1795,6 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             item.select(option, in: subtitleGroup)
             self?.updateNativeSubtitleRendering()
         }
-    }
-
-    /// Native rendering only redraws from the next cue, so the overlay keeps a
-    /// cue still on screen until it ends, then hands the track back.
-    private func handBackLiftedCueIfDone() {
-        guard !drawsTimelineCues,
-              let overlay = liftedCueOverlay, overlay.lift == 0, overlay.text == nil else { return }
-        liftedCueOverlay = nil
-        legibleOutput?.suppressesPlayerRendering = false
     }
 
     // MARK: - Subtitle Delay
@@ -1844,15 +1832,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             cueTimeline.record(latestLegibleCueText, at: CMTimeGetSeconds(item.currentTime()))
         }
 
-        let tookOver = liftedCueOverlay == nil
-        legibleOutput?.suppressesPlayerRendering = true
-        if liftedCueOverlay == nil {
-            liftedCueOverlay = makeCueOverlayState(text: nil)
-        }
-        if tookOver {
-            // Suppression only applies from the next cue.
-            flushRenderedNativeCue()
-        }
+        updateCueOverlay()
 
         delayedCueTickObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(value: 1, timescale: 20),
@@ -1885,7 +1865,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         return item.currentMediaSelection.selectedMediaOption(in: subtitleGroup)
     }
 
-    fileprivate func recordDelayedCue(_ text: String?, at itemTime: CMTime) {
+    fileprivate func recordDelayedCue(_ text: AttributedString?, at itemTime: CMTime) {
         guard drawsTimelineCues else { return }
         cueTimeline.record(text, at: CMTimeGetSeconds(itemTime))
     }
@@ -1914,8 +1894,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             delaySeconds: TimeInterval(SubtitleDelayPolicy.range.upperBound) / 1000
         )
 
-        guard var overlay = liftedCueOverlay else {
-            liftedCueOverlay = makeCueOverlayState(text: text)
+        guard var overlay = cueOverlay else {
+            cueOverlay = makeCueOverlayState(text: text)
             return
         }
         var changed = false
@@ -1924,28 +1904,26 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         if overlay.videoSize != videoSize { overlay.videoSize = videoSize; changed = true }
         let fills = playerLayer.videoGravity == .resizeAspectFill
         if overlay.fillsContainer != fills { overlay.fillsContainer = fills; changed = true }
-        if changed { liftedCueOverlay = overlay }
+        if changed { cueOverlay = overlay }
     }
 
-    /// An overlay at the cue's resting place, sized from the player's own
-    /// geometry until a clearance measures the picture.
-    private func makeCueOverlayState(text: String?) -> LiftedCueOverlayState {
-        LiftedCueOverlayState(
+    private func makeCueOverlayState(text: AttributedString?) -> CueOverlayState {
+        CueOverlayState(
             text: text,
             style: .current(for: subtitleStyle),
             textScale: Double(PlaybackSubtitleStyle.avPlayerRelativeFontSize(for: subtitleFontSize)) / 100,
+            placement: subtitlePlacement,
             videoSize: player.currentItem?.presentationSize ?? .zero,
-            fillsContainer: playerLayer.videoGravity == .resizeAspectFill,
-            lift: 0
+            fillsContainer: playerLayer.videoGravity == .resizeAspectFill
         )
     }
 
-    fileprivate func noteLegibleCue(_ text: String?) {
+    fileprivate func noteLegibleCue(_ text: AttributedString?) {
         latestLegibleCueText = text
         // A delayed session's overlay text comes from the timeline instead.
-        guard liftedCueOverlay != nil, !drawsTimelineCues else { return }
-        liftedCueOverlay?.text = text
-        handBackLiftedCueIfDone()
+        guard cueOverlay != nil, !drawsTimelineCues else { return }
+        cueOverlay?.text = text
+        refreshCueOverlayGeometry()
     }
 
     /// System style: size only. Colours, background, edge and font come from
@@ -2460,13 +2438,13 @@ extension AVPlayerEngine: AVPlayerItemLegibleOutputPushDelegate {
         nativeSampleBuffers nativeSamples: [Any],
         forItemTime itemTime: CMTime
     ) {
-        let text = strings.map(\.string).joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = SubtitleCueText.make(from: strings)
         let outputID = ObjectIdentifier(output)
         MainActor.assumeIsolated {
             if let delayedCueOutput, ObjectIdentifier(delayedCueOutput) == outputID {
-                recordDelayedCue(text.isEmpty ? nil : text, at: itemTime)
+                recordDelayedCue(text, at: itemTime)
             } else {
-                noteLegibleCue(text.isEmpty ? nil : text)
+                noteLegibleCue(text)
             }
         }
     }
@@ -2481,36 +2459,21 @@ extension AVPlayerEngine: AVPlayerItemLegibleOutputPushDelegate {
     }
 }
 
-fileprivate struct LiftedCueOverlayState {
-    var text: String?
+fileprivate struct CueOverlayState: Equatable {
+    var text: AttributedString?
     var style: SystemCaptionStyle
     var textScale: Double
-    /// The picture as a subtitle clearance measured it (Up Next lift); nil
-    /// while only the subtitle delay draws cues, which measures the view.
-    var pictureHeight: CGFloat?
-    var pictureBottomInset: CGFloat?
+    /// Where the session wants cues; nil while only a subtitle delay draws
+    /// them (Picture in Picture), which places them in the view by itself.
+    var placement: SubtitlePlacement?
     var videoSize: CGSize = .zero
     var fillsContainer = false
-    var lift: Double
-
-    /// The picture's height and bottom inset in a container of `size`.
-    func pictureGeometry(in size: CGSize) -> (height: CGFloat, bottomInset: CGFloat) {
-        if let pictureHeight, let pictureBottomInset {
-            return (pictureHeight, pictureBottomInset)
-        }
-        let height = SubtitleClearance(containerSize: size, coveredHeight: 0, spacing: 0, displayScale: 1)
-            .pictureHeight(videoSize: videoSize, fillsContainer: fillsContainer)
-        return (height, max((size.height - height) / 2, 0))
-    }
 }
 
-/// Draws a raised (or delayed) subtitle in the caption style's colours,
-/// matching where and how large AVPlayer's own renderer draws it, so taking
-/// over is hardly visible.
-private struct LiftedCueOverlay: View {
-    /// An unpositioned cue's bottom edge above the picture's bottom, as a
-    /// fraction of the picture height.
-    static let restingCueBottom = 0.05
+/// Draws AVPlayer's text cues in the caption style's colours, at the session's
+/// `SubtitlePlacement`: at rest near the bottom of the view (in a letterboxed
+/// film's bar), above the controls or the Up Next poster while they show.
+private struct CueOverlay: View {
     /// The renderer's text height at 100%, as a fraction of the picture.
     private static let fontHeight = 0.047
 
@@ -2518,50 +2481,95 @@ private struct LiftedCueOverlay: View {
     @State private var textHeight: CGFloat = 0
 
     var body: some View {
-        if let overlay = engine.liftedCueOverlay {
+        if let overlay = engine.cueOverlay {
             GeometryReader { proxy in
-                let picture = overlay.pictureGeometry(in: proxy.size)
+                let placement = Self.placement(overlay, in: proxy.size)
+                let pictureHeight = placement.pictureHeight(videoSize: overlay.videoSize, fillsContainer: overlay.fillsContainer)
+                let bottom = cueBottom(placement, overlay)
                 VStack {
                     Spacer(minLength: 0)
                     if let text = overlay.text {
                         Text(text)
-                            .font(font(overlay, pictureHeight: picture.height))
+                            .font(font(overlay, pictureHeight: pictureHeight))
                             .foregroundStyle(Color(overlay.style.foreground))
                             .shadow(color: .black.opacity(overlay.style.edge == .none ? 0 : 0.6), radius: 1, y: 1)
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal, picture.height * 0.02)
+                            .padding(.horizontal, pictureHeight * 0.02)
                             .background(
                                 Color(overlay.style.background),
-                                in: RoundedRectangle(cornerRadius: picture.height * 0.016, style: .continuous)
+                                in: RoundedRectangle(cornerRadius: pictureHeight * 0.016, style: .continuous)
                             )
                             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { textHeight = $0 }
                     }
                 }
-                .padding(.bottom, picture.bottomInset + picture.height * Self.restingCueBottom)
+                .padding(.horizontal, proxy.size.width * 0.05)
+                .padding(.bottom, bottom)
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .offset(y: -rise(overlay, pictureHeight: picture.height))
-                .animation(.easeInOut(duration: 0.3), value: overlay.lift)
+                .animation(.easeInOut(duration: 0.3), value: bottom)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
     }
 
-    /// How far the cue rises, in points. A tall cue in a short picture never
-    /// rises past the picture's top edge (#84): it may then overlap the Up
-    /// Next card, but it stays readable. libvlc clamps its own cues the same way.
-    private func rise(_ overlay: LiftedCueOverlayState, pictureHeight: CGFloat) -> CGFloat {
-        let topGap = pictureHeight * Self.restingCueBottom
-        let room = pictureHeight * (1 - Self.restingCueBottom) - topGap - textHeight
-        return min(overlay.lift * pictureHeight, max(room, 0))
+    /// The session's placement measured the same view; its own size wins.
+    private static func placement(_ overlay: CueOverlayState, in size: CGSize) -> SubtitlePlacement {
+        var placement = overlay.placement ?? SubtitlePlacement(containerSize: size)
+        placement.containerSize = size
+        return placement
     }
 
-    private func font(_ overlay: LiftedCueOverlayState, pictureHeight: CGFloat) -> Font {
+    /// The placement's cue bottom, except that a tall cue in a short picture
+    /// never rises past the picture's top edge (#84): it may then overlap the
+    /// controls or the Up Next card, but it stays readable. libvlc clamps its
+    /// own cues the same way.
+    private func cueBottom(_ placement: SubtitlePlacement, _ overlay: CueOverlayState) -> CGFloat {
+        let videoSize = overlay.videoSize
+        let fills = overlay.fillsContainer
+        let resting = placement.restingCueBottom(videoSize: videoSize, fillsContainer: fills)
+        let target = placement.cueBottom(videoSize: videoSize, fillsContainer: fills)
+        let picture = placement.pictureHeight(videoSize: videoSize, fillsContainer: fills)
+        let highest = placement.pictureBottomInset(videoSize: videoSize, fillsContainer: fills)
+            + picture * (1 - SubtitlePlacement.restingFraction) - textHeight
+        return max(resting, min(target, highest))
+    }
+
+    private func font(_ overlay: CueOverlayState, pictureHeight: CGFloat) -> Font {
         let size = pictureHeight * Self.fontHeight * overlay.textScale * overlay.style.relativeSize
         if let family = overlay.style.fontFamily {
             return .custom(family, fixedSize: size)
         }
         return .system(size: size)
+    }
+}
+
+/// The legible output's cue as text for `CueOverlay`, keeping italic and bold.
+enum SubtitleCueText {
+    static func make(from strings: [NSAttributedString]) -> AttributedString? {
+        var result = AttributedString()
+        for (index, string) in strings.enumerated() {
+            if index > 0 { result.append(AttributedString("\n")) }
+            string.enumerateAttributes(in: NSRange(location: 0, length: string.length)) { attributes, range, _ in
+                var run = AttributedString(string.attributedSubstring(from: range).string)
+                var intent: InlinePresentationIntent = []
+                if isOn(attributes[NSAttributedString.Key(kCMTextMarkupAttribute_ItalicStyle as String)]) {
+                    intent.insert(.emphasized)
+                }
+                if isOn(attributes[NSAttributedString.Key(kCMTextMarkupAttribute_BoldStyle as String)]) {
+                    intent.insert(.stronglyEmphasized)
+                }
+                if !intent.isEmpty { run.inlinePresentationIntent = intent }
+                result.append(run)
+            }
+        }
+        let characters = result.characters
+        guard let first = characters.firstIndex(where: { !$0.isWhitespace }),
+              let last = characters.lastIndex(where: { !$0.isWhitespace }) else { return nil }
+        return AttributedString(result[first...last])
+    }
+
+    private static func isOn(_ value: Any?) -> Bool {
+        (value as? Bool) ?? (value as? NSNumber)?.boolValue ?? false
     }
 }
 

@@ -43,8 +43,8 @@ struct SubtitleDelayPolicyTests {
 @Suite("Subtitle cue timeline")
 struct SubtitleCueTimelineTests {
     /// Cue "A" 10–12 s, "B" 15–17 s, as the push delegate reports them.
-    private func timeline() -> SubtitleCueTimeline {
-        var timeline = SubtitleCueTimeline()
+    private func timeline() -> SubtitleCueTimeline<String> {
+        var timeline = SubtitleCueTimeline<String>()
         timeline.record("A", at: 10)
         timeline.record(nil, at: 12)
         timeline.record("B", at: 15)
@@ -78,14 +78,14 @@ struct SubtitleCueTimelineTests {
     }
 
     @Test func outOfOrderAndRepeatedReportsKeepOneOrderedEvent() {
-        var timeline = SubtitleCueTimeline()
+        var timeline = SubtitleCueTimeline<String>()
         timeline.record("B", at: 15)
         timeline.record("A", at: 10)
         timeline.record("A2", at: 10.0001)
-        timeline.record("", at: 12)
+        timeline.record(nil, at: 12)
         #expect(timeline.events.map(\.time) == [10, 12, 15])
         #expect(timeline.text(at: 11, delaySeconds: 0) == "A2")
-        // An empty report means nothing on screen.
+        // A nil report means nothing on screen.
         #expect(timeline.text(at: 13, delaySeconds: 0) == nil)
     }
 

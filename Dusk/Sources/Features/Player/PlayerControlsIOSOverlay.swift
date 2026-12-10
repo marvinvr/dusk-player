@@ -35,6 +35,7 @@ struct PlayerControlsIOSOverlay: View {
                     centerControls
                     Spacer()
                     bottomBar
+                        .reportsBottomControlsTop()
                 }
                 .padding(.horizontal, PlayerOverlayLayout.controlsHorizontalPadding)
                 .padding(.top, controlsTopSafeAreaInset + topBarExtraPadding)

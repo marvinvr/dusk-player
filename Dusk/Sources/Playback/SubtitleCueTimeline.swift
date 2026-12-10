@@ -7,15 +7,16 @@ import Foundation
 /// keeps.
 ///
 /// Each event is the complete text on screen from its time on (nil = nothing),
-/// as the push delegate reports it.
-struct SubtitleCueTimeline: Equatable {
+/// as the push delegate reports it. `Text` is the cue's text type (styled
+/// text in the player, plain strings in tests).
+struct SubtitleCueTimeline<Text: Equatable>: Equatable {
     struct Event: Equatable {
         var time: TimeInterval
-        var text: String?
+        var text: Text?
     }
 
     /// Events closer than this are the same moment.
-    private static let sameTimeTolerance: TimeInterval = 0.001
+    private static var sameTimeTolerance: TimeInterval { 0.001 }
 
     private(set) var events: [Event] = []
 
@@ -23,9 +24,8 @@ struct SubtitleCueTimeline: Equatable {
 
     /// Records what the output shows from `time` on. A later report for the
     /// same moment replaces the earlier one.
-    mutating func record(_ text: String?, at time: TimeInterval) {
+    mutating func record(_ text: Text?, at time: TimeInterval) {
         guard time.isFinite else { return }
-        let text = text?.isEmpty == true ? nil : text
         let index = events.firstIndex { $0.time > time - Self.sameTimeTolerance } ?? events.endIndex
         if index < events.endIndex, abs(events[index].time - time) < Self.sameTimeTolerance {
             events[index].text = text
@@ -41,7 +41,7 @@ struct SubtitleCueTimeline: Equatable {
 
     /// The text to show at `playerTime` with `delaySeconds` (positive = later):
     /// the cue the media had on screen at `playerTime - delaySeconds`.
-    func text(at playerTime: TimeInterval, delaySeconds: TimeInterval) -> String? {
+    func text(at playerTime: TimeInterval, delaySeconds: TimeInterval) -> Text? {
         let mediaTime = playerTime - delaySeconds
         return events.last { $0.time <= mediaTime + Self.sameTimeTolerance }?.text
     }
