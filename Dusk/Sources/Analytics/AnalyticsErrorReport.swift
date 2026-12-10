@@ -176,6 +176,22 @@ enum AnalyticsErrorKind: String, Sendable {
     case channelUnresponsive = "channel_unresponsive"
     case catchUp = "catch_up"
     case resumeFailed = "resume_failed"
+    // `JellyfinSignInFlow.Failure` cases
+    case invalidAddress = "invalid_address"
+    case unreachable
+    case notJellyfin = "not_jellyfin"
+    case wrongCredentials = "wrong_credentials"
+    case wrongPassword = "wrong_password"
+    case userUnavailable = "user_unavailable"
+    case serverAlreadyAdded = "server_already_added"
+}
+
+/// An error that knows its reportable cause better than its own bridged
+/// `NSError` domain and code: a provider error that wraps a `URLError` or an
+/// HTTP status, or a flow failure whose case name is the `kind`. Nil keeps
+/// the bridged domain and code.
+protocol AnalyticsCauseCarrying: Error {
+    var analyticsCause: AnalyticsErrorCause? { get }
 }
 
 /// What became of playback after an AVPlayer error-log entry, checked
@@ -232,6 +248,11 @@ struct AnalyticsErrorCause: Sendable, Equatable {
     /// Domain and code only, never `localizedDescription` or `userInfo`
     /// beyond `NSUnderlyingErrorKey`. A `PlaybackError` has neither.
     init(error: any Error, kind: AnalyticsErrorKind? = nil) {
+        if let carried = (error as? any AnalyticsCauseCarrying)?.analyticsCause {
+            self = carried
+            if let kind { self.kind = kind }
+            return
+        }
         self.init(kind: kind)
         guard !(error is PlaybackError) else { return }
         let nsError = error as NSError

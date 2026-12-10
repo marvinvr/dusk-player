@@ -52,9 +52,11 @@ struct JellyfinSignInFlow: SignInFlow {
         }
     }
 
-    enum Failure: Error, Equatable, LocalizedError {
+    enum Failure: Error, Equatable, LocalizedError, AnalyticsCauseCarrying {
         case invalidAddress
-        case unreachable(String)
+        /// The message shown, and the reportable cause of the most preferred
+        /// address's failure (`URLError` domain/code, HTTP status).
+        case unreachable(String, cause: AnalyticsErrorCause? = nil)
         case notJellyfin
         case wrongCredentials
         case wrongPassword
@@ -65,13 +67,30 @@ struct JellyfinSignInFlow: SignInFlow {
         var errorDescription: String? {
             switch self {
             case .invalidAddress: "Enter a server address, like jellyfin.example.com."
-            case let .unreachable(reason): reason
+            case let .unreachable(reason, _): reason
             case .notJellyfin: "No Jellyfin server answered at this address."
             case .wrongCredentials: "Incorrect user name or password."
             case .wrongPassword: "Incorrect password."
             case .userUnavailable: "That user is no longer available."
             case .serverAlreadyAdded: "This server is already in Dusk."
             }
+        }
+
+        /// The case name as `kind`, plus what `unreachable` knows about its
+        /// cause. The bridged domain (`…Failure`) and code (the case tag) say
+        /// nothing, so they are never sent.
+        var analyticsCause: AnalyticsErrorCause? {
+            var cause: AnalyticsErrorCause
+            switch self {
+            case .invalidAddress: cause = AnalyticsErrorCause(kind: .invalidAddress)
+            case let .unreachable(_, underlying): cause = underlying ?? AnalyticsErrorCause(); cause.kind = .unreachable
+            case .notJellyfin: cause = AnalyticsErrorCause(kind: .notJellyfin)
+            case .wrongCredentials: cause = AnalyticsErrorCause(kind: .wrongCredentials)
+            case .wrongPassword: cause = AnalyticsErrorCause(kind: .wrongPassword)
+            case .userUnavailable: cause = AnalyticsErrorCause(kind: .userUnavailable)
+            case .serverAlreadyAdded: cause = AnalyticsErrorCause(kind: .serverAlreadyAdded)
+            }
+            return cause
         }
     }
 
@@ -97,8 +116,8 @@ struct JellyfinSignInFlow: SignInFlow {
         guard let index = outcomes.firstIndex(where: { $0?.info != nil }),
               let info = outcomes[index]?.info else {
             if outcomes.contains(where: { $0?.isOtherServer == true }) { throw Failure.notJellyfin }
-            let reason = outcomes.lazy.compactMap { $0?.failure }.first
-            throw Failure.unreachable(reason ?? "Could not reach this server.")
+            let failed = outcomes.lazy.compactMap { $0 }.first { $0.failure != nil }
+            throw Failure.unreachable(failed?.failure ?? "Could not reach this server.", cause: failed?.cause)
         }
         let baseURL = candidates[index]
         let client = JellyfinClient(baseURL: baseURL, identity: identity, transport: transport)
@@ -179,6 +198,8 @@ struct JellyfinSignInFlow: SignInFlow {
         var info: JellyfinPublicSystemInfoDTO?
         var isOtherServer = false
         var failure: String?
+        /// Why `failure` happened, for error reports.
+        var cause: AnalyticsErrorCause?
     }
 
     @inline(never)
@@ -197,12 +218,13 @@ struct JellyfinSignInFlow: SignInFlow {
             return ProbeOutcome(info: info)
         } catch let error as JellyfinError {
             switch error {
-            case .transport(_, let description): return ProbeOutcome(failure: description)
+            case .transport(_, let description, _):
+                return ProbeOutcome(failure: description, cause: AnalyticsErrorCause(error: error))
             case .decoding, .unexpectedResponse, .notFound: return ProbeOutcome(isOtherServer: true)
-            default: return ProbeOutcome(failure: error.localizedDescription)
+            default: return ProbeOutcome(failure: error.localizedDescription, cause: AnalyticsErrorCause(error: error))
             }
         } catch {
-            return ProbeOutcome(failure: error.localizedDescription)
+            return ProbeOutcome(failure: error.localizedDescription, cause: AnalyticsErrorCause(error: error))
         }
     }
 

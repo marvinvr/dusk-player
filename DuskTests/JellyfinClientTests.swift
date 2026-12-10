@@ -207,7 +207,8 @@ struct JellyfinClientTests {
     @Test func transportFailuresAreSanitised() async {
         let transport = JellyfinStubTransport(error: URLError(.timedOut))
         await #expect(throws: JellyfinError.transport(code: URLError.Code.timedOut.rawValue,
-                                                      description: URLError(.timedOut).localizedDescription)) {
+                                                      description: URLError(.timedOut).localizedDescription,
+                                                      cause: AnalyticsErrorCause(domain: NSURLErrorDomain, code: -1001))) {
             _ = try await client(transport: transport).send(JellyfinAPI.currentUser())
         }
         await #expect(throws: CancellationError.self) {

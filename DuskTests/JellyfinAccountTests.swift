@@ -683,13 +683,24 @@ final class JellyfinStubURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     static func unregister(host: String) {
-        lock.withLock { handlers[host] = nil }
+        lock.withLock { handlers[host] = nil; failures[host] = nil }
+    }
+
+    nonisolated(unsafe) private static var failures: [String: URLError] = [:]
+
+    /// Every request to `host` fails with `error`.
+    static func register(host: String, failing error: URLError) {
+        lock.withLock { failures[host] = error }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        if let failure = Self.lock.withLock({ Self.failures[request.url?.host ?? ""] }) {
+            client?.urlProtocol(self, didFailWithError: failure)
+            return
+        }
         let handler = Self.lock.withLock { Self.handlers[request.url?.host ?? ""] }
         guard let url = request.url, let (status, body) = handler?(request) else {
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
@@ -702,4 +713,115 @@ final class JellyfinStubURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
+}
+
+/// T-0644: `sign_in_failed` / `jf_signin` reports arrived as `other 0` — the
+/// bridged `Failure` domain fails the sanitizer and `unreachable(String)`'s
+/// code is its case tag. They now carry the case name as `kind` and the
+/// transport error's domain/code, never its text or URL.
+@Suite("Jellyfin sign-in error reports", .serialized)
+@MainActor
+struct JellyfinSignInErrorReportTests {
+    private static func wire(_ report: AnalyticsErrorReport) -> [String: String] {
+        report.properties.mapValues { value in
+            switch value {
+            case let .string(text): text
+            case let .int(number): String(number)
+            }
+        }
+    }
+
+    private static func tlsError(host: String) -> URLError {
+        let url = URL(string: "https://\(host)/System/Info/Public")!
+        let underlying = NSError(domain: kCFErrorDomainCFNetwork as String, code: -1200, userInfo: [
+            NSURLErrorFailingURLErrorKey: url,
+            "_kCFStreamErrorDomainKey": 3,
+            "_kCFStreamErrorCodeKey": -9802,
+        ])
+        return URLError(.secureConnectionFailed, userInfo: [
+            NSUnderlyingErrorKey: underlying,
+            NSURLErrorFailingURLErrorKey: url,
+            NSURLErrorFailingURLStringErrorKey: url.absoluteString,
+            NSLocalizedDescriptionKey: "An SSL error has occurred; \(host) is unreachable.",
+        ])
+    }
+
+    /// The bug as shipped: the bridged error says nothing.
+    @Test func bridgedFailureIsOtherZero() {
+        let bridged = JellyfinSignInFlow.Failure.unreachable("x") as NSError
+        #expect(bridged.code == 0)
+        #expect(AnalyticsErrorSanitizer.domain(bridged.domain) == "other")
+    }
+
+    @Test func unreachableCarriesTheTransportCause() {
+        let host = "jellyfin.example.com"
+        let failure = JellyfinSignInFlow.Failure.unreachable(
+            "An SSL error has occurred; \(host) is unreachable.",
+            cause: AnalyticsErrorCause(error: Self.tlsError(host: host))
+        )
+        var report = AnalyticsErrorReport(.signInFailed, reason: .jellyfinSignIn, error: failure)
+        report.provider = .jellyfin
+        let wire = Self.wire(report)
+        #expect(wire == [
+            "message": "jf_signin · unreachable · NSURLErrorDomain -1200 · ← kCFErrorDomainCFNetwork -1200",
+            "reason": "jf_signin",
+            "kind": "unreachable",
+            "domain": "NSURLErrorDomain",
+            "code": "-1200",
+            "underlying_domain": "kCFErrorDomainCFNetwork",
+            "underlying_code": "-1200",
+            "provider": "jellyfin",
+        ])
+        #expect(!wire.values.contains { $0.contains("example") || $0.contains("SSL") })
+    }
+
+    @Test(arguments: [
+        (JellyfinSignInFlow.Failure.notJellyfin, "not_jellyfin"),
+        (.userUnavailable, "user_unavailable"),
+        (.wrongPassword, "wrong_password"),
+        (.unreachable("Could not reach this server."), "unreachable"),
+    ])
+    func failureCaseNameIsTheKind(_ failure: JellyfinSignInFlow.Failure, _ kind: String) {
+        let wire = Self.wire(AnalyticsErrorReport(.signInFailed, reason: .jellyfinSignIn, error: failure))
+        #expect(wire["kind"] == kind)
+        #expect(wire["domain"] == nil)
+        #expect(wire["code"] == nil)
+    }
+
+    @Test func jellyfinErrorsReportStatusAndTransport() {
+        let server = Self.wire(AnalyticsErrorReport(.signInFailed, reason: .jellyfinSignIn,
+                                                    error: JellyfinError.httpStatus(502)))
+        #expect(server["http_status"] == "502")
+        #expect(server["kind"] == "http_5xx")
+        #expect(server["domain"] == nil)
+
+        let timedOut = Self.wire(AnalyticsErrorReport(.signInFailed, reason: .jellyfinQuickConnect,
+                                                      error: JellyfinError.transport(code: -1001, description: "x")))
+        #expect(timedOut["domain"] == "NSURLErrorDomain")
+        #expect(timedOut["code"] == "-1001")
+        #expect(timedOut["kind"] == "timeout")
+    }
+
+    /// End to end: the URLError a server's TLS failure throws survives
+    /// `JellyfinClient` → address probe → `Failure.unreachable`.
+    @Test func connectKeepsTheTLSCause() async throws {
+        let host = "tls-\(UUID().uuidString.prefix(8).lowercased()).test"
+        JellyfinStubURLProtocol.register(host: host, failing: Self.tlsError(host: host))
+        defer { JellyfinStubURLProtocol.unregister(host: host) }
+        let account = JellyfinAccountProvider(sessions: JellyfinSessions(urlProtocolClasses: [JellyfinStubURLProtocol.self]))
+
+        let thrown = await #expect(throws: JellyfinSignInFlow.Failure.self) {
+            _ = try await JellyfinSignInFlow(account: account).connect(to: host)
+        }
+        let failure = try #require(thrown)
+        guard case .unreachable = failure else {
+            Issue.record("expected unreachable, got \(failure)")
+            return
+        }
+        let wire = Self.wire(AnalyticsErrorReport(.signInFailed, reason: .jellyfinSignIn, error: failure))
+        #expect(wire["kind"] == "unreachable")
+        #expect(wire["domain"] == "NSURLErrorDomain")
+        #expect(wire["code"] == "-1200")
+        #expect(!wire.values.contains { $0.contains(host) })
+    }
 }

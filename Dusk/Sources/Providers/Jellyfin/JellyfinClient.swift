@@ -77,14 +77,26 @@ struct JellyfinClient: Sendable {
             throw CancellationError()
         } catch let error as URLError {
             if error.code == .cancelled { throw CancellationError() }
-            throw JellyfinError.transport(code: error.code.rawValue, description: error.localizedDescription)
+            throw JellyfinError.transport(
+                code: error.code.rawValue,
+                description: error.localizedDescription,
+                cause: AnalyticsErrorCause(error: error)
+            )
         } catch let error as JellyfinError {
             throw error
         } catch {
-            throw JellyfinError.transport(code: 0, description: error.localizedDescription)
+            throw JellyfinError.transport(
+                code: 0,
+                description: error.localizedDescription,
+                cause: AnalyticsErrorCause(error: error)
+            )
         }
         guard let http = response as? HTTPURLResponse else {
-            throw JellyfinError.transport(code: 0, description: "The Jellyfin server sent no HTTP response.")
+            throw JellyfinError.transport(
+                code: 0,
+                description: "The Jellyfin server sent no HTTP response.",
+                cause: AnalyticsErrorCause(kind: .invalidResponse)
+            )
         }
         guard (200..<300).contains(http.statusCode) else {
             throw JellyfinError.status(http.statusCode, body: data)

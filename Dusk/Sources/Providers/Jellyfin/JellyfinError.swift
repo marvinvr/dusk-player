@@ -18,8 +18,10 @@ enum JellyfinError: Error, Equatable, Sendable, LocalizedError {
     /// `400` with the server's message when it sent one.
     case badRequest(message: String?)
     case httpStatus(Int)
-    /// The connection failed before an HTTP status arrived.
-    case transport(code: Int, description: String)
+    /// The connection failed before an HTTP status arrived. `cause` is the
+    /// reportable part of the original error (domain, code, underlying error;
+    /// never its text or URL), kept for error reports.
+    case transport(code: Int, description: String, cause: AnalyticsErrorCause? = nil)
     /// The body was not the JSON this request expects.
     case decoding(String)
     /// The body decoded but is not the result that was asked for. Jellyfin
@@ -47,7 +49,7 @@ enum JellyfinError: Error, Equatable, Sendable, LocalizedError {
             return "The Jellyfin server rejected the request."
         case .httpStatus(let code):
             return "The Jellyfin server answered with status \(code)."
-        case .transport(_, let description):
+        case .transport(_, let description, _):
             return description
         case .decoding:
             return "The Jellyfin server sent a response Dusk could not read."
@@ -59,6 +61,22 @@ enum JellyfinError: Error, Equatable, Sendable, LocalizedError {
     /// Whether signing in again could fix it.
     var isAuthenticationFailure: Bool {
         self == .unauthorized || self == .notAuthenticated
+    }
+
+    /// The failure for error reports: the transport error's domain and code,
+    /// or the HTTP status the case stands for (`status(_:body:)`).
+    var analyticsCause: AnalyticsErrorCause? {
+        switch self {
+        case let .transport(code, _, cause):
+            cause ?? (code == 0 ? nil : AnalyticsErrorCause(domain: NSURLErrorDomain, code: code))
+        case .unauthorized: .http(401)
+        case .forbidden: .http(403)
+        case .notFound: .http(404)
+        case .badRequest: .http(400)
+        case let .httpStatus(status): .http(status)
+        case .decoding, .unexpectedResponse: AnalyticsErrorCause(kind: .invalidResponse)
+        case .invalidURL, .notAuthenticated: nil
+        }
     }
 
     static func status(_ code: Int, body: Data) -> JellyfinError {
@@ -103,3 +121,5 @@ enum JellyfinRedaction {
         redact(url.absoluteString)
     }
 }
+
+extension JellyfinError: AnalyticsCauseCarrying {}

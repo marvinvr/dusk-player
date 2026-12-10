@@ -300,11 +300,10 @@ final class JellyfinAccountProvider: MediaAccountProvider {
         switch error {
         case .unauthorized, .notAuthenticated:
             return .unauthorized
-        case let .transport(code, description):
-            let urlError = URLError(URLError.Code(rawValue: code))
-            return .failed(description, cause: AnalyticsErrorCause(error: urlError))
+        case let .transport(_, description, _):
+            return .failed(description, cause: AnalyticsErrorCause(error: error))
         case let .httpStatus(status):
-            return .failed("HTTP \(status)", cause: .http(status))
+            return .failed("HTTP \(status)", cause: AnalyticsErrorCause(error: error))
         default:
             return .failed(error.localizedDescription, cause: AnalyticsErrorCause(error: error))
         }

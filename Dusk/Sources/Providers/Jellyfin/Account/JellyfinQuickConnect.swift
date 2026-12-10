@@ -89,11 +89,10 @@ final class JellyfinQuickConnectSession {
                 transportFailures = 0
             } catch JellyfinError.notFound {
                 return false
-            } catch let JellyfinError.transport(code, description) {
+            } catch let error as JellyfinError {
+                guard case .transport = error else { throw error }
                 transportFailures += 1
-                if transportFailures >= maxTransportFailures {
-                    throw JellyfinError.transport(code: code, description: description)
-                }
+                if transportFailures >= maxTransportFailures { throw error }
             }
         }
     }
