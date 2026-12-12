@@ -9,6 +9,9 @@ struct SeerrURLSyncTests {
     private let b = "https://requests.example.org"
     private let c = "http://192.168.1.20:5055"
 
+    private func seed(_ url: String) -> SeerrURLSync.CloudValue { .init(url: url, followable: false) }
+    private func connected(_ url: String) -> SeerrURLSync.CloudValue { .init(url: url, followable: true) }
+
     // MARK: merge
 
     @Test func nothingAnywhereDoesNothing() {
@@ -16,50 +19,60 @@ struct SeerrURLSyncTests {
             == .init(action: .none, lastSynced: nil))
     }
 
-    @Test func deviceOnlyPushes() {
+    @Test func deviceOnlySeeds() {
         // Migration: an existing setup seeds iCloud.
         #expect(SeerrURLSync.merge(device: a, cloud: nil, lastSynced: nil)
-            == .init(action: .push(a), lastSynced: a))
+            == .init(action: .push(seed(a)), lastSynced: a))
         #expect(SeerrURLSync.merge(device: a, cloud: nil, lastSynced: b)
-            == .init(action: .push(a), lastSynced: a))
+            == .init(action: .push(seed(a)), lastSynced: a))
     }
 
-    @Test func cloudOnlyAdopts() {
-        #expect(SeerrURLSync.merge(device: nil, cloud: a, lastSynced: nil)
+    @Test func cloudOnlyAdoptsSeedOrConnect() {
+        #expect(SeerrURLSync.merge(device: nil, cloud: seed(a), lastSynced: nil)
+            == .init(action: .adopt(a), lastSynced: a))
+        #expect(SeerrURLSync.merge(device: nil, cloud: connected(a), lastSynced: nil)
             == .init(action: .adopt(a), lastSynced: a))
         // A URL changed elsewhere after this device disconnected from another.
-        #expect(SeerrURLSync.merge(device: nil, cloud: b, lastSynced: a)
+        #expect(SeerrURLSync.merge(device: nil, cloud: connected(b), lastSynced: a)
             == .init(action: .adopt(b), lastSynced: b))
     }
 
     @Test func disconnectedURLIsNotReadopted() {
-        #expect(SeerrURLSync.merge(device: nil, cloud: a, lastSynced: a)
+        #expect(SeerrURLSync.merge(device: nil, cloud: connected(a), lastSynced: a)
             == .init(action: .none, lastSynced: a))
     }
 
     @Test func agreementRecordsLastSynced() {
-        #expect(SeerrURLSync.merge(device: a, cloud: a, lastSynced: nil)
+        #expect(SeerrURLSync.merge(device: a, cloud: seed(a), lastSynced: nil)
             == .init(action: .none, lastSynced: a))
-        #expect(SeerrURLSync.merge(device: a, cloud: a, lastSynced: b)
+        #expect(SeerrURLSync.merge(device: a, cloud: connected(a), lastSynced: b)
             == .init(action: .none, lastSynced: a))
     }
 
     @Test func divergedSetupsKeepTheDeviceValue() {
         // Migration with two working setups: neither overwrites the other.
-        #expect(SeerrURLSync.merge(device: a, cloud: b, lastSynced: nil)
-            == .init(action: .none, lastSynced: nil))
-        #expect(SeerrURLSync.merge(device: a, cloud: b, lastSynced: c)
-            == .init(action: .none, lastSynced: c))
+        for value in [seed(b), connected(b)] {
+            #expect(SeerrURLSync.merge(device: a, cloud: value, lastSynced: nil)
+                == .init(action: .none, lastSynced: nil))
+            #expect(SeerrURLSync.merge(device: a, cloud: value, lastSynced: c)
+                == .init(action: .none, lastSynced: c))
+        }
     }
 
-    @Test func followsChangeWhileStillOnOldSyncedValue() {
-        #expect(SeerrURLSync.merge(device: a, cloud: b, lastSynced: a)
+    @Test func followsConnectWhileStillOnOldSyncedValue() {
+        #expect(SeerrURLSync.merge(device: a, cloud: connected(b), lastSynced: a)
             == .init(action: .adopt(b), lastSynced: b))
     }
 
-    @Test func localChangeSinceSyncPushes() {
-        #expect(SeerrURLSync.merge(device: b, cloud: a, lastSynced: a)
-            == .init(action: .push(b), lastSynced: b))
+    @Test func neverFollowsAnotherDevicesSeed() {
+        // This device seeded `a`, another (stale) seeded `b` and won.
+        #expect(SeerrURLSync.merge(device: a, cloud: seed(b), lastSynced: a)
+            == .init(action: .none, lastSynced: nil))
+    }
+
+    @Test func localChangeSinceSyncSeeds() {
+        #expect(SeerrURLSync.merge(device: b, cloud: connected(a), lastSynced: a)
+            == .init(action: .push(seed(b)), lastSynced: b))
     }
 
     @Test func onlyPlainServerURLsAreSyncable() {
@@ -78,12 +91,12 @@ struct SeerrURLSyncTests {
     // MARK: coordinator
 
     private final class FakeCloud: SeerrURLCloud {
-        var value: String?
-        var writes: [String] = []
+        var value: SeerrURLSync.CloudValue?
+        var writes: [SeerrURLSync.CloudValue] = []
         var handler: (@MainActor (Bool) -> Void)?
 
-        func read() -> String? { value }
-        func write(_ value: String) {
+        func read() -> SeerrURLSync.CloudValue? { value }
+        func write(_ value: SeerrURLSync.CloudValue) {
             self.value = value
             writes.append(value)
         }
@@ -107,27 +120,27 @@ struct SeerrURLSyncTests {
 
         // Existing user: the first device seeds iCloud on launch.
         #expect(first.reconcile(device: a) == nil)
-        #expect(cloud.value == a)
+        #expect(cloud.value == seed(a))
         // A fresh device adopts it.
         #expect(second.reconcile(device: nil) == a)
 
         // Changing the URL on the first device moves the second, which still
         // had the old synced value.
         first.didConnect(to: b)
-        #expect(cloud.value == b)
+        #expect(cloud.value == connected(b))
         #expect(second.reconcile(device: a) == b)
         #expect(second.reconcile(device: b) == nil)
     }
 
     @Test func deviceWithItsOwnURLIsLeftAlone() {
         let cloud = FakeCloud()
-        cloud.value = a
+        cloud.value = connected(a)
         let device = SeerrURLSyncCoordinator(cloud: cloud, defaults: makeDefaults())
 
         #expect(device.reconcile(device: c) == nil)
         #expect(cloud.writes.isEmpty)
         // A later change elsewhere still doesn't override it.
-        cloud.value = b
+        cloud.value = connected(b)
         #expect(device.reconcile(device: c) == nil)
         #expect(cloud.writes.isEmpty)
     }
@@ -138,22 +151,22 @@ struct SeerrURLSyncTests {
         device.didConnect(to: a)
 
         device.didDisconnect(from: a)
-        #expect(cloud.value == a)
+        #expect(cloud.value == connected(a))
         #expect(device.reconcile(device: nil) == nil)
         // A different URL connected on another device is offered again.
-        cloud.value = b
+        cloud.value = connected(b)
         #expect(device.reconcile(device: nil) == b)
     }
 
     @Test func disconnectFromDivergedURLDoesNotAdoptTheCloudOne() {
         let cloud = FakeCloud()
-        cloud.value = a
+        cloud.value = connected(a)
         let device = SeerrURLSyncCoordinator(cloud: cloud, defaults: makeDefaults())
         #expect(device.reconcile(device: c) == nil)
 
         device.didDisconnect(from: c)
         #expect(device.reconcile(device: nil) == nil)
-        #expect(cloud.value == a)
+        #expect(cloud.value == connected(a))
     }
 
     @Test func discardedInitialPushDoesNotOverwriteWorkingSetup() {
@@ -162,24 +175,68 @@ struct SeerrURLSyncTests {
         let cloud = FakeCloud()
         let device = SeerrURLSyncCoordinator(cloud: cloud, defaults: makeDefaults())
         #expect(device.reconcile(device: c) == nil)
-        #expect(cloud.value == c)
+        #expect(cloud.value == seed(c))
 
-        cloud.value = a
-        #expect(device.reconcile(device: c, initialSync: true) == nil)
-        #expect(cloud.value == a)
+        cloud.value = connected(a)
+        #expect(device.reconcile(device: c, resetsAgreement: true) == nil)
+        #expect(cloud.value == connected(a))
     }
 
     @Test func startMergesNowAndOnExternalChange() {
         let cloud = FakeCloud()
-        cloud.value = a
+        cloud.value = seed(a)
         let device = SeerrURLSyncCoordinator(cloud: cloud, defaults: makeDefaults())
         var current: String?
-        device.start(device: { current }, adopt: { current = $0 })
+        device.start(device: { current }, adopt: { current = $0; return true })
         #expect(current == a)
 
-        cloud.value = b
+        cloud.value = connected(b)
         cloud.handler?(false)
         #expect(current == b)
+    }
+
+    @Test func twoExistingSetupsSeedingFromStaleReadsKeepTheirOwn() {
+        // Both devices read iCloud empty (offline / not yet downloaded) on the
+        // first launch with sync and seed their own URL.
+        let phoneCloud = FakeCloud()
+        let tvCloud = FakeCloud()
+        let phone = SeerrURLSyncCoordinator(cloud: phoneCloud, defaults: makeDefaults())
+        let tv = SeerrURLSyncCoordinator(cloud: tvCloud, defaults: makeDefaults())
+        #expect(phone.reconcile(device: a) == nil)
+        #expect(tv.reconcile(device: c) == nil)
+
+        // Whichever write iCloud keeps, the other device does not follow it.
+        phoneCloud.value = tvCloud.value
+        #expect(phone.reconcile(device: a) == nil)
+        tvCloud.value = seed(a)
+        #expect(tv.reconcile(device: c) == nil)
+
+        // A deliberate connect later still doesn't move a diverged device.
+        phoneCloud.value = connected(b)
+        #expect(phone.reconcile(device: a) == nil)
+    }
+
+    @Test func skippedAdoptionIsRetriedNotPushedBack() {
+        let cloud = FakeCloud()
+        let device = SeerrURLSyncCoordinator(cloud: cloud, defaults: makeDefaults())
+        device.didConnect(to: a)
+        cloud.value = connected(b)
+        cloud.writes = []
+
+        // A connect was in flight: adoption waits.
+        #expect(device.reconcile(device: a, adopt: { _ in false }) == nil)
+        #expect(device.reconcile(device: a) == b)
+        #expect(cloud.writes.isEmpty)
+    }
+
+    @Test func accountChangeDoesNotReplaceWorkingSetup() {
+        let cloud = FakeCloud()
+        let device = SeerrURLSyncCoordinator(cloud: cloud, defaults: makeDefaults())
+        device.didConnect(to: a)
+        // Another iCloud account's store, holding another connect.
+        cloud.value = connected(b)
+        #expect(device.reconcile(device: a, resetsAgreement: true) == nil)
+        #expect(device.reconcile(device: a) == nil)
     }
 
     @Test func secretBearingURLsNeverReachTheCloud() {

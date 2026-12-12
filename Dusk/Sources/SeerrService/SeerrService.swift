@@ -67,29 +67,30 @@ final class SeerrService {
         self.urlSync = syncsURL ? urlCloud.map { SeerrURLSyncCoordinator(cloud: $0) } : nil
         urlSync?.start(
             device: { [weak self] in self?.configuredBaseURL?.absoluteString },
-            adopt: { [weak self] in self?.adoptSyncedURL($0) }
+            adopt: { [weak self] in self?.adoptSyncedURL($0) ?? false }
         )
     }
 
     /// Takes the URL another device connected to. Pre-fills only: sessions
     /// are per device and per profile, so this device signs in on its own
     /// (the settings row reads "Connect this … user").
-    private func adoptSyncedURL(_ value: String) {
+    /// Returns false while a connect is in flight; the next merge retries.
+    private func adoptSyncedURL(_ value: String) -> Bool {
+        // Verbatim: it is the URL the other device connected to, and
+        // re-normalizing could differ from iCloud's copy and push back.
         guard !isConnecting,
-              // Verbatim: it is the URL the other device connected to, and
-              // re-normalizing could differ from iCloud's copy and push back.
               SeerrURLSync.syncable(value) != nil,
-              let url = URL(string: value),
-              url != configuredBaseURL else {
-            return
+              let url = URL(string: value) else {
+            return false
         }
+        guard url != configuredBaseURL else { return true }
         configuredBaseURL = url
         currentUser = nil
         publicSettings = nil
         probedSettings = nil
         lastConnectionError = nil
         persistConfiguration()
-        guard isAvailableForCurrentContext else { return }
+        guard isAvailableForCurrentContext else { return true }
         Task { [weak self] in
             do {
                 try await self?.refreshConnectionStatus()
@@ -97,6 +98,7 @@ final class SeerrService {
                 self?.lastConnectionError = error.localizedDescription
             }
         }
+        return true
     }
 
     var isConfigured: Bool {

@@ -11,10 +11,20 @@ import Foundation
 /// touches neither iCloud nor other devices, and this device does not
 /// re-adopt the URL it just removed (only a later, different one).
 enum SeerrURLSync {
+    /// What iCloud holds: the URL, and whether a device connected to it
+    /// (`followable`) or merely seeded iCloud with its existing setup on the
+    /// first launch with sync. Two existing devices can both seed from a
+    /// stale empty read, so a seed never replaces a URL a device already
+    /// has; only a deliberate connect does.
+    struct CloudValue: Equatable, Sendable {
+        var url: String
+        var followable: Bool
+    }
+
     enum Action: Equatable {
         case none
-        /// Write the device's URL to iCloud.
-        case push(String)
+        /// Write this to iCloud.
+        case push(CloudValue)
         /// Make iCloud's URL this device's URL.
         case adopt(String)
     }
@@ -22,34 +32,37 @@ enum SeerrURLSync {
     struct Outcome: Equatable {
         var action: Action
         /// The value to remember as the last URL this device and iCloud
-        /// agreed on.
+        /// agreed on. For `.adopt`, recorded only once the adoption applied.
         var lastSynced: String?
     }
 
     /// The three-way merge of this device's URL, iCloud's, and the URL this
     /// device last synced (nil when it never did).
-    static func merge(device: String?, cloud: String?, lastSynced: String?) -> Outcome {
+    static func merge(device: String?, cloud: CloudValue?, lastSynced: String?) -> Outcome {
         switch (device, cloud) {
         case (nil, nil):
             return Outcome(action: .none, lastSynced: lastSynced)
         case let (device?, nil):
-            return Outcome(action: .push(device), lastSynced: device)
+            return Outcome(action: .push(CloudValue(url: device, followable: false)), lastSynced: device)
         case let (nil, cloud?):
             // Equal to lastSynced only after this device disconnected from it.
-            return cloud == lastSynced
+            return cloud.url == lastSynced
                 ? Outcome(action: .none, lastSynced: lastSynced)
-                : Outcome(action: .adopt(cloud), lastSynced: cloud)
+                : Outcome(action: .adopt(cloud.url), lastSynced: cloud.url)
         case let (device?, cloud?):
-            if device == cloud {
+            if device == cloud.url {
                 return Outcome(action: .none, lastSynced: device)
             }
             if device == lastSynced {
-                // Changed on another device; this one still had the old value.
-                return Outcome(action: .adopt(cloud), lastSynced: cloud)
+                // Connected elsewhere while this device still had the old
+                // value: follow. Another device's seed: keep this setup.
+                return cloud.followable
+                    ? Outcome(action: .adopt(cloud.url), lastSynced: cloud.url)
+                    : Outcome(action: .none, lastSynced: nil)
             }
-            if cloud == lastSynced {
-                // Changed here since the last sync.
-                return Outcome(action: .push(device), lastSynced: device)
+            if cloud.url == lastSynced {
+                // Changed here since the last sync (no connect recorded it).
+                return Outcome(action: .push(CloudValue(url: device, followable: false)), lastSynced: device)
             }
             // Both set, never agreed: keep this device's working setup.
             return Outcome(action: .none, lastSynced: lastSynced)
@@ -78,14 +91,16 @@ enum SeerrURLSync {
 /// Where the Seerr URL is mirrored for the user's other devices.
 @MainActor
 protocol SeerrURLCloud: AnyObject {
-    func read() -> String?
-    func write(_ value: String)
+    func read() -> SeerrURLSync.CloudValue?
+    func write(_ value: SeerrURLSync.CloudValue)
     /// Exchanges pending changes with iCloud (the system batches them).
     func synchronize()
-    /// Calls back on the main actor when iCloud's copy changed. `initialSync`
-    /// is true when a local write was discarded in favour of the first
-    /// download from iCloud (`NSUbiquitousKeyValueStoreInitialSyncChange`).
-    func observeExternalChanges(_ handler: @escaping @MainActor (_ initialSync: Bool) -> Void)
+    /// Calls back on the main actor when iCloud's copy changed.
+    /// `resetsAgreement` is true when the change says nothing about what this
+    /// device wrote: a local write discarded for the first download
+    /// (`NSUbiquitousKeyValueStoreInitialSyncChange`) or another iCloud
+    /// account's store (`NSUbiquitousKeyValueStoreAccountChange`).
+    func observeExternalChanges(_ handler: @escaping @MainActor (_ resetsAgreement: Bool) -> Void)
 }
 
 /// iCloud key-value storage (`com.apple.developer.ubiquity-kvstore-identifier`).
@@ -97,19 +112,23 @@ final class UbiquitousSeerrURLCloud: SeerrURLCloud {
     private let store = NSUbiquitousKeyValueStore.default
     private var observer: NSObjectProtocol?
 
-    func read() -> String? {
-        store.string(forKey: Self.key)
+    func read() -> SeerrURLSync.CloudValue? {
+        guard let dictionary = store.dictionary(forKey: Self.key),
+              let url = dictionary["url"] as? String else {
+            return nil
+        }
+        return SeerrURLSync.CloudValue(url: url, followable: dictionary["followable"] as? Bool ?? false)
     }
 
-    func write(_ value: String) {
-        store.set(value, forKey: Self.key)
+    func write(_ value: SeerrURLSync.CloudValue) {
+        store.set(["url": value.url, "followable": value.followable], forKey: Self.key)
     }
 
     func synchronize() {
         store.synchronize()
     }
 
-    func observeExternalChanges(_ handler: @escaping @MainActor (_ initialSync: Bool) -> Void) {
+    func observeExternalChanges(_ handler: @escaping @MainActor (_ resetsAgreement: Bool) -> Void) {
         observer = NotificationCenter.default.addObserver(
             forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
             object: store,
@@ -117,11 +136,12 @@ final class UbiquitousSeerrURLCloud: SeerrURLCloud {
         ) { notification in
             let reason = notification.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
             let keys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String]
-            let initialSync = reason == NSUbiquitousKeyValueStoreInitialSyncChange
+            let resetsAgreement = reason == NSUbiquitousKeyValueStoreInitialSyncChange
+                || reason == NSUbiquitousKeyValueStoreAccountChange
             MainActor.assumeIsolated {
                 // Other keys (IPTV resume points) share the store.
                 guard keys?.contains(Self.key) ?? true else { return }
-                handler(initialSync)
+                handler(resetsAgreement)
             }
         }
     }
@@ -154,55 +174,70 @@ final class SeerrURLSyncCoordinator {
 
     /// Starts syncing: merges once now and again whenever iCloud changes.
     /// `device` reads this device's current URL; `adopt` makes iCloud's URL
-    /// this device's.
+    /// this device's and returns whether it did (it may have to wait).
     func start(
         device: @escaping @MainActor () -> String?,
-        adopt: @escaping @MainActor (String) -> Void
+        adopt: @escaping @MainActor (String) -> Bool
     ) {
-        cloud.observeExternalChanges { [weak self] initialSync in
-            self?.reconcile(device: device(), initialSync: initialSync).map(adopt)
+        cloud.observeExternalChanges { [weak self] resetsAgreement in
+            self?.reconcile(device: device(), resetsAgreement: resetsAgreement, adopt: adopt)
         }
         cloud.synchronize()
-        reconcile(device: device()).map(adopt)
+        reconcile(device: device(), adopt: adopt)
     }
 
-    /// Merges this device's URL with iCloud's. Returns the URL to adopt, if
-    /// any; pushes are written here.
+    /// Merges this device's URL with iCloud's: pushes are written here,
+    /// adoptions go through `adopt`. Returns the URL adopted, if any.
     @discardableResult
-    func reconcile(device: String?, initialSync: Bool = false) -> String? {
-        // A push that the initial download discarded never landed, so an
-        // earlier "agreed" value cannot be trusted.
-        if initialSync { lastSynced = nil }
+    func reconcile(
+        device: String?,
+        resetsAgreement: Bool = false,
+        adopt: (String) -> Bool = { _ in true }
+    ) -> String? {
+        // A push the initial download discarded never landed, and another
+        // account's store never saw this device's: nothing was agreed.
+        if resetsAgreement { lastSynced = nil }
+        let stored = cloud.read()
+        let cloudValue = SeerrURLSync.syncable(stored?.url).map {
+            SeerrURLSync.CloudValue(url: $0, followable: stored?.followable ?? false)
+        }
         let outcome = SeerrURLSync.merge(
             device: SeerrURLSync.syncable(device),
-            cloud: SeerrURLSync.syncable(cloud.read()),
+            cloud: cloudValue,
             lastSynced: lastSynced
         )
-        lastSynced = outcome.lastSynced
         switch outcome.action {
         case .none:
+            lastSynced = outcome.lastSynced
             return nil
         case let .push(value):
+            lastSynced = outcome.lastSynced
             cloud.write(value)
             return nil
         case let .adopt(value):
+            // Skipped adoptions stay unagreed, so the next merge retries
+            // instead of pushing the old URL back over the other device's.
+            guard adopt(value) else { return nil }
+            lastSynced = outcome.lastSynced
             return value
         }
     }
 
-    /// The user connected to `url` on this device.
+    /// The user connected to `url` on this device: the one change other
+    /// devices on the previous URL follow.
     func didConnect(to url: String) {
         guard let value = SeerrURLSync.syncable(url) else { return }
         lastSynced = value
-        if cloud.read() != value {
-            cloud.write(value)
+        let connected = SeerrURLSync.CloudValue(url: value, followable: true)
+        if cloud.read() != connected {
+            cloud.write(connected)
         }
     }
 
     /// The user disconnected on this device. iCloud keeps its URL for the
     /// other devices; remembering it as synced keeps it from coming back here.
     func didDisconnect(from url: String?) {
-        if let value = SeerrURLSync.syncable(cloud.read()) ?? SeerrURLSync.syncable(url) {
+        if let value = SeerrURLSync.syncable(cloud.read()?.url) ?? SeerrURLSync.syncable(url) {
             lastSynced = value
         }
     }
