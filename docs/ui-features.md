@@ -1255,8 +1255,12 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   `compactTitle` "Resume" plus the dropdown); a wider top row spreads the icons
   evenly, and secondaries that render nothing take no slot. When the item has
   several versions, `DetailHeroVersionDropdown` sits right of Play: a native
-  menu of `playbackVersionTitle`s (a shared title gets the size appended) that
-  shows the version Play starts. With nothing picked that is
+  menu of `playbackVersionTitle`s, each with a secondary line of the server it
+  streams from plus `playbackVersionDetail` (a `Toggle` row: a checkmark
+  `Label` drops that line). The collapsed label shows only the resolution of
+  the version Play starts (`playbackVersionResolutionTitle`, "4K"); the width
+  the full titles would need stays in the block (`DetailHeroPlayReserveKey`),
+  so Play takes it. With nothing picked that is
   `MoviePlaybackVersion.playDefault` (movie: the copies on the played copy's
   server, Preferred Version rules) or `StreamResolver.selectMediaVersion`
   (episode), and Play keeps its normal `play(...)` call; a pick (kept per page,

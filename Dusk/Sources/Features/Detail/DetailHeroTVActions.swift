@@ -10,8 +10,12 @@ struct DetailHeroTVActionStack<Primary: View, Secondary: View>: View {
     @ViewBuilder var primary: Primary
     @ViewBuilder var secondary: Secondary
 
+    /// The width the version dropdown's resolution-only label frees, kept in
+    /// the block so Play takes it.
+    @State private var playReserve: CGFloat = 0
+
     var body: some View {
-        DetailHeroTVActionStackLayout(spacing: detailHeroActionSpacing) {
+        DetailHeroTVActionStackLayout(spacing: detailHeroActionSpacing, primaryReserve: playReserve) {
             HStack(spacing: detailHeroActionSpacing) {
                 primary
             }
@@ -19,6 +23,15 @@ struct DetailHeroTVActionStack<Primary: View, Secondary: View>: View {
                 secondary
             }
         }
+        .onPreferenceChange(DetailHeroPlayReserveKey.self) { playReserve = $0 }
+    }
+}
+
+/// Set by `DetailHeroVersionDropdown`: full label width minus collapsed width.
+private struct DetailHeroPlayReserveKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 
@@ -26,6 +39,7 @@ struct DetailHeroTVActionStack<Primary: View, Secondary: View>: View {
 /// top row's smallest width (Play at its compact title plus the dropdown).
 private struct DetailHeroTVActionStackLayout: Layout {
     var spacing: CGFloat
+    var primaryReserve: CGFloat = 0
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = blockWidth(proposal: proposal, subviews: subviews)
@@ -52,7 +66,8 @@ private struct DetailHeroTVActionStackLayout: Layout {
 
     private func blockWidth(proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
         let icons = subviews.count > 1 ? subviews[1].sizeThatFits(.unspecified).width : 0
-        let primaryMinimum = subviews.first?.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width ?? 0
+        let primaryMinimum = (subviews.first?.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width ?? 0)
+            + primaryReserve
         let width = max(icons, primaryMinimum)
         guard let available = proposal.width, available.isFinite else { return width }
         return min(width, available)
@@ -112,8 +127,10 @@ struct DetailHeroVersionDropdown<ID: Hashable>: View {
         /// Short label: the version's name, else resolution + HDR/DV
         /// (`MediaTextFormatter.playbackVersionTitle`).
         let title: String
-        /// The Play Version details line; its first part (the size) tells
-        /// versions with the same short title apart in the menu.
+        /// The collapsed label: resolution only ("4K"), so Play gets the room.
+        let compactTitle: String
+        /// The server it streams from, then the Play Version details line;
+        /// shown under the title in the menu.
         let detail: String?
     }
 
@@ -121,18 +138,21 @@ struct DetailHeroVersionDropdown<ID: Hashable>: View {
     let selection: ID?
     let onSelect: (ID) -> Void
 
+    @State private var fullLabelWidth: CGFloat = 0
+    @State private var compactLabelWidth: CGFloat = 0
+
     var body: some View {
         Menu {
             Section("Version") {
                 ForEach(options) { option in
-                    Button {
-                        onSelect(option.id)
-                    } label: {
-                        if option.id == selection {
-                            Label(menuTitle(option), systemImage: "checkmark")
-                        } else {
-                            Text(menuTitle(option))
-                        }
+                    // A Toggle keeps the details line under the checked
+                    // title (a checkmark Label drops it).
+                    Toggle(isOn: Binding(
+                        get: { option.id == selection },
+                        set: { _ in onSelect(option.id) }
+                    )) {
+                        Text(option.title)
+                        if let detail = option.detail { Text(detail) }
                     }
                 }
             }
@@ -141,13 +161,29 @@ struct DetailHeroVersionDropdown<ID: Hashable>: View {
                 // As wide as the widest option, so picking one never resizes
                 // the button (and with it Play and the icon row).
                 ZStack {
-                    ForEach(Array(Set(options.map(\.title))), id: \.self) { title in
+                    ForEach(Array(Set(options.map(\.compactTitle))), id: \.self) { title in
                         Text(title).hidden()
                     }
-                    Text(selectedTitle)
+                    Text(selectedOption?.compactTitle ?? "")
                 }
                 .font(DuskFont.TV.buttonLabel)
                 .lineLimit(1)
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { compactLabelWidth = $0 }
+                // The full titles' width, never shown: what the label frees
+                // goes to Play (`DetailHeroTVActionStack`).
+                .background(alignment: .leading) {
+                    ZStack {
+                        ForEach(Array(Set(options.map(\.title))), id: \.self) { title in
+                            Text(title)
+                        }
+                    }
+                    .font(DuskFont.TV.buttonLabel)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fullLabelWidth = $0 }
+                }
                 Image(systemName: "chevron.down")
                     .font(DuskFont.TV.glyphSmall.weight(.semibold))
             }
@@ -156,22 +192,17 @@ struct DetailHeroVersionDropdown<ID: Hashable>: View {
             .contentShape(Capsule())
         }
         .detailHeroNativeSecondaryButtonStyle()
+        .preference(key: DetailHeroPlayReserveKey.self, value: max(0, fullLabelWidth - compactLabelWidth))
         .accessibilityLabel("Version")
         .accessibilityValue(selectedTitle)
     }
 
-    private var selectedTitle: String {
-        (options.first { $0.id == selection } ?? options.first)?.title ?? ""
+    private var selectedOption: Option? {
+        options.first { $0.id == selection } ?? options.first
     }
 
-    /// tvOS menus show one line, so a short title shared by two versions
-    /// gets the first detail (the size; the quality for a named version) to
-    /// tell them apart.
-    private func menuTitle(_ option: Option) -> String {
-        guard options.filter({ $0.title == option.title }).count > 1,
-              let first = option.detail?.components(separatedBy: " · ").first,
-              !first.isEmpty else { return option.title }
-        return "\(option.title) · \(first)"
+    private var selectedTitle: String {
+        selectedOption?.title ?? ""
     }
 }
 #endif

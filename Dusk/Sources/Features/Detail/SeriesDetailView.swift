@@ -487,7 +487,7 @@ struct SeriesDetailView: View {
     @ViewBuilder
     private func versionDropdown(_ season: SeasonDetailViewModel, episode: Episode) -> some View {
         let versions = focusedEpisodeVersions(in: season)
-        let options = versionOptions(versions)
+        let options = versionOptions(versions, serverID: focusedEpisodeDetails(in: season)?.id.serverID)
         if !season.constrainsPlaybackToOfflineAvailability {
             if options.count > 1 {
                 DetailHeroVersionDropdown<String>(
@@ -508,7 +508,10 @@ struct SeriesDetailView: View {
 
     /// Keeps `heldVersionOptions` on the last loaded episode's versions.
     private func holdVersionOptions(_ season: SeasonDetailViewModel) {
-        let options = versionOptions(focusedEpisodeVersions(in: season))
+        let options = versionOptions(
+            focusedEpisodeVersions(in: season),
+            serverID: focusedEpisodeDetails(in: season)?.id.serverID
+        )
         if options.count > 1 {
             heldVersionOptions = options
         } else if focusedEpisodeDetails(in: season) != nil {
@@ -516,12 +519,21 @@ struct SeriesDetailView: View {
         }
     }
 
-    private func versionOptions(_ versions: [MediaVersion]) -> [DetailHeroVersionDropdown<String>.Option] {
-        versions.map {
+    /// `serverID`: the episode's server, named in each option's detail.
+    private func versionOptions(
+        _ versions: [MediaVersion],
+        serverID: String?
+    ) -> [DetailHeroVersionDropdown<String>.Option] {
+        let serverName = serverID.map(media.pool.displayName(for:))
+        return versions.map {
             .init(
                 id: $0.id,
                 title: MediaTextFormatter.playbackVersionTitle($0),
-                detail: MediaTextFormatter.playbackVersionDetail($0)
+                compactTitle: MediaTextFormatter.playbackVersionResolutionTitle($0),
+                detail: [serverName, MediaTextFormatter.playbackVersionDetail($0)]
+                    .compactMap { $0 }
+                    .joined(separator: " · ")
+                    .nilIfEmpty
             )
         }
     }

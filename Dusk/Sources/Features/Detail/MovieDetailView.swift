@@ -421,7 +421,17 @@ struct MovieDetailView: View {
         let versions = viewModel.versions
         if versions.count > 1, !viewModel.isUsingCachedData || viewModel.isPlayableOffline {
             DetailHeroVersionDropdown<MoviePlaybackVersion.ID>(
-                options: versions.map { .init(id: $0.id, title: $0.label, detail: $0.detail) },
+                options: versions.map {
+                    .init(
+                        id: $0.id,
+                        title: $0.label,
+                        compactTitle: MediaTextFormatter.playbackVersionResolutionTitle($0.media),
+                        detail: [$0.details.id.serverID.map(media.pool.displayName(for:)), $0.detail]
+                            .compactMap { $0 }
+                            .joined(separator: " · ")
+                            .nilIfEmpty
+                    )
+                },
                 selection: (pickedVersion(details) ?? defaultVersion(details))?.id
             ) { id in
                 pickedVersionID = id == defaultVersion(details)?.id ? nil : id

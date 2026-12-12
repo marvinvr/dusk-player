@@ -197,6 +197,12 @@ enum MediaTextFormatter {
         return playbackVersionQuality(media) ?? "Version \(media.id)"
     }
 
+    /// The collapsed version dropdown's label: the resolution alone ("4K",
+    /// "1080p"), else the full title. The menu items keep the full title.
+    static func playbackVersionResolutionTitle(_ media: MediaVersion) -> String {
+        playbackVersionResolution(media) ?? playbackVersionTitle(media)
+    }
+
     /// Resolution plus dynamic range ("4K · Dolby Vision"), nil when unknown.
     private static func playbackVersionQuality(_ media: MediaVersion) -> String? {
         var parts = [playbackVersionResolution(media)].compactMap { $0 }
