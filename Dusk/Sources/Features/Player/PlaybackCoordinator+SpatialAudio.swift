@@ -23,6 +23,8 @@ extension PlaybackCoordinator {
         let convertsAudio: Bool
         /// The codec the converted audio arrives in (`eac3`, `flac`); nil when copied.
         var convertedAudioCodec: String? = nil
+        /// The channel count Plex's decision gives the converted audio.
+        var convertedAudioChannels: Int? = nil
         let restoresDolbyAtmos: Bool
         var fallback: HDRRemuxFallback? = nil
     }
@@ -323,6 +325,7 @@ extension PlaybackCoordinator {
                     reason: reason,
                     convertsAudio: convertsAudio,
                     convertedAudioCodec: convertsAudio ? audioTarget.codec : nil,
+                    convertedAudioChannels: convertsAudio ? result.decisions.audioChannels : nil,
                     restoresDolbyAtmos: result.decisions.hasDolbyAtmosAudio
                 )
             } catch {
@@ -461,7 +464,8 @@ extension PlaybackCoordinator {
         remuxAudioConversion = remux.convertsAudio
             ? RemuxAudioConversion(
                 audioStreamID: activeAudioStreamID, restoresDolbyAtmos: false,
-                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
+                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec,
+                channels: remux.convertedAudioChannels
             )
             : nil
         activateReplacementAttempt(
@@ -511,6 +515,7 @@ extension PlaybackCoordinator {
                     url: result.url, transcodeSessionID: sessionID,
                     reason: "Plex server remux (video copied, audio \(convertsAudio ? "converted to E-AC-3" : "copied"))",
                     convertsAudio: convertsAudio, convertedAudioCodec: convertsAudio ? AudioTarget.surroundEAC3.codec : nil,
+                    convertedAudioChannels: convertsAudio ? streams.audioChannels : nil,
                     restoresDolbyAtmos: false, fallback: stage
                 )
             } catch {
@@ -644,7 +649,8 @@ extension PlaybackCoordinator {
         remuxAudioConversion = remux.convertsAudio
             ? RemuxAudioConversion(
                 audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos,
-                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
+                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec,
+                channels: remux.convertedAudioChannels
             )
             : nil
         activateReplacementAttempt(
@@ -727,7 +733,8 @@ extension PlaybackCoordinator {
         activeSubtitleStreamID = subtitleStreamID
         remuxAudioConversion = RemuxAudioConversion(
             audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos,
-            codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
+            codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec,
+            channels: remux.convertedAudioChannels
         )
         activateReplacementAttempt(
             transitionLabel: "converting undecodable audio on the server (video copied)",
@@ -920,6 +927,37 @@ extension PlaybackCoordinator {
     /// Whether the remux's audio is E-AC-3 + JOC. Only then does the session
     /// go through `RemuxHLSLoader`: claiming Atmos for a plain 5.1 E-AC-3
     /// track would mislabel it to the decoder (and to an HDMI receiver).
+    /// What the stream's audio should be (`PlaybackSource.expectedAudio`):
+    /// the server's decision on a remux, the file's own track on direct
+    /// play. A lossless conversion keeps every source channel (the decision
+    /// is refused otherwise, `isConvertedAudioRemux`), so the source count
+    /// stands in when the decision named none.
+    func expectedAudioDelivery(decision: PlaybackDecision, part: MediaPart) -> PlaybackAudioDelivery? {
+        switch decision {
+        case .directPlay, .localDownload, .spatialAudio: break
+        case .transcode, .serverStream, .airPlay, .liveTV: return nil
+        }
+        let audioStreams = part.streams.filter { $0.kind == .audio }
+        let stream = audioStreams.first { $0.id == activeAudioStreamID }
+            ?? audioStreams.first { $0.isServerSelected ?? false }
+            ?? audioStreams.first
+        if decision.isSpatialAudio, let conversion = remuxAudioConversion,
+           conversion.audioStreamID == activeAudioStreamID {
+            let isLossless = ["flac", "alac"].contains(conversion.codec.lowercased())
+            return PlaybackAudioDelivery(
+                codec: PlaybackAudioDelivery.codecName(serverCodec: conversion.codec),
+                channels: conversion.channels ?? (isLossless ? stream?.channels : nil),
+                provenance: .serverDecision
+            )
+        }
+        guard let stream else { return nil }
+        return PlaybackAudioDelivery(
+            codec: PlaybackAudioDelivery.codecName(serverCodec: stream.codec),
+            channels: stream.channels,
+            provenance: decision.isSpatialAudio ? .serverDecision : .sourceTrack
+        )
+    }
+
     func activeAudioStreamIsDolbyAtmos(in part: MediaPart) -> Bool {
         if let conversion = remuxAudioConversion, conversion.audioStreamID == activeAudioStreamID {
             return conversion.restoresDolbyAtmos
@@ -954,6 +992,8 @@ struct RemuxAudioConversion: Sendable, Equatable {
     var restoresDolbyAtmos = false
     /// What Plex converts it to: `eac3`, or `flac` for a lossless source.
     var codec = AudioTarget.surroundEAC3.codec
+    /// The channel count Plex's decision gives it; nil when it said none.
+    var channels: Int? = nil
 }
 
 /// Plex stream ids the viewer explicitly chose, carried across an engine swap

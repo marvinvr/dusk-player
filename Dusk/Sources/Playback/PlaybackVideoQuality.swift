@@ -305,9 +305,26 @@ extension PlaybackDebugInfo {
 /// audio track, plus the output route it goes to. Playback Info shows it
 /// beside the source track because a remux can convert the audio (DTS-HD MA
 /// to FLAC, ALAC or E-AC-3) and the source row cannot say which arrived.
-/// AVPlayer only: VLCKit decodes the source track itself and reports its
-/// route in its own diagnostics.
+/// The codec half is AVPlayer's: VLCKit decodes the source track itself. The
+/// route half (`outputSummary`, Playback Info's "Audio Output") is read the
+/// same way for both engines (`AudioSessionOutputReading`), so one photo
+/// compares them.
 struct PlaybackAudioDelivery: Equatable, Sendable {
+    /// Where the codec half came from. AVPlayer's track read is the truth;
+    /// the other two stand in while it comes back empty (an HLS item before
+    /// its first segment, or a device path where the read never succeeds).
+    enum Provenance: String, Equatable, Sendable {
+        /// AVPlayer's playing audio track.
+        case track
+        /// The FLAC `STREAMINFO` of the remux's init segment, on top of the
+        /// server's decision (`FLACStreamInfo.header`).
+        case streamHeader = "stream header"
+        /// The server's decision on a remux.
+        case serverDecision = "server decision"
+        /// The file's own track from metadata, on direct play.
+        case sourceTrack = "source track"
+    }
+
     /// Display name, e.g. `ALAC` (see `codecName(for:)`).
     var codec: String?
     var channels: Int?
@@ -319,8 +336,17 @@ struct PlaybackAudioDelivery: Equatable, Sendable {
     var outputChannels: Int?
     var maximumOutputChannels: Int?
     var preferredOutputChannels: Int?
+    var provenance: Provenance = .track
+    /// `AVAudioSession.renderingMode`, e.g. `Dolby Atmos` (`renderingModeLabel`).
+    var renderingMode: String?
+    /// The output port's `isSpatialAudioEnabled`.
+    var spatialAudioEnabled: Bool?
+    /// Hidden debug switches in effect for this load (`AVPlayerAudioDebugSwitches`),
+    /// e.g. `explicit channel request 6`, so a photo proves they took effect.
+    var debugOverrides: [String] = []
 
-    /// `ALAC · 6ch · 24-bit · 48 kHz`.
+    /// `ALAC · 6ch · 24-bit · 48 kHz`, plus `(stream header)` when the
+    /// track read was empty and this is what Dusk holds instead.
     var summary: String? {
         let parts = [
             codec,
@@ -328,7 +354,51 @@ struct PlaybackAudioDelivery: Equatable, Sendable {
             bitDepth.map { "\($0)-bit" },
             sampleRate.flatMap(Self.sampleRateLabel),
         ].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        guard !parts.isEmpty else { return nil }
+        let summary = parts.joined(separator: " · ")
+        return provenance == .track ? summary : "\(summary) (\(provenance.rawValue))"
+    }
+
+    /// Codec half as the server's decision (or, for direct play, the file's
+    /// track) gives it, refined by the FLAC init segment's `STREAMINFO` when
+    /// there is one. Nil when neither says anything.
+    static func fallback(expected: PlaybackAudioDelivery?, header: FLACStreamInfo.Header?) -> PlaybackAudioDelivery? {
+        var delivery = PlaybackAudioDelivery()
+        delivery.codec = expected?.codec
+        delivery.channels = expected?.channels
+        delivery.provenance = expected?.provenance ?? .serverDecision
+        if let header {
+            delivery.codec = "FLAC"
+            delivery.channels = header.channels
+            delivery.bitDepth = header.bitsPerSample
+            delivery.sampleRate = header.sampleRate > 0 ? Double(header.sampleRate) : nil
+            delivery.provenance = .streamHeader
+        }
+        return delivery.codec == nil && delivery.channels == nil ? nil : delivery
+    }
+
+    /// Lossless multichannel audio: what the spatialisation debug switch
+    /// applies to. E-AC-3 (Atmos) and other lossy codecs are left alone.
+    var isLosslessMultichannel: Bool {
+        guard let codec, ["FLAC", "ALAC", "LPCM"].contains(codec) else { return false }
+        return (channels ?? 0) > 2
+    }
+
+    /// The server's codec name (`flac`, `eac3`, `dca`…) → display name.
+    static func codecName(serverCodec: String?) -> String? {
+        guard let codec = serverCodec?.lowercased(), !codec.isEmpty else { return nil }
+        switch codec {
+        case "flac": return "FLAC"
+        case "alac": return "ALAC"
+        case "eac3": return "E-AC-3"
+        case "ac3": return "AC-3"
+        case "aac": return "AAC"
+        case "truehd": return "TrueHD"
+        case "dca", "dts": return "DTS"
+        case "opus": return "Opus"
+        case "mp3": return "MP3"
+        default: return codec.hasPrefix("pcm") ? "LPCM" : codec.uppercased()
+        }
     }
 
     /// `HDMI · 6ch (max 8, preferred 8)`: what the route opened, its ceiling
@@ -344,7 +414,22 @@ struct PlaybackAudioDelivery: Equatable, Sendable {
             limits.append("preferred \(preferredOutputChannels)")
         }
         if !limits.isEmpty { parts[parts.count - 1] += " (\(limits.joined(separator: ", ")))" }
+        if let renderingMode { parts.append(renderingMode) }
+        if let spatialAudioEnabled { parts.append("spatial \(spatialAudioEnabled ? "on" : "off")") }
+        parts += debugOverrides
         return parts.joined(separator: " · ")
+    }
+
+    /// The route half only, from another reading (the codec half is kept).
+    func withOutput(of output: PlaybackAudioDelivery) -> PlaybackAudioDelivery {
+        var copy = self
+        copy.outputPort = output.outputPort
+        copy.outputChannels = output.outputChannels
+        copy.maximumOutputChannels = output.maximumOutputChannels
+        copy.preferredOutputChannels = output.preferredOutputChannels
+        copy.renderingMode = output.renderingMode
+        copy.spatialAudioEnabled = output.spatialAudioEnabled
+        return copy
     }
 
     private static func sampleRateLabel(_ rate: Double) -> String? {

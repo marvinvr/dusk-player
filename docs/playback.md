@@ -785,19 +785,57 @@ Same ladder, same acceptance rules; only the request differs
   playing item's audio track (`PlaybackAudioDelivery`: Core Audio format
   id, channels, the source bit depth from the ALAC/FLAC format flags,
   sample rate), e.g. `ALAC · 6ch · 24-bit · 48 kHz`; VLCKit direct play
-  shows the source track "decoded by VLCKit". "Audio Output" is the
-  session route (`HDMI · 6ch (max 8, preferred 8)`): 2ch with a higher
-  max means a system downmix. The tvOS info panel's Audio row shows the
-  delivered format with the source in brackets.
-- tvOS route (2026-12-06): VLCKit sets `preferredOutputNumberOfChannels`
-  (2 for a stereo title) and nothing undid it, so a later AVPlayer remux
-  could reach HDMI as stereo for the rest of the launch. VLCKit now records
-  the count it set (`VLCKitEngine.requestedPreferredOutputChannels`), and
-  `AVPlayerEngine.restoreMultichannelAudioSession` raises it to the route
-  maximum only while the session still holds exactly that value. The
-  system's own default is never touched: the tvOS 27 simulator starts at
-  preferred 2 / max 2 with no VLCKit title played. Found by reading the
-  code; not seen on a device.
+  shows the source track "decoded by VLCKit". The tvOS info panel's Audio
+  row shows the delivered format with the source in brackets.
+- Delivered Audio fallback (2026-12-12): a device read "Unknown" for a DV
+  8.1 + FLAC 7.1 remux (cause not reproduced in the simulator). When the
+  track read is empty, the row shows what Dusk holds, marked:
+  `FLAC · 8ch · 24-bit · 48 kHz (stream header)` from the init segment's
+  `STREAMINFO` (`FLACStreamInfo.header`, recorded by `RemuxHLSLoader` and
+  the DV7 proxy) over the server's decision (`PlaybackSource.expectedAudio`,
+  codec + channels via `RemuxAudioConversion.channels`), or
+  `… (server decision)` without a FLAC header (`… (source track)` for
+  AVPlayer direct play). The tvOS info panel's Audio row shows a fallback
+  without the source bracket. The failing step
+  (`AudioDeliveryReadFailure`: no audio track / no assetTrack / empty
+  formatDescriptions / no ASBD) is logged once per step and item with the
+  track counts and any `load` error. The first read before any segment is always empty.
+- Audio Output (both engines since 2026-12-12, `AudioSessionOutputReading`):
+  `HDMI · 6ch (max 8, preferred 8) · rendering Dolby Atmos · spatial off`
+  — route, opened channels, ceiling, session request, `renderingMode`, the
+  port's `isSpatialAudioEnabled`, then any active debug switch. 2ch with a
+  higher max means a system downmix. VLCKit refreshes it on its 2 s
+  quality tick and still lists its own policy (Audio Route, Output
+  Channels) further down.
+- tvOS route (2026-12-12, replaces the 2026-12-06 repair): libvlc 3
+  (`audiounit_ios.m`, `avas_resetPreferredNumberOfChannels`) sets
+  `preferredOutputNumberOfChannels` back to 2 on every audio-output stop
+  of a title it raised the count for (every 5.1/7.1 VLCKit title on
+  tvOS), and VLCKit asks for 2 itself for a stereo title. The old repair
+  only undid Dusk's own recorded request, so after a multichannel VLCKit
+  title every later AVPlayer title in the launch ran at "preferred 2".
+  `AVPlayerEngine.restoreMultichannelAudioSession` now always raises the
+  count to `maximumOutputNumberOfChannels` before an AVPlayer load
+  (`AudioSessionChannelRepair`; at `load` and again before the item is
+  created), whoever lowered it, a fresh launch's untouched default
+  included. Nothing on a stereo route (max ≤ 2). Whether AVPlayer's
+  output on tvOS follows the preferred count is not verified (the
+  simulator route is stereo); read Audio Output on the device.
+- AVPlayer audio output stage, hidden debug switches (2026-12-12,
+  `AVPlayerAudioDebugSwitches`, read at every load, both off by default;
+  `defaults write com.dusk-player.app <key> <value>` or the launch
+  argument `-<key> <value>`):
+  - `avPlayerChannelRequest explicit`: tvOS asks for the stream's own
+    channel count (capped at the route maximum, only above 2) instead of
+    the maximum. tvOS only. Audio Output shows
+    `explicit channel request <n>`.
+  - `avPlayerLosslessSpatialization off`:
+    `AVPlayerItem.allowedAudioSpatializationFormats = []` when the
+    expected audio is FLAC/ALAC/LPCM with more than 2 channels; E-AC-3
+    Atmos is left alone. Audio Output shows `spatialisation off`.
+  - Purpose: test whether either changes what reaches HDMI against
+    Infuse (`~/dusk-qa/audio-infuse-vs-dusk/report.md`); make default only
+    what a device reading supports.
 - Not verified: devices (HDMI LPCM 5.1/7.1 and channel order, PQ/DV master
   start — the simulator refuses every PQ master, E-AC-3 too — AirPods
   spatial audio, seeking), DTS-HD MA 5.1 on Plex, older servers, the

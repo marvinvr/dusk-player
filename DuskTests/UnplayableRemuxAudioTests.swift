@@ -23,6 +23,9 @@ struct UnplayableRemuxAudioTests {
         let data = try #require(Data(base64Encoded: UnplayableRemuxAudioFixtures.ffmpegFLAC24Init, options: .ignoreUnknownCharacters))
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: data) == 24)
         #expect(FLACStreamInfo.unplayableAudio(inInitSegment: data) == nil)
+        #expect(FLACStreamInfo.header(inInitSegment: data) == FLACStreamInfo.Header(
+            sampleRate: 48_000, channels: 6, bitsPerSample: 24
+        ))
     }
 
     @Test func eac3InitHasNoFLAC() throws {
@@ -37,6 +40,35 @@ struct UnplayableRemuxAudioTests {
         data = data.prefix(tag.upperBound + 10)
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: data) == nil)
         #expect(FLACStreamInfo.bitsPerSample(inInitSegment: Data()) == nil)
+    }
+
+    // MARK: Expected audio (Delivered Audio fallback)
+
+    @Test func expectedAudioFollowsTheDecisionThenTheSourceTrack() throws {
+        let details = try JSONDecoder().decode(MediaDetails.self, from: Data("""
+            {"ratingKey":"1","key":"/library/metadata/1","type":"movie","title":"HDR",
+             "Media":[{"id":1,"container":"mkv","videoCodec":"hevc","Part":[{"id":2,"key":"/clip.mkv","Stream":[
+               {"id":3,"streamType":1,"codec":"hevc"},
+               {"id":4,"streamType":2,"codec":"truehd","channels":8}
+             ]}]}]}
+            """.utf8))
+        let part = try #require(details.media.first?.parts.first)
+        let playback = PlaybackCoordinator(media: MediaService())
+        playback.activeAudioStreamID = "4"
+
+        // A lossless conversion keeps the source's channels.
+        playback.remuxAudioConversion = RemuxAudioConversion(audioStreamID: "4", codec: "flac")
+        let flac = playback.expectedAudioDelivery(decision: .spatialAudio, part: part)
+        #expect(flac?.summary == "FLAC · 8ch (server decision)")
+        // E-AC-3 says only what the decision said.
+        playback.remuxAudioConversion = RemuxAudioConversion(audioStreamID: "4", codec: "eac3")
+        #expect(playback.expectedAudioDelivery(decision: .spatialAudio, part: part)?.channels == nil)
+        playback.remuxAudioConversion = RemuxAudioConversion(audioStreamID: "4", codec: "eac3", channels: 6)
+        #expect(playback.expectedAudioDelivery(decision: .spatialAudio, part: part)?.summary == "E-AC-3 · 6ch (server decision)")
+
+        playback.remuxAudioConversion = nil
+        #expect(playback.expectedAudioDelivery(decision: .directPlay, part: part)?.summary == "TrueHD · 8ch (source track)")
+        #expect(playback.expectedAudioDelivery(decision: .serverStream, part: part) == nil)
     }
 
     // MARK: Coordinator

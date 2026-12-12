@@ -278,6 +278,10 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
     private var port: NWEndpoint.Port?
     private var hasRecreatedListener = false
     private var isStopped = false
+    /// The FLAC `STREAMINFO` of the last init segment that carried one;
+    /// guarded by `lock` (Playback Info's fallback, as on `RemuxHLSLoader`).
+    private var flacHeader: FLACStreamInfo.Header?
+    var audioStreamHeader: FLACStreamInfo.Header? { lock.withLock { flacHeader } }
     private var didReportFatalError = false
     private var didLogFirstSegment = false
     private var didWarnAboutMissingRPUs = false
@@ -878,6 +882,9 @@ final class DolbyVision7HLSProxy: @unchecked Sendable {
         let (data, response) = try await fetchUpstream(upstream, maximumBytes: Self.maximumInitSegmentBytes, isVideo: true)
         guard (200..<300).contains(response.statusCode) else {
             return .upstreamStatus(response.statusCode)
+        }
+        if let header = FLACStreamInfo.header(inInitSegment: data) {
+            lock.withLock { flacHeader = header }
         }
         // Before the conversion: the engine reads this error as "ask for
         // ALAC or E-AC-3", not as a failed Dolby Vision 7 conversion.

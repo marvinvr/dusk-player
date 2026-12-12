@@ -773,6 +773,11 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
     /// by `relayLock`.
     private var refusedAudio: UnplayableRemuxAudio?
     var unplayableAudio: UnplayableRemuxAudio? { relayLock.withLock { refusedAudio } }
+    /// The FLAC `STREAMINFO` of the last init segment that carried one;
+    /// guarded by `relayLock`. Playback Info's fallback when AVPlayer's
+    /// track read is empty.
+    private var flacHeader: FLACStreamInfo.Header?
+    var audioStreamHeader: FLACStreamInfo.Header? { relayLock.withLock { flacHeader } }
 
     /// - Parameters:
     ///   - session: nil fetches through `credentialPolicy.session`.
@@ -876,6 +881,9 @@ final class RemuxHLSLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
             let (data, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw URLError(.badServerResponse)
+            }
+            if !Self.isPlaylist(data), let header = FLACStreamInfo.header(inInitSegment: data) {
+                relayLock.withLock { flacHeader = header }
             }
             if !Self.isPlaylist(data), let unplayable = FLACStreamInfo.unplayableAudio(inInitSegment: data) {
                 atmosSignalingLogger.error(

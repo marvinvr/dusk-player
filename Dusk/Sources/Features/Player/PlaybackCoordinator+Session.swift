@@ -408,7 +408,7 @@ extension PlaybackCoordinator {
             var resolverReason = resolverDecision.reason
             var transcodeSessionID: String?
             var hdrRemuxFallback: HDRRemuxFallback?
-            var spatialAudioStreamIDs: (audio: String?, subtitle: String?, convertsAudio: Bool, restoresDolbyAtmos: Bool, convertedAudioCodec: String?)?
+            var spatialAudioStreamIDs: (audio: String?, subtitle: String?, convertsAudio: Bool, restoresDolbyAtmos: Bool, convertedAudioCodec: String?, convertedAudioChannels: Int?)?
 
             if let localURL {
                 if StreamResolver.containsAV1(media), resolverDecision.requiresServerTranscode {
@@ -511,7 +511,7 @@ extension PlaybackCoordinator {
                         spatialAudioStreamIDs = (
                             audioStreamID, subtitleStreamID,
                             dolbyVisionRemux.convertsAudio, dolbyVisionRemux.restoresDolbyAtmos,
-                            dolbyVisionRemux.convertedAudioCodec
+                            dolbyVisionRemux.convertedAudioCodec, dolbyVisionRemux.convertedAudioChannels
                         )
                     } else if StreamResolver.containsHEV1Video(media) {
                         // A server stream would copy the hev1 video again and
@@ -602,7 +602,7 @@ extension PlaybackCoordinator {
                         resolverReason = remux.reason
                         spatialAudioStreamIDs = (
                             audioStreamID, subtitleStreamID, remux.convertsAudio, remux.restoresDolbyAtmos,
-                            remux.convertedAudioCodec
+                            remux.convertedAudioCodec, remux.convertedAudioChannels
                         )
                     }
                 }
@@ -736,7 +736,8 @@ extension PlaybackCoordinator {
                     ? RemuxAudioConversion(
                         audioStreamID: spatialAudioStreamIDs.audio,
                         restoresDolbyAtmos: spatialAudioStreamIDs.restoresDolbyAtmos,
-                        codec: spatialAudioStreamIDs.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec
+                        codec: spatialAudioStreamIDs.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec,
+                        channels: spatialAudioStreamIDs.convertedAudioChannels
                     )
                     : nil
             } else if case .serverStream = playbackDecision, StreamResolver.containsAV1(media) {
@@ -840,7 +841,8 @@ extension PlaybackCoordinator {
                 filtersServerVariants: playbackDecision.isServerHLSStream
                     && self.media.playback(for: serverID).traits.remuxNeedsVariantFilter,
                 expectedDuration: (media.duration ?? details.duration).map { TimeInterval($0) / 1000 },
-                stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part)
+                stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part),
+                expectedAudio: expectedAudioDelivery(decision: playbackDecision, part: part)
             )
             debugInfo = PlaybackDebugInfo(
                 title: details.title,
@@ -1500,7 +1502,8 @@ extension PlaybackCoordinator {
             filtersServerVariants: playbackDecision.isServerHLSStream
                 && self.media.playback(for: activePlaybackServerID).traits.remuxNeedsVariantFilter,
             expectedDuration: (media.duration ?? details.duration).map { TimeInterval($0) / 1000 },
-            stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part)
+            stutterTranscode: stutterTranscodeContext(decision: playbackDecision, part: part),
+            expectedAudio: expectedAudioDelivery(decision: playbackDecision, part: part)
         )
         debugInfo = PlaybackDebugInfo(
             title: details.title,

@@ -232,8 +232,14 @@ struct PlayerTVInfoPanel: View {
         if let debugInfo = playback.debugInfo {
             // What plays, not the source track: a remux converts DTS-HD MA
             // to ALAC/FLAC/E-AC-3, and "DTS 6ch" read as if DTS arrived.
-            let delivered = viewModel.engine.currentAudioDelivery?.summary
-            let value = delivered.map { "\($0) (source \(debugInfo.audioLabel))" } ?? debugInfo.audioLabel
+            // A fallback (stream header / server decision) already says
+            // where it came from; the source bracket would be noise.
+            let delivery = viewModel.engine.currentAudioDelivery
+            let value: String = if let summary = delivery?.summary {
+                delivery?.provenance == .track ? "\(summary) (source \(debugInfo.audioLabel))" : summary
+            } else {
+                debugInfo.audioLabel
+            }
             entries.append(InfoEntry(label: "Audio", value: value))
         }
         entries.append(InfoEntry(label: "Subtitles", value: context.subtitleControlTitle))

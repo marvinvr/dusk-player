@@ -262,6 +262,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         didSet {
             guard playbackDiagnostics.isEmpty else { return }
             currentVideoQuality = nil
+            currentAudioDelivery = nil
             lastVideoQualityRefresh = nil
             smoothedVideoBitrate = nil
             didReportDroppedFrames = false
@@ -300,12 +301,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     @ObservationIgnored private var stutterTranscodeFallback = VLCStutterTranscodeFallback()
     var stutterTranscodeRequest: VLCStutterTranscodeFallback.Reason? { stutterTranscodeFallback.request }
     private(set) var currentVideoQuality: PlaybackVideoQuality?
-    #if os(tvOS)
-    /// The output channel count this engine last asked the shared session
-    /// for. `AVPlayerEngine` undoes exactly this request (and nothing a
-    /// default or the system set) when it loads.
-    static var requestedPreferredOutputChannels: Int?
-    #endif
+    /// The route only (Playback Info's "Audio Output", read like AVPlayer's
+    /// through `AudioSessionOutputReading`); libvlc's decoded format is not
+    /// exposed here. Refreshed on the 2 s quality tick.
+    private(set) var currentAudioDelivery: PlaybackAudioDelivery?
     @ObservationIgnored private var lastVideoQualityRefresh: Date?
     @ObservationIgnored private var smoothedVideoBitrate: Double?
     var videoEnhancementStatus: VideoEnhancementStatus {
@@ -1797,6 +1796,13 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         if let lastVideoQualityRefresh, now.timeIntervalSince(lastVideoQualityRefresh) < 2 { return }
         lastVideoQualityRefresh = now
 
+        #if os(iOS) || os(tvOS)
+        let output = AudioSessionOutputReading.current()
+        if output != currentAudioDelivery {
+            currentAudioDelivery = output
+        }
+        #endif
+
         var quality = PlaybackVideoQuality()
         let tracks = mediaPlayer.media?.tracksInformation as? [[String: Any]] ?? []
         let videoTracks = tracks.filter {
@@ -3285,7 +3291,6 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
                session.preferredOutputNumberOfChannels != desiredPreferredChannels {
                 do {
                     try session.setPreferredOutputNumberOfChannels(desiredPreferredChannels)
-                    Self.requestedPreferredOutputChannels = desiredPreferredChannels
                 } catch {
                     vlcKitEngineLogger.debug(
                         "Failed to set preferred output channel count \(desiredPreferredChannels, privacy: .public): \(error.localizedDescription, privacy: .public)"

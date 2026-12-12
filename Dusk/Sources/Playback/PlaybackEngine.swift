@@ -204,7 +204,8 @@ protocol PlaybackEngine: AnyObject {
     /// through `PlaybackDebugInfo.currentVideoQuality(live:)`.
     var currentVideoQuality: PlaybackVideoQuality? { get }
     /// The audio the engine decodes right now and the route it plays to
-    /// (Playback Info's "Delivered Audio"). Nil until measured; AVPlayer only.
+    /// (Playback Info's "Delivered Audio" and "Audio Output"). Nil until
+    /// measured. VLCKit reports the route only.
     var currentAudioDelivery: PlaybackAudioDelivery? { get }
     /// The engine's own state for error reports (decoder, thermal state,
     /// lost pictures…). See `AnalyticsPlaybackDiagnostics`.

@@ -165,7 +165,9 @@ struct PlayerPlaybackInfoView: View {
             PlaybackInfoEntry(label: "Enhancement", value: videoEnhancementStatus.stateLabel),
         ]
 
-        // AVPlayer's route; VLCKit lists its own (Audio Route, Output Channels).
+        // The session's route, read the same way for both engines
+        // (`AudioSessionOutputReading`); VLCKit also lists its own policy
+        // further down (Audio Route, Output Channels).
         if let output = engine.currentAudioDelivery?.outputSummary {
             entries.append(PlaybackInfoEntry(label: "Audio Output", value: output))
         }

@@ -220,6 +220,12 @@ struct PlaybackSource: Sendable {
     /// and the item is an online library file. Nil keeps the engine's
     /// recoveries exactly as they are without it.
     var stutterTranscode: StutterTranscodeContext? = nil
+    /// The audio the stream should carry: the server's decision on a remux
+    /// (codec and channel count), the file's own track on direct play. Nil
+    /// for every other session. AVPlayer falls back to it in Playback Info
+    /// when its own track read is empty, and the hidden spatialisation
+    /// switch keys off it (`AVPlayerAudioDebugSwitches`).
+    var expectedAudio: PlaybackAudioDelivery? = nil
 
     /// Route the HLS playlists and init segment through `RemuxHLSLoader`.
     var usesRemuxHLSLoader: Bool {

@@ -379,6 +379,80 @@ extension PlaybackVideoQualityTests {
         #expect(PlaybackAudioDelivery(codec: "ALAC").outputSummary == nil)
     }
 
+    @Test func outputSummaryNamesRenderingSpatialAndDebugSwitches() {
+        var delivery = PlaybackAudioDelivery(
+            outputPort: "HDMI", outputChannels: 8, maximumOutputChannels: 8, preferredOutputChannels: 8,
+            renderingMode: "rendering Dolby Atmos", spatialAudioEnabled: false
+        )
+        #expect(delivery.outputSummary == "HDMI · 8ch (max 8, preferred 8) · rendering Dolby Atmos · spatial off")
+        delivery.debugOverrides = ["spatialisation off"]
+        #expect(delivery.outputSummary?.hasSuffix(" · spatial off · spatialisation off") == true)
+    }
+
+    /// An empty track read falls back to the FLAC header over the server's
+    /// decision, and says so; a later track read replaces it.
+    @Test func deliveredAudioFallsBackToHeaderThenDecision() {
+        let decision = PlaybackAudioDelivery(codec: "FLAC", channels: 8, provenance: .serverDecision)
+        let header = FLACStreamInfo.Header(sampleRate: 48_000, channels: 8, bitsPerSample: 24)
+        let fromHeader = PlaybackAudioDelivery.fallback(expected: decision, header: header)
+        #expect(fromHeader?.summary == "FLAC · 8ch · 24-bit · 48 kHz (stream header)")
+        let fromDecision = PlaybackAudioDelivery.fallback(expected: decision, header: nil)
+        #expect(fromDecision?.summary == "FLAC · 8ch (server decision)")
+        #expect(PlaybackAudioDelivery.fallback(expected: nil, header: nil) == nil)
+        #expect(PlaybackAudioDelivery(codec: "FLAC", channels: 8).summary == "FLAC · 8ch")
+    }
+
+    @Test func serverCodecNamesAndLosslessMultichannel() {
+        #expect(PlaybackAudioDelivery.codecName(serverCodec: "flac") == "FLAC")
+        #expect(PlaybackAudioDelivery.codecName(serverCodec: "eac3") == "E-AC-3")
+        #expect(PlaybackAudioDelivery.codecName(serverCodec: "pcm_s24le") == "LPCM")
+        #expect(PlaybackAudioDelivery.codecName(serverCodec: nil) == nil)
+        #expect(PlaybackAudioDelivery(codec: "FLAC", channels: 8).isLosslessMultichannel)
+        #expect(!PlaybackAudioDelivery(codec: "FLAC", channels: 2).isLosslessMultichannel)
+        #expect(!PlaybackAudioDelivery(codec: "E-AC-3", channels: 6).isLosslessMultichannel)
+    }
+
+    /// libvlc leaves "preferred 2" after a multichannel title: every AVPlayer
+    /// load raises it to the route maximum, whoever lowered it.
+    @Test func channelRepairAlwaysRaisesToTheRouteMaximum() {
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 2, maximum: 8, streamChannels: 8, requestsStreamChannelCount: false
+        ) == 8)
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 0, maximum: 8, streamChannels: nil, requestsStreamChannelCount: false
+        ) == 8)
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 8, maximum: 8, streamChannels: 6, requestsStreamChannelCount: false
+        ) == nil)
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 2, maximum: 2, streamChannels: 8, requestsStreamChannelCount: false
+        ) == nil)
+        // Explicit request: the stream's count, capped, only above 2.
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 8, maximum: 8, streamChannels: 6, requestsStreamChannelCount: true
+        ) == 6)
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 2, maximum: 6, streamChannels: 8, requestsStreamChannelCount: true
+        ) == 6)
+        #expect(AudioSessionChannelRepair.preferredChannels(
+            current: 2, maximum: 8, streamChannels: 2, requestsStreamChannelCount: true
+        ) == 8)
+    }
+
+    @Test func audioDebugSwitchesAreOffUnlessSet() throws {
+        let defaults = try #require(UserDefaults(suiteName: "AVPlayerAudioDebugSwitchesTests"))
+        defaults.removePersistentDomain(forName: "AVPlayerAudioDebugSwitchesTests")
+        #expect(AVPlayerAudioDebugSwitches.current(in: defaults) == AVPlayerAudioDebugSwitches())
+        defaults.set("explicit", forKey: AVPlayerAudioDebugSwitches.channelRequestKey)
+        defaults.set("off", forKey: AVPlayerAudioDebugSwitches.losslessSpatializationKey)
+        let switches = AVPlayerAudioDebugSwitches.current(in: defaults)
+        #expect(switches.requestsStreamChannelCount)
+        #expect(switches.disablesSpatialization(for: PlaybackAudioDelivery(codec: "FLAC", channels: 8)))
+        #expect(!switches.disablesSpatialization(for: PlaybackAudioDelivery(codec: "E-AC-3", channels: 6)))
+        #expect(!switches.disablesSpatialization(for: nil))
+        defaults.removePersistentDomain(forName: "AVPlayerAudioDebugSwitchesTests")
+    }
+
     /// The source row stays the file's track; the delivered row is what the
     /// engine decodes, and never borrows the source codec on a remux.
     @Test func deliveredAudioLabelFollowsTheEngine() throws {

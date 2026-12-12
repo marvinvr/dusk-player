@@ -23,9 +23,23 @@ enum FLACStreamInfo {
     /// The deepest sample size AVFoundation's FLAC decoder accepts.
     static let maximumDecodableBitsPerSample = 24
 
+    /// What the first `dfLa` box's `STREAMINFO` declares.
+    struct Header: Equatable, Sendable {
+        var sampleRate: Int
+        var channels: Int
+        var bitsPerSample: Int
+    }
+
     /// Bits per sample from the first `dfLa` box's `STREAMINFO`, or nil when
     /// the segment carries no FLAC track (or the box is malformed).
     static func bitsPerSample(inInitSegment data: Data) -> Int? {
+        header(inInitSegment: data)?.bitsPerSample
+    }
+
+    /// The first `dfLa` box's `STREAMINFO`, or nil when the segment carries
+    /// no FLAC track (or the box is malformed). Playback Info falls back to
+    /// it when AVPlayer's own track read comes back empty.
+    static func header(inInitSegment data: Data) -> Header? {
         let bytes = [UInt8](data)
         let tag = Array("dfLa".utf8)
         var index = 4
@@ -48,9 +62,12 @@ enum FLACStreamInfo {
                     // STREAMINFO: 2+2 block sizes, 3+3 frame sizes, then
                     // 20 bits sample rate, 3 bits channels-1, 5 bits bps-1.
                     guard length >= 34 else { return nil }
+                    let sampleRate = Int(bytes[body + 10]) << 12 | Int(bytes[body + 11]) << 4
+                        | Int(bytes[body + 12] >> 4)
                     let packed = bytes[body + 12]
+                    let channels = Int((packed >> 1) & 0x07) + 1
                     let bitsMinusOne = Int(packed & 0x01) << 4 | Int(bytes[body + 13] >> 4)
-                    return bitsMinusOne + 1
+                    return Header(sampleRate: sampleRate, channels: channels, bitsPerSample: bitsMinusOne + 1)
                 }
                 if header & 0x80 != 0 { break }
                 block = body + length

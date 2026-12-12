@@ -55,6 +55,12 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     private(set) var error: PlaybackError?
     private(set) var currentVideoQuality: PlaybackVideoQuality?
     private(set) var currentAudioDelivery: PlaybackAudioDelivery?
+    /// The Delivered Audio read steps that failed on the current item, each
+    /// logged once (`refreshAudioDelivery`).
+    @ObservationIgnored fileprivate var audioDeliveryReadFailures: Set<AudioDeliveryReadFailure> = []
+    /// What the hidden `avPlayerChannelRequest explicit` switch asked the
+    /// session for at this load (tvOS), for the Audio Output row.
+    @ObservationIgnored private var explicitChannelRequestLabel: String?
     private(set) var availableSubtitleTracks: [SubtitleTrack] = []
     private(set) var availableAudioTracks: [AudioTrack] = []
     var selectedSubtitleTrackID: Int? {
@@ -344,8 +350,9 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         requestedAudioOption = nil
         hasReportedPlaybackEnded = false
 
+        audioDeliveryReadFailures = []
         #if os(tvOS)
-        restoreMultichannelAudioSession()
+        restoreMultichannelAudioSession(for: source)
         #endif
 
         avPlayerEngineLogger.notice(
@@ -394,14 +401,14 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// stereo for the rest of the app's lifetime, even though AVPlayer feeds
     /// tvOS multichannel AC-3/E-AC-3 natively.
     ///
-    /// The same goes for the channel count: VLCKit asks for 2 output channels
-    /// for a stereo title (`configureAudioOutputPolicy`) and only resets
-    /// requests of its own, so a later AVPlayer title (a 5.1 remux) would
-    /// reach the HDMI route as stereo. Only that request is undone: while the
-    /// session still holds the count VLCKit set and it is below the route's
-    /// maximum, it is raised back to the maximum. A count VLCKit did not set
-    /// (the system's default) is left alone.
-    private func restoreMultichannelAudioSession() {
+    /// The same goes for the channel count: libvlc resets the preferred count
+    /// to 2 when a multichannel title's audio output stops, and VLCKit asks
+    /// for 2 for a stereo title (`configureAudioOutputPolicy`). The count is
+    /// therefore raised to the route's maximum before every AVPlayer load
+    /// (`AudioSessionChannelRepair`), whoever lowered it. Runs at `load` and
+    /// again just before the item is created, in case libvlc's stop lands
+    /// after the swap began.
+    private func restoreMultichannelAudioSession(for source: PlaybackSource) {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setSupportsMultichannelContent(true)
@@ -412,23 +419,48 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         }
         // Read the ceiling after the opt-in: a session declared stereo-only
         // reports a stereo maximum.
-        guard let requested = VLCKitEngine.requestedPreferredOutputChannels else { return }
         let maximum = session.maximumOutputNumberOfChannels
         let preferred = session.preferredOutputNumberOfChannels
-        guard preferred == requested, preferred < maximum else { return }
+        let switches = AVPlayerAudioDebugSwitches.current
+        let streamChannels = source.expectedAudio?.channels ?? source.preferredAudioChannelCount
+        let wanted = AudioSessionChannelRepair.preferredChannels(
+            current: 0,
+            maximum: maximum,
+            streamChannels: streamChannels,
+            requestsStreamChannelCount: switches.requestsStreamChannelCount
+        )
+        explicitChannelRequestLabel = switches.requestsStreamChannelCount
+            ? "explicit channel request \(wanted.map(String.init) ?? "none (stereo route)")"
+            : nil
+        guard let target = AudioSessionChannelRepair.preferredChannels(
+            current: preferred,
+            maximum: maximum,
+            streamChannels: streamChannels,
+            requestsStreamChannelCount: switches.requestsStreamChannelCount
+        ) else { return }
         do {
-            try session.setPreferredOutputNumberOfChannels(maximum)
-            VLCKitEngine.requestedPreferredOutputChannels = nil
+            try session.setPreferredOutputNumberOfChannels(target)
             avPlayerEngineLogger.notice(
-                "Raised the preferred output channel count VLCKit left from \(preferred, privacy: .public) to \(maximum, privacy: .public)"
+                "Set the preferred output channel count from \(preferred, privacy: .public) to \(target, privacy: .public) (route max \(maximum, privacy: .public), stream \(streamChannels ?? 0, privacy: .public), explicit request \(switches.requestsStreamChannelCount, privacy: .public))"
             )
         } catch {
             avPlayerEngineLogger.debug(
-                "Failed to raise the preferred output channel count to \(maximum, privacy: .public): \(error.localizedDescription, privacy: .public)"
+                "Failed to set the preferred output channel count to \(target, privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
         }
     }
     #endif
+
+    /// The hidden switches in effect for this load, as Audio Output lists them.
+    private func audioDebugOverrides(for source: PlaybackSource) -> [String] {
+        let switches = AVPlayerAudioDebugSwitches.current
+        var overrides: [String] = []
+        #if os(tvOS)
+        if let explicitChannelRequestLabel { overrides.append(explicitChannelRequestLabel) }
+        #endif
+        if switches.disablesSpatialization(for: source.expectedAudio) { overrides.append("spatialisation off") }
+        return overrides
+    }
 
     func configureVideoEnhancement(_ request: VideoEnhancementRequest) {
         videoEnhancementRequest = request
@@ -981,6 +1013,9 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     private func finishValidatedLoad(source: PlaybackSource, attemptID: UUID, playlistURL: URL? = nil) {
         guard currentAttemptContext?.attemptID == attemptID else { return }
         didCurrentItemBecomeReady = false
+        #if os(tvOS)
+        restoreMultichannelAudioSession(for: source)
+        #endif
 
         let item: AVPlayerItem
         if source.dolbyVision7Conversion != nil {
@@ -1048,6 +1083,14 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             item = AVPlayerItem(url: playlistURL ?? source.url)
         }
         item.preferredForwardBufferDuration = PlaybackBufferPolicy.avPlayerForwardBufferDuration
+        if AVPlayerAudioDebugSwitches.current.disablesSpatialization(for: source.expectedAudio) {
+            // Hidden debug switch: no system spatialisation for lossless
+            // multichannel audio (FLAC/ALAC/LPCM).
+            item.allowedAudioSpatializationFormats = []
+            avPlayerEngineLogger.notice(
+                "Playback attempt \(source.context.attemptLabel, privacy: .public) disables audio spatialisation for \(source.expectedAudio?.summary ?? "unknown audio", privacy: .public) (debug switch)"
+            )
+        }
         item.textStyleRules = subtitleTextStyleRules
         let legibleOutput = AVPlayerItemLegibleOutput()
         // Set before the first cue: suppression only applies from the next one.
@@ -2184,52 +2227,70 @@ extension AVPlayerEngine {
     /// What the item's enabled audio track really carries (the server's
     /// converted codec on a remux, the file's own on direct play) and where
     /// the session sends it. HLS item tracks appear once segments arrive.
+    ///
+    /// When the read comes back empty, Playback Info shows what Dusk already
+    /// holds instead, marked as such: the FLAC init segment's `STREAMINFO`
+    /// over the server's decision (`PlaybackAudioDelivery.fallback`). Which
+    /// step failed is logged once per step and item, so a device log names
+    /// the cause (the first read before any segment is always empty).
     private func refreshAudioDelivery(of item: AVPlayerItem) async {
         var delivery = PlaybackAudioDelivery()
-        let audioTrack = item.tracks.first { $0.isEnabled && $0.assetTrack?.mediaType == .audio }
-            ?? item.tracks.first { $0.assetTrack?.mediaType == .audio }
-        if let assetTrack = audioTrack?.assetTrack,
-           let description = try? await assetTrack.load(.formatDescriptions).first,
-           let basic = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee {
-            delivery.codec = PlaybackAudioDelivery.codecName(for: basic.mFormatID)
-            delivery.channels = basic.mChannelsPerFrame > 0 ? Int(basic.mChannelsPerFrame) : nil
-            delivery.bitDepth = PlaybackAudioDelivery.bitDepth(
-                formatID: basic.mFormatID,
-                formatFlags: basic.mFormatFlags,
-                bitsPerChannel: basic.mBitsPerChannel
-            )
-            delivery.sampleRate = basic.mSampleRate > 0 ? basic.mSampleRate : nil
+        let audioTracks = item.tracks.filter { $0.assetTrack?.mediaType == .audio }
+        let audioTrack = audioTracks.first { $0.isEnabled } ?? audioTracks.first
+        var failure: AudioDeliveryReadFailure?
+        var loadError: String?
+        if let assetTrack = audioTrack?.assetTrack {
+            var descriptions: [CMFormatDescription] = []
+            do {
+                descriptions = try await assetTrack.load(.formatDescriptions)
+            } catch {
+                loadError = error.localizedDescription
+            }
+            if let description = descriptions.first,
+               let basic = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee {
+                delivery.codec = PlaybackAudioDelivery.codecName(for: basic.mFormatID)
+                delivery.channels = basic.mChannelsPerFrame > 0 ? Int(basic.mChannelsPerFrame) : nil
+                delivery.bitDepth = PlaybackAudioDelivery.bitDepth(
+                    formatID: basic.mFormatID,
+                    formatFlags: basic.mFormatFlags,
+                    bitsPerChannel: basic.mBitsPerChannel
+                )
+                delivery.sampleRate = basic.mSampleRate > 0 ? basic.mSampleRate : nil
+            } else {
+                failure = descriptions.isEmpty ? .noFormatDescription : .noStreamDescription
+            }
+        } else {
+            // `item.tracks` lists no audio track whose asset track is set.
+            failure = item.tracks.contains { $0.assetTrack == nil } ? .noAssetTrack : .noAudioTrack
+        }
+        if let failure {
+            let header = remuxHLSLoader?.audioStreamHeader ?? dolbyVision7Proxy?.audioStreamHeader
+            if let fallback = PlaybackAudioDelivery.fallback(expected: currentSource?.expectedAudio, header: header) {
+                delivery = fallback
+            }
+            if player.currentItem === item, audioDeliveryReadFailures.insert(failure).inserted {
+                let nilAssetTracks = item.tracks.filter { $0.assetTrack == nil }.count
+                avPlayerEngineLogger.notice(
+                    "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) audio track read failed: \(failure.rawValue, privacy: .public) (item tracks \(item.tracks.count, privacy: .public), without asset track \(nilAssetTracks, privacy: .public), FLAC header \(header == nil ? "none" : "parsed", privacy: .public), load error \(loadError ?? "none", privacy: .public)); showing \(delivery.summary ?? "unknown", privacy: .public)"
+                )
+            }
         }
         #if os(iOS) || os(tvOS)
-        let session = AVAudioSession.sharedInstance()
-        delivery.outputPort = session.currentRoute.outputs.first.map { Self.portLabel($0.portType) }
-        delivery.outputChannels = session.outputNumberOfChannels
-        delivery.maximumOutputChannels = session.maximumOutputNumberOfChannels
-        delivery.preferredOutputChannels = session.preferredOutputNumberOfChannels
+        delivery = delivery.withOutput(of: AudioSessionOutputReading.current())
         #endif
+        if let currentSource {
+            delivery.debugOverrides = audioDebugOverrides(for: currentSource)
+        }
 
         guard player.currentItem === item, delivery != currentAudioDelivery else { return }
-        if delivery.codec != currentAudioDelivery?.codec || delivery.outputChannels != currentAudioDelivery?.outputChannels {
+        if delivery.codec != currentAudioDelivery?.codec || delivery.outputChannels != currentAudioDelivery?.outputChannels
+            || delivery.preferredOutputChannels != currentAudioDelivery?.preferredOutputChannels {
             avPlayerEngineLogger.notice(
                 "Playback attempt \(self.currentAttemptContext?.attemptLabel ?? "unknown", privacy: .public) decodes audio \(delivery.summary ?? "unknown", privacy: .public) to \(delivery.outputSummary ?? "unknown route", privacy: .public)"
             )
         }
         currentAudioDelivery = delivery
     }
-
-    #if os(iOS) || os(tvOS)
-    private static func portLabel(_ port: AVAudioSession.Port) -> String {
-        switch port {
-        case .HDMI: "HDMI"
-        case .airPlay: "AirPlay"
-        case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP: "Bluetooth"
-        case .builtInSpeaker: "Speaker"
-        case .headphones: "Headphones"
-        case .usbAudio: "USB"
-        default: port.rawValue
-        }
-    }
-    #endif
 
     /// Empty for a progressive file. Already loaded by the time the item plays,
     /// so this costs no extra playlist request.
@@ -2721,3 +2782,116 @@ extension AVPlayerEngine {
     var routePickerPlayer: AVPlayer { player }
 }
 #endif
+
+// MARK: - Audio output session
+
+/// Hidden debug switches for AVPlayer's audio output, read at every load.
+/// Both are off unless a default (or a launch argument, `-key value`) says
+/// otherwise; they exist to test the output stage on a device
+/// (docs/playback.md → "AVPlayer audio output stage").
+struct AVPlayerAudioDebugSwitches: Equatable, Sendable {
+    /// `explicit`: ask the session for the stream's own channel count
+    /// (capped at the route's maximum, only above 2) instead of the maximum.
+    static let channelRequestKey = "avPlayerChannelRequest"
+    /// `off`: `allowedAudioSpatializationFormats = []` on items whose audio
+    /// is lossless multichannel (FLAC/ALAC/LPCM). E-AC-3 Atmos is left alone.
+    static let losslessSpatializationKey = "avPlayerLosslessSpatialization"
+
+    var requestsStreamChannelCount = false
+    var disablesLosslessSpatialization = false
+
+    static var current: Self { current(in: .standard) }
+
+    static func current(in defaults: UserDefaults) -> Self {
+        Self(
+            requestsStreamChannelCount: defaults.string(forKey: channelRequestKey) == "explicit",
+            disablesLosslessSpatialization: defaults.string(forKey: losslessSpatializationKey) == "off"
+        )
+    }
+
+    /// Whether the spatialisation switch applies to an item with this audio.
+    func disablesSpatialization(for expectedAudio: PlaybackAudioDelivery?) -> Bool {
+        disablesLosslessSpatialization && expectedAudio?.isLosslessMultichannel == true
+    }
+}
+
+/// The preferred output channel count to set before an AVPlayer load.
+///
+/// libvlc 3 (`audiounit_ios.m`, `avas_resetPreferredNumberOfChannels`) sets
+/// the shared session back to 2 preferred channels on every audio-output
+/// stop of a multichannel title, and VLCKit asks for 2 itself for a stereo
+/// title. Without a repair every later AVPlayer title in the launch inherits
+/// "preferred 2". So the count is always raised to the route's maximum, the
+/// stream's own count with the hidden `explicit` switch. Nil leaves the
+/// session as it is: a stereo route, or the count already right.
+enum AudioSessionChannelRepair {
+    static func preferredChannels(
+        current preferred: Int,
+        maximum: Int,
+        streamChannels: Int?,
+        requestsStreamChannelCount: Bool
+    ) -> Int? {
+        guard maximum > 2 else { return nil }
+        var target = maximum
+        if requestsStreamChannelCount, let streamChannels, streamChannels > 2 {
+            target = min(streamChannels, maximum)
+        }
+        return preferred == target ? nil : target
+    }
+}
+
+#if os(iOS) || os(tvOS)
+/// The output route as the shared audio session reports it: Playback Info's
+/// "Audio Output" row for both engines, so one photo compares them.
+enum AudioSessionOutputReading {
+    static func current() -> PlaybackAudioDelivery {
+        let session = AVAudioSession.sharedInstance()
+        let port = session.currentRoute.outputs.first
+        var delivery = PlaybackAudioDelivery()
+        delivery.outputPort = port.map { portLabel($0.portType) }
+        delivery.outputChannels = session.outputNumberOfChannels
+        delivery.maximumOutputChannels = session.maximumOutputNumberOfChannels
+        delivery.preferredOutputChannels = session.preferredOutputNumberOfChannels
+        delivery.renderingMode = renderingModeLabel(session.renderingMode)
+        delivery.spatialAudioEnabled = port?.isSpatialAudioEnabled
+        return delivery
+    }
+
+    static func portLabel(_ port: AVAudioSession.Port) -> String {
+        switch port {
+        case .HDMI: "HDMI"
+        case .airPlay: "AirPlay"
+        case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP: "Bluetooth"
+        case .builtInSpeaker: "Speaker"
+        case .headphones: "Headphones"
+        case .usbAudio: "USB"
+        default: port.rawValue
+        }
+    }
+
+    static func renderingModeLabel(_ mode: AVAudioSession.RenderingMode) -> String {
+        let name = switch mode {
+        case .notApplicable: "n/a"
+        case .monoStereo: "Mono/Stereo"
+        case .surround: "Surround"
+        case .spatialAudio: "Spatial Audio"
+        case .dolbyAudio: "Dolby Audio"
+        case .dolbyAtmos: "Dolby Atmos"
+        @unknown default: "mode \(mode.rawValue)"
+        }
+        return "rendering \(name)"
+    }
+}
+#endif
+
+/// The step of AVPlayer's Delivered Audio read that came back empty.
+enum AudioDeliveryReadFailure: String, Hashable, Sendable {
+    /// `item.tracks` holds no audio track.
+    case noAudioTrack = "no audio track in item.tracks"
+    /// A track without its `assetTrack` (AVFoundation has not attached it).
+    case noAssetTrack = "audio track has no assetTrack"
+    /// `load(.formatDescriptions)` returned nothing (or threw).
+    case noFormatDescription = "empty formatDescriptions"
+    /// A description without an audio stream basic description.
+    case noStreamDescription = "no AudioStreamBasicDescription"
+}
