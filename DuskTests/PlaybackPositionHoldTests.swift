@@ -146,6 +146,29 @@ struct PlaybackPositionHoldTests {
         #expect(hold.target == nil)
     }
 
+    @Test func holdLeftArmedByAPausedSkipStillFollowsASeekFromElsewhere() {
+        var hold = PlaybackPositionHold()
+        hold.hold(321.5, origin: 306.5, now: start)
+        // Paused: the engine only ever echoes the target.
+        #expect(hold.position(engine: 321.5, isSettling: false, now: at(0.3)) == 321.5)
+        #expect(hold.position(engine: 321.5, isSettling: false, now: at(60)) == 321.5)
+
+        // A minute on, the system remote moves the engine 30 s ahead.
+        #expect(hold.position(engine: 351.5, isSettling: false, now: at(60.2)) == 351.5)
+        #expect(hold.target == nil)
+    }
+
+    @Test func afterLandingShortAnyOtherPositionIsFollowedAtOnce() {
+        var hold = PlaybackPositionHold()
+        hold.hold(357.3, origin: 372.3, now: start)
+        #expect(hold.position(engine: 356.0, isSettling: false, now: at(0.4)) == 357.3)
+
+        // The old clock is gone once the seek has landed: a position back
+        // where it was is a new seek, not a stale report.
+        #expect(hold.position(engine: 372.0, isSettling: false, now: at(0.8)) == 372.0)
+        #expect(hold.target == nil)
+    }
+
     @Test func nonFiniteEnginePositionKeepsTheTarget() {
         var hold = PlaybackPositionHold()
         hold.hold(60, origin: 30, now: start)
@@ -236,6 +259,21 @@ struct PlaybackPositionHoldTests {
         viewModel.sync()
         #expect(viewModel.displayPosition == 300.4)
         #expect(viewModel.displayDuration == 1_199)
+    }
+
+    @Test func resumePointOutlastsAnEngineThatHasNotBeenAskedToLoad() {
+        let engine = PositionEngine(currentTime: 0, duration: 0, state: .idle)
+        let viewModel = PlayerViewModel(engine: engine)
+        defer { viewModel.cleanup() }
+        viewModel.primeTimeline(for: Self.source(startPosition: 300, expectedDuration: 1_200))
+
+        // Sync ticks before the load neither show 0:00 nor count the primed
+        // position as playback having started.
+        viewModel.sync()
+        viewModel.sync()
+        #expect(viewModel.displayPosition == 300)
+        #expect(viewModel.positionHold.target == 300)
+        #expect(!viewModel.hasStartedPlayback)
     }
 
     @Test func playerOverALiveEngineStartsOnItsPosition() {

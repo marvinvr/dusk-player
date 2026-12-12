@@ -355,6 +355,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     @ObservationIgnored private var coordinatedCommandGeneration = UUID()
 
     private var pendingStartPosition: TimeInterval?
+    /// True from `load` / a reopen in place until the resume seek has been
+    /// issued. A time libvlc reports in that window belongs to the item being
+    /// replaced or to the new one opening at 0, and must not be published.
+    @ObservationIgnored private var isAwaitingStartSeek = false
     private var hasAppliedStartPosition = false
     /// libvlc reported a length for the current input.
     @ObservationIgnored private var inputHasLength = false
@@ -658,6 +662,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         currentTime = source.isLiveStream ? 0 : max(0, source.startPosition ?? 0)
         duration = 0
         resetPositionSeekEmulation()
+        isAwaitingStartSeek = !source.isLiveStream && (source.startPosition ?? 0) > 0
         hasAppliedStartPosition = false
         hasReportedPlaybackEnded = false
         suppressPlaybackEndedEvent = false
@@ -921,6 +926,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         videoRefreshTask?.cancel()
         videoRefreshTask = nil
         cancelAudioRevive()
+        isAwaitingStartSeek = false
         clearPendingSeek()
         suppressPlaybackEndedEvent = true
         ignoreNextStoppedEvent = false
@@ -1178,6 +1184,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         isBuffering = true
         pendingStartPosition = recoveryPosition
         resetPositionSeekEmulation()
+        isAwaitingStartSeek = recoveryPosition > 0
         hasAppliedStartPosition = recoveryPosition <= 0
         steadyPlaybackTicks = 0
         hasReportedPlaybackEnded = false
@@ -2228,7 +2235,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         }
         advancePositionSeekEmulation(observed: updatedTime)
 
-        if shouldAcceptUpdatedTime(updatedTime) {
+        if !isAwaitingStartSeek, shouldAcceptUpdatedTime(updatedTime) {
             if vlcReportedPlaying, pendingSeekTarget == nil, updatedTime > currentTime {
                 steadyPlaybackTicks += 1
                 let requiredTicks = isInitialAudioWarmup ? 4 : 1
@@ -2879,6 +2886,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
                 proposedRate: source.shouldAutoPlay ? 1 : 0
             )
         }
+        isAwaitingStartSeek = false
         loadValidationTask = nil
     }
 

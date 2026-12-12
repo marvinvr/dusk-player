@@ -73,11 +73,15 @@ extension PlayerViewModel {
         }
 
         enginePosition = engine.currentTime
-        let shownPosition = positionHold.position(
-            engine: enginePosition,
-            isSettling: engineState == .loading || engine.isBuffering,
-            now: now
-        )
+        // An engine that has not been asked to load yet has no clock at all:
+        // the primed resume point stays, without using up the hold.
+        let shownPosition = engineState == .idle
+            ? positionHold.target ?? enginePosition
+            : positionHold.position(
+                engine: enginePosition,
+                isSettling: engineState == .loading || engine.isBuffering,
+                now: now
+            )
         if !isScrubbing {
             currentTime = shownPosition
         }
@@ -92,7 +96,7 @@ extension PlayerViewModel {
         // it as started let stall recovery reload a slow first load over and
         // over on a remote link.
         let didStartPlayback = !hasStartedPlayback
-            && (state == .playing || (currentTime > 0 && state != .loading))
+            && (state == .playing || (enginePosition > 0 && state != .loading))
         if didStartPlayback {
             hasStartedPlayback = true
         }
@@ -613,7 +617,7 @@ extension PlayerViewModel {
     }
 
     private var controlsAutoHideIsArmed: Bool {
-        hasStartedPlayback || state == .playing || currentTime > 0
+        hasStartedPlayback || state == .playing || enginePosition > 0
     }
 
     private func scheduleControlsAutoHide(resetDeadline: Bool, delay: TimeInterval = PlayerViewModel.controlsAutoHideDelay) {

@@ -28,6 +28,10 @@ struct PlaybackPositionHold: Equatable {
     private static let staleSlack: TimeInterval = 2
     /// Fastest the old clock can have advanced since the seek (speed control).
     private static let maximumRate: Double = 4
+    /// How long the old clock is given to have advanced. A hold can stay
+    /// armed far longer (a skip while paused), and must not then mistake a
+    /// seek from elsewhere for the old clock.
+    private static let oldClockAdvanceLimit: TimeInterval = 3
 
     private struct Pending: Equatable {
         let target: TimeInterval
@@ -39,6 +43,9 @@ struct PlaybackPositionHold: Equatable {
         let startedAt: Date
         /// When the engine first reported a position away from the target.
         var divergedAt: Date?
+        /// The engine has reported a position next to the target, so the
+        /// old clock is gone for good.
+        var hasLanded = false
     }
 
     private var pending: Pending?
@@ -84,7 +91,11 @@ struct PlaybackPositionHold: Equatable {
         if abs(distance) <= Self.landingTolerance {
             // Landed. A keyframe short of the target, the bar waits on the
             // target for playback to reach it instead of stepping back.
-            if distance < 0 { return hold.target }
+            if distance < 0 {
+                hold.hasLanded = true
+                pending = hold
+                return hold.target
+            }
             pending = nil
             return enginePosition
         }
@@ -92,10 +103,10 @@ struct PlaybackPositionHold: Equatable {
         // Away from the target. Only the old clock is worth waiting out: any
         // other position is a seek from somewhere else (the system remote,
         // SharePlay), and the bar follows it at once.
-        let elapsed = max(0, now.timeIntervalSince(hold.startedAt))
+        let elapsed = min(max(0, now.timeIntervalSince(hold.startedAt)), Self.oldClockAdvanceLimit)
         let oldClockStart = hold.origin.lowerBound - Self.staleSlack
         let oldClockEnd = hold.origin.upperBound + elapsed * Self.maximumRate + Self.staleSlack
-        guard enginePosition >= oldClockStart, enginePosition <= oldClockEnd else {
+        guard !hold.hasLanded, enginePosition >= oldClockStart, enginePosition <= oldClockEnd else {
             pending = nil
             return enginePosition
         }

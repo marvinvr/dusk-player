@@ -1453,7 +1453,10 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   AVPlayer mutes its periodic observer while the newest seek is unresolved
   (`isSeekInFlight`, cleared by the seek's completion, which publishes where it
   landed), and VLCKit's `load` publishes the start position like AVPlayer
-  instead of 0. Symptoms this fixed: 0:00 → resume → 0:00 → resume while
+  instead of 0 and drops libvlc's times until the resume seek has been issued
+  (`isAwaitingStartSeek`, also across a reopen in place). An `.idle` engine
+  has no clock: the primed resume point stays and is not counted as started
+  playback (`hasStartedPlayback` reads `enginePosition`). Symptoms this fixed: 0:00 → resume → 0:00 → resume while
   loading, and the bar jumping back to the pre-skip time after every skip.
 - `stop()` should release observers/media and leave a reusable stopped state.
 - Track IDs are engine-local. `PlayerViewModel` maps engine tracks to Plex
