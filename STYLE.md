@@ -166,8 +166,8 @@ poster** on every platform. Action buttons use the **native Liquid Glass** style
   to be `.large`; it is now `.regular` too).
 * **Width:** iPhone → ~60% of the screen, **centered**; iPad → fills the hero's
   left column (`detailHeroRegularActionMaxWidth` cap, ≈460pt); tvOS movie/series
-  → the width of the icon row under it (the icons spread out evenly when the top
-  row needs more); other tvOS pages → a contained `minWidth` (~260pt) so it does
+  → the width of the icon row under it, or wider when the top row needs more
+  (the icons stay packed at the action spacing, left-aligned); other tvOS pages → a contained `minWidth` (~260pt) so it does
   not hug the short label.
 * **Version dropdown (tvOS movie/series):** when the item has several versions,
   a compact `.glass` menu button sits right of Play (`DetailHeroVersionDropdown`):

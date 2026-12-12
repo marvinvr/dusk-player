@@ -1250,10 +1250,10 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   and bigger rows (season posters ~131, extras 248, cast 88 in a 96 pt card,
   episode stills up to 384 × 216). The tvOS movie and series pages stack them
   like the iPad (`DetailHeroTVActionStack`, `DetailHeroTVActions.swift`): Play
-  on top, the icons in one row under it, one width. The block is the wider of
+  on top, the icons in one row under it. The block is the wider of
   the icon row's natural width and the top row's smallest width (Play at its
-  `compactTitle` "Resume" plus the dropdown); a wider top row spreads the icons
-  evenly, and secondaries that render nothing take no slot. When the item has
+  `compactTitle` "Resume" plus the dropdown); the icons stay packed at
+  `detailHeroActionSpacing`, left-aligned, however wide the top row is, and secondaries that render nothing take no slot. When the item has
   several versions, `DetailHeroVersionDropdown` sits right of Play: a native
   menu of `playbackVersionTitle`s, each with a secondary line of the server it
   streams from plus `playbackVersionDetail` (a `Toggle` row: a checkmark

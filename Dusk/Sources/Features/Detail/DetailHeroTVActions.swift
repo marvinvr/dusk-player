@@ -3,9 +3,9 @@ import SwiftUI
 
 /// The tvOS movie and series hero actions, stacked like the iPad hero: Play
 /// on top (with the version dropdown beside it when the item has several
-/// versions), the icon-only secondaries in one row beneath it. Both rows are
-/// one width: the icon row's, unless the top row cannot shrink that far, in
-/// which case the icons spread out to the top row's width.
+/// versions), the icon-only secondaries in one row beneath it. The block is
+/// the wider of the two rows; the icons stay packed at the action spacing,
+/// left-aligned under Play, however wide the top row is.
 struct DetailHeroTVActionStack<Primary: View, Secondary: View>: View {
     @ViewBuilder var primary: Primary
     @ViewBuilder var secondary: Secondary
@@ -19,7 +19,7 @@ struct DetailHeroTVActionStack<Primary: View, Secondary: View>: View {
             HStack(spacing: detailHeroActionSpacing) {
                 primary
             }
-            DetailHeroTVIconRowLayout(minimumSpacing: detailHeroActionSpacing) {
+            DetailHeroTVIconRowLayout(spacing: detailHeroActionSpacing) {
                 secondary
             }
         }
@@ -35,8 +35,9 @@ private struct DetailHeroPlayReserveKey: PreferenceKey {
     }
 }
 
-/// Two rows, one width: the wider of the icon row's natural width and the
-/// top row's smallest width (Play at its compact title plus the dropdown).
+/// Two rows, left-aligned, in a block as wide as the wider of the icon row's
+/// natural width and the top row's smallest width (Play at its compact title
+/// plus the dropdown). Play fills that width; the icon row keeps its own.
 private struct DetailHeroTVActionStackLayout: Layout {
     var spacing: CGFloat
     var primaryReserve: CGFloat = 0
@@ -74,37 +75,27 @@ private struct DetailHeroTVActionStackLayout: Layout {
     }
 }
 
-/// The icon row: packed at `minimumSpacing` at its natural width, the gaps
-/// widening evenly when it is given more, so both edges meet the top row.
+/// The icon row: packed at `spacing`, never stretched to the top row's width.
 /// Secondaries that render nothing (no trailer, Downloads off) take no slot.
 private struct DetailHeroTVIconRowLayout: Layout {
-    var minimumSpacing: CGFloat
+    var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = visibleSizes(subviews)
-        let natural = sizes.reduce(0) { $0 + $1.width } + minimumSpacing * CGFloat(max(sizes.count - 1, 0))
-        let height = sizes.map(\.height).max() ?? 0
-        guard let proposed = proposal.width, proposed.isFinite, sizes.count > 1 else {
-            return CGSize(width: natural, height: height)
-        }
-        return CGSize(width: max(natural, proposed), height: height)
+        let width = sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(sizes.count - 1, 0))
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let shown = sizes.filter(Self.isShown)
-        let used = shown.reduce(0) { $0 + $1.width }
-        let gap = shown.count > 1
-            ? max(minimumSpacing, (bounds.width - used) / CGFloat(shown.count - 1))
-            : 0
         var x = bounds.minX
-        for (subview, size) in zip(subviews, sizes) {
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
             guard Self.isShown(size) else {
                 subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: .zero)
                 continue
             }
             subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
-            x += size.width + gap
+            x += size.width + spacing
         }
     }
 
