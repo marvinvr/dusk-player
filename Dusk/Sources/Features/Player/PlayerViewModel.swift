@@ -26,8 +26,16 @@ struct PlayerSeekFeedbackPresentation: Equatable {
 @MainActor @Observable
 final class PlayerViewModel {
     var state: PlaybackState = .idle
+    /// The position the play bar shows. Follows the engine, except while a
+    /// resume point or a seek target is being held (`positionHold`).
     var currentTime: TimeInterval = 0
+    /// The engine's own position as of the last sync, never held.
+    @ObservationIgnored var enginePosition: TimeInterval = 0
+    @ObservationIgnored var positionHold = PlaybackPositionHold()
     var duration: TimeInterval = 0
+    /// The server's duration for the item, shown until the engine has
+    /// measured its own. Display only: seeking still waits for the engine.
+    var expectedDuration: TimeInterval?
     var seekableRange: ClosedRange<TimeInterval>?
     var isBuffering = false
     var hasStartedPlayback = false
@@ -326,5 +334,25 @@ final class PlayerViewModel {
         // a fresh engine that has not begun playing yet.
         guard engine.state == .idle else { return }
         engine.load(source: source)
+    }
+
+    /// Puts the play bar where this session will be before the first sync: on
+    /// the resume point for an engine that has not loaded yet (held until
+    /// playback really is there), on the engine's position for a live one
+    /// (returning from Picture in Picture).
+    func primeTimeline(for source: PlaybackSource) {
+        guard !source.isLiveStream else { return }
+        expectedDuration = source.expectedDuration
+        enginePosition = engine.currentTime
+        if engine.state == .idle {
+            let start = max(0, source.startPosition ?? 0)
+            currentTime = start
+            if start > 0 {
+                positionHold.hold(start, origin: 0, now: Date())
+            }
+        } else {
+            currentTime = enginePosition
+            duration = engine.duration
+        }
     }
 }

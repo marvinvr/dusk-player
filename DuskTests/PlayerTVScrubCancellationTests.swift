@@ -130,10 +130,12 @@ struct PlayerTVScrubCancellationTests {
         hud.handle(.arrowDown(.up))
         hud.handle(.arrowDown(.up))
         hud.handle(.select)
-        #expect(hud.seekPreviewPosition == 90)
+        // Counted from the 165 the bar shows, not from the engine position
+        // the first skip has not reached yet.
+        #expect(hud.seekPreviewPosition == 135)
         #expect(hud.transientBadge == .seek(direction: .backward, seconds: 30))
         try await Task.sleep(for: PlayerTVHUDLayout.seekCommitDebounce + .milliseconds(100))
-        #expect(engine.seeks == [165, 90])
+        #expect(engine.seeks == [165, 135])
     }
 
     @Test func swipeOnActionRowMovesSelectionOncePerTouchAndNeverScrubs() {

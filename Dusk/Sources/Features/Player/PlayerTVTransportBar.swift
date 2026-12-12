@@ -190,8 +190,8 @@ struct PlayerTVTransportBar: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
             }
-        } else if viewModel.duration > 0 {
-            Text("−" + PlayerTVTimeFormatter.string(max(0, viewModel.duration - position)))
+        } else if viewModel.displayDuration > 0 {
+            Text("−" + PlayerTVTimeFormatter.string(max(0, viewModel.displayDuration - position)))
                 .font(DuskFont.TV.metadata.monospacedDigit())
                 .foregroundStyle(.white.opacity(0.6))
         }

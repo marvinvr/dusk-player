@@ -1435,6 +1435,26 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   during that load instead of showing −00:00 with skips disabled.
   `PlayerViewModel` does not count a position as started playback while the
   engine is `.loading`.
+- The play bar never shows an engine clock that is still on its way
+  somewhere. `PlayerViewModel.currentTime` is the *shown* position:
+  `PlaybackPositionHold` (pure, `PlaybackPositionHoldTests`) keeps it on the
+  resume point or seek target until the engine reports a position that belongs
+  to it. `seek(to:)` / `commitScrub` arm it and set `currentTime` in the same
+  call (the tvOS bar drops its skip preview the moment the seek is issued, a
+  quarter second before the next sync); `primeTimeline(for:)` arms it with the
+  resume point before the first sync and takes the server's duration as
+  `displayDuration` until the engine has measured its own (display only,
+  `canSeek` still waits for the engine). The hold ignores the engines' own
+  echo of the target, waits out the old clock (2 s while running, 12 s while
+  loading/buffering), waits on the target when a skip lands a keyframe short
+  instead of stepping back, and lets go at once for a position that is
+  neither (system remote, SharePlay). `enginePosition` is the raw engine
+  clock; stall tracking reads that, never the held value. Engine side:
+  AVPlayer mutes its periodic observer while the newest seek is unresolved
+  (`isSeekInFlight`, cleared by the seek's completion, which publishes where it
+  landed), and VLCKit's `load` publishes the start position like AVPlayer
+  instead of 0. Symptoms this fixed: 0:00 → resume → 0:00 → resume while
+  loading, and the bar jumping back to the pre-skip time after every skip.
 - `stop()` should release observers/media and leave a reusable stopped state.
 - Track IDs are engine-local. `PlayerViewModel` maps engine tracks to Plex
   stream metadata before presenting them. VLCKit 3 identifies player tracks by

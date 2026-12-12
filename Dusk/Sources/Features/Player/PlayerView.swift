@@ -618,6 +618,7 @@ private struct PlayerSessionView: View {
             liveTVContext: playbackSource.liveTVContext
         )
         model.iptvCatchUp = playbackSource.iptvCatchUp
+        model.primeTimeline(for: playbackSource)
         _viewModel = State(initialValue: model)
         self.playbackSource = playbackSource
         self.presentationID = presentationID

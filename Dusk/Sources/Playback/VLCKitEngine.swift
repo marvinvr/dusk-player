@@ -652,7 +652,10 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         state = .loading
         isBuffering = true
         error = nil
-        currentTime = 0
+        // The position is where playback will start (as on AVPlayer), not 0:
+        // the resume seek is only issued once the load has been validated,
+        // and until then the play bar would sit on 0:00.
+        currentTime = source.isLiveStream ? 0 : max(0, source.startPosition ?? 0)
         duration = 0
         resetPositionSeekEmulation()
         hasAppliedStartPosition = false

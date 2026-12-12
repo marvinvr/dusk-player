@@ -30,7 +30,14 @@ extension PlayerViewModel {
         if let seekableRange {
             return seekableRange
         }
-        return 0...max(duration, 0)
+        return 0...max(displayDuration, 0)
+    }
+
+    /// The duration the play bar spans and counts down: the engine's, or the
+    /// server's until the engine has measured it (a slow load shows the resume
+    /// point on a full-length bar instead of an empty one).
+    var displayDuration: TimeInterval {
+        duration > 0 ? duration : max(expectedDuration ?? 0, 0)
     }
 
     /// Fractions of the play bar the tuned session can still be rewound into,
@@ -191,7 +198,7 @@ extension PlayerViewModel {
     }
 
     var formattedDuration: String {
-        formatTime(duration)
+        formatTime(displayDuration)
     }
 
     private func formatTime(_ seconds: TimeInterval) -> String {

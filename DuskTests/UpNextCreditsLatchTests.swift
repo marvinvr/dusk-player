@@ -56,7 +56,11 @@ struct UpNextCreditsLatchTests {
         harness.viewModel.sync()
         #expect(harness.events == ["7", nil])
 
-        // Playing into the credits again raises it once more.
+        // Playing into the credits again raises it once more. The engine
+        // plays on from where the seek landed: a position that jumped
+        // straight back near the pre-seek one would read as the seek still
+        // being in flight (`PlaybackPositionHold`).
+        harness.at(67.5)
         harness.at(70.5)
         harness.at(71)
         #expect(harness.events == ["7", nil, "7"])

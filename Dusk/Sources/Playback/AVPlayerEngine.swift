@@ -186,6 +186,16 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
     /// that is not ready, or interrupt the resume seek (which fails the
     /// session). On a slow remote link this window lasts tens of seconds.
     private var isAwaitingStartPosition = false
+    /// True while the newest seek has not resolved. AVPlayer keeps reporting
+    /// the pre-seek time to the periodic observer until it has, and published
+    /// that would drag the play bar back to where the viewer just left.
+    private var isSeekInFlight = false
+    @ObservationIgnored private var seekStartedAt = Date.distantPast
+    /// A seek that has not resolved after this long no longer mutes the
+    /// observer, so a lost completion cannot freeze the readout.
+    private static let seekInFlightLimit: TimeInterval = 15
+    /// Tells the newest seek's completion from the ones it superseded.
+    private var seekGeneration = 0
     /// Publishes the item's duration as soon as AVFoundation knows it (an HLS
     /// item knows it once the media playlist is parsed), not only at
     /// `readyToPlay`, which needs the first segments buffered.
@@ -316,6 +326,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         // start (as on VLCKit), so a skip pressed during a slow load counts
         // from there. Live streams keep their own clock.
         isAwaitingStartPosition = !source.isLiveStream
+        isSeekInFlight = false
         currentTime = isAwaitingStartPosition ? max(0, source.startPosition ?? 0) : 0
         duration = 0
         durationObservation = nil
@@ -496,6 +507,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         state = .stopped
         isBuffering = false
         isAwaitingStartPosition = false
+        isSeekInFlight = false
         durationObservation = nil
         currentTime = 0
         duration = 0
@@ -545,13 +557,36 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         currentTime = clampedPosition(position)
         cueTimeline.flush()
 
+        seekGeneration += 1
+        let generation = seekGeneration
+        isSeekInFlight = true
+        seekStartedAt = Date()
         let time = CMTime(seconds: position, preferredTimescale: 1000)
-        if precise {
-            player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
-        } else {
-            let tolerance = CMTime(seconds: 2, preferredTimescale: 1000)
-            player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance)
+        let tolerance = precise ? CMTime.zero : CMTime(seconds: 2, preferredTimescale: 1000)
+        player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] finished in
+            Task { @MainActor [weak self] in
+                self?.seekDidResolve(generation: generation, finished: finished)
+            }
         }
+    }
+
+    private var holdsPositionForSeek: Bool {
+        guard isSeekInFlight else { return false }
+        if Date().timeIntervalSince(seekStartedAt) < Self.seekInFlightLimit { return true }
+        isSeekInFlight = false
+        return false
+    }
+
+    /// The newest seek resolved: the observer may report again, starting from
+    /// where the seek actually landed (a skip lands on a nearby keyframe). A
+    /// superseded seek resolves unfinished and is ignored; so is one whose
+    /// item was replaced in the meantime.
+    private func seekDidResolve(generation: Int, finished: Bool) {
+        guard generation == seekGeneration, isSeekInFlight else { return }
+        isSeekInFlight = false
+        guard finished, !isAwaitingStartPosition else { return }
+        let landed = CMTimeGetSeconds(player.currentTime())
+        if landed.isFinite { currentTime = landed }
     }
 
     private func clampedPosition(_ position: TimeInterval) -> TimeInterval {
@@ -590,6 +625,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
         isBuffering = true
         pendingStartPosition = recoveryPosition
         isAwaitingStartPosition = !source.isLiveStream
+        isSeekInFlight = false
         if isAwaitingStartPosition { currentTime = recoveryPosition }
         hasReportedPlaybackEnded = false
         availableAudioTracks = []
@@ -1415,8 +1451,8 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
             guard seconds.isFinite else { return }
             let seekableRange = self?.player.currentItem?.seekableTimeRanges.last?.timeRangeValue
             Task { @MainActor [weak self] in
-                if self?.isAwaitingStartPosition == false {
-                    self?.currentTime = seconds
+                if let self, !self.isAwaitingStartPosition, !self.holdsPositionForSeek {
+                    self.currentTime = seconds
                 }
                 self?.noteIPTVPlaybackProgress()
                 if let seekableRange {

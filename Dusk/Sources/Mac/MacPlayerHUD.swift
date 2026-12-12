@@ -327,7 +327,7 @@ struct MacPlayerHUD: View {
 
             if !viewModel.isLiveTV {
                 timeLabel(
-                    "\u{2212}" + MacPlayerTime.format(max(viewModel.duration - viewModel.displayPosition, 0)),
+                    "\u{2212}" + MacPlayerTime.format(max(viewModel.displayDuration - viewModel.displayPosition, 0)),
                     template: "\u{2212}" + timeTemplate,
                     alignment: .trailing
                 )
@@ -338,7 +338,7 @@ struct MacPlayerHUD: View {
     /// The longest time this item can show, all digits zero: both labels
     /// are sized from it so the track never changes length while playing.
     private var timeTemplate: String {
-        MacPlayerTime.format(viewModel.duration)
+        MacPlayerTime.format(viewModel.displayDuration)
             .map { $0.isNumber ? "0" : String($0) }
             .joined()
     }

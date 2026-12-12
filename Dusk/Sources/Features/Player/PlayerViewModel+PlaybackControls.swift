@@ -72,8 +72,14 @@ extension PlayerViewModel {
             touchControls(userInitiated: false)
         }
 
+        enginePosition = engine.currentTime
+        let shownPosition = positionHold.position(
+            engine: enginePosition,
+            isSettling: engineState == .loading || engine.isBuffering,
+            now: now
+        )
         if !isScrubbing {
-            currentTime = engine.currentTime
+            currentTime = shownPosition
         }
         duration = engine.duration
         seekableRange = engine.seekableTimeRange
@@ -323,6 +329,7 @@ extension PlayerViewModel {
         let targetPosition = scrubPosition
         // Final position the user deliberately chose — seek frame-accurately.
         requestedSeekCount += 1
+        holdPosition(targetPosition)
         engine.seek(to: targetPosition, precise: true)
         isScrubbing = false
 
@@ -428,6 +435,7 @@ extension PlayerViewModel {
         let clampedPosition = clampedSeekPosition(position)
 
         requestedSeekCount += 1
+        holdPosition(clampedPosition)
         engine.seek(to: clampedPosition, precise: precise)
 
         if revealControls {
@@ -435,6 +443,14 @@ extension PlayerViewModel {
         } else if showControls {
             scheduleHide()
         }
+    }
+
+    /// Puts the play bar on a seek target right away and keeps it there until
+    /// the engine has caught up (`PlaybackPositionHold`). Call before handing
+    /// the seek to the engine, so the engine's pre-seek position is recorded.
+    func holdPosition(_ target: TimeInterval) {
+        positionHold.hold(target, origin: engine.currentTime, now: Date())
+        currentTime = target
     }
 
     func clampedSeekPosition(_ position: TimeInterval) -> TimeInterval {
@@ -657,7 +673,7 @@ extension PlayerViewModel {
     private func updatePlaybackProgressTracking(now: Date) {
         guard state == .playing || hasStartedPlayback else {
             lastProgressAt = now
-            lastProgressPosition = currentTime
+            lastProgressPosition = enginePosition
             stalledPlaybackStartedAt = nil
             stallRecoveryAttempts = 0
             lastStallRecoveryAt = nil
@@ -667,14 +683,14 @@ extension PlayerViewModel {
         // A pause is not a stall, and its length must not count towards one.
         if state == .paused {
             lastProgressAt = now
-            lastProgressPosition = currentTime
+            lastProgressPosition = enginePosition
             stalledPlaybackStartedAt = nil
             return
         }
 
-        if abs(currentTime - lastProgressPosition) > Self.stallProgressTolerance {
+        if abs(enginePosition - lastProgressPosition) > Self.stallProgressTolerance {
             lastProgressAt = now
-            lastProgressPosition = currentTime
+            lastProgressPosition = enginePosition
             stalledPlaybackStartedAt = nil
             stallRecoveryAttempts = 0
             return
@@ -710,7 +726,7 @@ extension PlayerViewModel {
         stallRecoveryAttempts += 1
         lastStallRecoveryAt = now
         stalledPlaybackStartedAt = now
-        ErrorReporter.report(.playbackStallRecovery, count: stallRecoveryAttempts, position: currentTime)
+        ErrorReporter.report(.playbackStallRecovery, count: stallRecoveryAttempts, position: enginePosition)
         engine.recoverFromStall()
     }
 
