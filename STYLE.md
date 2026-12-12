@@ -86,7 +86,7 @@ rendering is unchanged.
 | `pageTitle` (`pageTitleRounded`) | 48 | Bold | Top-level screen titles |
 | `playerOverlayTitle` | 44 | Bold | Up-Next full-screen overlay title |
 | `sectionHeader` | 33 | Semibold | Shelf headers, "Synopsis", "Cast", "Seasons", "Episodes" |
-| `playerTitle` | 33 | Semibold | Player HUD media title |
+| `playerTitle` | 38 | Semibold | Player HUD movie title (no year line) |
 | `heroSubtitle` | 31 | Semibold | Featured item title inside a hero |
 | `glyphMedium` | 30 | Regular | Standalone control icons |
 | `pageSubtitle` | 29 | Regular | Paragraph under a `pageTitle` |

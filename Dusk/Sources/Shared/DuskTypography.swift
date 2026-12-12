@@ -93,7 +93,7 @@ enum DuskFont {
             static let glyphSmall: CGFloat = 23
             static let glyphMedium: CGFloat = 30
             static let glyphLarge: CGFloat = 52
-            static let playerTitle: CGFloat = 33
+            static let playerTitle: CGFloat = 38
             static let playerTitleCompact: CGFloat = 27
             static let playerOverlayTitle: CGFloat = 44
         }

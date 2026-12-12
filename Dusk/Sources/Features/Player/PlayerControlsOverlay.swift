@@ -167,10 +167,17 @@ struct PlayerControlsOverlay: View {
             )
         }
 
+        #if os(tvOS)
+        // tvOS: the year crowds the action row; the edition still tells
+        // versions apart.
+        let movieSubtitle = mediaDetails.editionTitle?.nilIfEmpty
+        #else
+        let movieSubtitle = MediaTextFormatter.joinedWithEdition(mediaDetails.year.map(String.init), edition: mediaDetails.editionTitle)
+        #endif
         return PlayerMediaHeader(
             title: mediaDetails.title,
             secondaryTitle: nil,
-            subtitle: MediaTextFormatter.joinedWithEdition(mediaDetails.year.map(String.init), edition: mediaDetails.editionTitle),
+            subtitle: movieSubtitle,
             usesCompactTitleOnTV: false
         )
     }
