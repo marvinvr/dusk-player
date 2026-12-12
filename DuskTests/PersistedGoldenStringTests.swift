@@ -224,6 +224,11 @@ struct PersistedGoldenStringTests {
         #expect(IPTVSource.defaultHeaderName == "Authorization")
     }
 
+    @Test func seerrURLSyncKeys() {
+        #expect(UbiquitousSeerrURLCloud.key == "seerrBaseURL")
+        #expect(SeerrURLSyncCoordinator.lastSyncedKey == "SeerrSyncedBaseURL")
+    }
+
     @Test func iptvResumeKeys() throws {
         #expect(IPTVResumeStore.storageKey == "iptvResumePoints")
         #expect(UbiquitousIPTVResumeCloud.key == "iptvResumePoints")

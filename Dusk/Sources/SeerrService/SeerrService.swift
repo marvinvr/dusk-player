@@ -23,8 +23,12 @@ final class SeerrService {
     private var probedSettings: SeerrPublicSettings?
     private(set) var isConnecting = false
     private(set) var lastConnectionError: String?
+    /// Mirrors the URL (only the URL) to the user's other devices.
+    private let urlSync: SeerrURLSyncCoordinator?
 
-    init(media: MediaService) {
+    /// `urlCloud` is where the server URL is mirrored; nil keeps it on the
+    /// device (tests).
+    init(media: MediaService, urlCloud: SeerrURLCloud? = UbiquitousSeerrURLCloud()) {
         self.media = media
         self.sessionDelegate = SeerrURLSessionDelegate()
 
@@ -53,11 +57,46 @@ final class SeerrService {
         self.configuredPlexServerID = UserDefaults.standard.string(
             forKey: Self.defaultsServerIDKey
         )
+        var syncsURL = true
         #if DEBUG
         if let url = ScreenshotMode.seerrBaseURL {
             self.configuredBaseURL = url
+            syncsURL = false
         }
         #endif
+        self.urlSync = syncsURL ? urlCloud.map { SeerrURLSyncCoordinator(cloud: $0) } : nil
+        urlSync?.start(
+            device: { [weak self] in self?.configuredBaseURL?.absoluteString },
+            adopt: { [weak self] in self?.adoptSyncedURL($0) }
+        )
+    }
+
+    /// Takes the URL another device connected to. Pre-fills only: sessions
+    /// are per device and per profile, so this device signs in on its own
+    /// (the settings row reads "Connect this … user").
+    private func adoptSyncedURL(_ value: String) {
+        guard !isConnecting,
+              // Verbatim: it is the URL the other device connected to, and
+              // re-normalizing could differ from iCloud's copy and push back.
+              SeerrURLSync.syncable(value) != nil,
+              let url = URL(string: value),
+              url != configuredBaseURL else {
+            return
+        }
+        configuredBaseURL = url
+        currentUser = nil
+        publicSettings = nil
+        probedSettings = nil
+        lastConnectionError = nil
+        persistConfiguration()
+        guard isAvailableForCurrentContext else { return }
+        Task { [weak self] in
+            do {
+                try await self?.refreshConnectionStatus()
+            } catch {
+                self?.lastConnectionError = error.localizedDescription
+            }
+        }
     }
 
     var isConfigured: Bool {
@@ -186,6 +225,7 @@ final class SeerrService {
         probedSettings = nil
         currentUser = user
         persistConfiguration()
+        urlSync?.didConnect(to: baseURL.absoluteString)
         storedSessions.removeAll {
             $0.baseURL != baseURL.absoluteString || $0.serverID != serverID
         }
@@ -261,6 +301,7 @@ final class SeerrService {
         storedSessions = []
         SeerrCredentialStore.removeAll()
 
+        urlSync?.didDisconnect(from: configuredBaseURL?.absoluteString)
         configuredBaseURL = nil
         configuredPlexServerID = nil
         currentUser = nil
