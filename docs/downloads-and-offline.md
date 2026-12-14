@@ -621,6 +621,14 @@ only) the queue-sheet idle timer hold while active downloads exist. Queue rows
 dismiss the sheet before appending the media destination to the Downloads tab
 navigation path, so detail screens are shown in the full tab stack rather than
 inside the sheet.
+`PlaylistDownloadButton` (playlist hero, not tvOS) queues a playlist's movies,
+episodes and videos as separate single-item downloads through
+`DownloadManager.queuePlaylistDownload`. No record ties them to the playlist:
+`PlaylistDownloadPlanner` picks the items (downloadable kind, server allows
+downloads, no queued/running/finished record, repeats once; paused and failed
+ones resume), and the button's state is aggregated from the items' own records.
+Queued rows are named from the playlist entry until preparation fetches
+details. It only starts downloads; pause and delete stay in Downloads.
 `MainTabView` shows the Downloads tab when records exist, and always in the
 iOS offline fallback (including its native empty state).
 `SettingsIOSView` owns Download Quality (source-version resolution), Wi-Fi Only, concurrency, storage reserve, usage,

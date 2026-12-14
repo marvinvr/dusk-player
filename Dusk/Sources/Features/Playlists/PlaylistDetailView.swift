@@ -213,6 +213,7 @@ struct PlaylistDetailView: View {
 
             HStack(spacing: detailHeroSecondaryRowSpacing(isCompactPhone: usesFullWidthDetailActionButtons(for: sizeClass))) {
                 shuffleButton
+                PlaylistDownloadButton(items: viewModel.entries.map(\.item))
                 moreMenu
             }
         }

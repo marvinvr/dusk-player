@@ -567,6 +567,57 @@ final class DownloadManager {
         }
     }
 
+    // MARK: - Playlists
+
+    private func playlistPlannerItems(_ items: [MediaItem]) -> [PlaylistDownloadPlanner.Item] {
+        items.map { item in
+            PlaylistDownloadPlanner.Item(
+                id: item.id,
+                type: item.type,
+                isClip: item.isClip,
+                canStartDownload: canStartDownload(for: item.id),
+                status: record(for: item.id)?.status
+            )
+        }
+    }
+
+    /// The playlist Download button's state, from its items' own records.
+    func playlistDownloadState(items: [MediaItem]) -> PlaylistDownloadState {
+        let planned = playlistPlannerItems(items)
+        let records = PlaylistDownloadPlanner.downloadable(planned).compactMap { record(for: $0.id) }
+        return PlaylistDownloadState(
+            hasDownloadableItems: !PlaylistDownloadPlanner.downloadable(planned).isEmpty,
+            itemsToQueue: PlaylistDownloadPlanner.toQueue(planned).map(\.id),
+            status: aggregateStatus(for: records),
+            progress: aggregateProgress(for: records) ?? 0,
+            isDeleting: records.contains { deletingDownloadIDs.contains($0.globalKey) }
+        )
+    }
+
+    /// Queues a playlist's movies, episodes and videos as separate downloads,
+    /// each on its own server. Items that cannot be downloaded or are already
+    /// on the device are skipped; paused and failed ones resume. One item
+    /// failing to queue does not stop the rest.
+    func queuePlaylistDownload(items: [MediaItem], quality: DownloadQuality? = nil) async {
+        let profileID = media.activeProfileID
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let planned = PlaylistDownloadPlanner.toQueue(playlistPlannerItems(items))
+        guard !planned.isEmpty else { return }
+        for item in planned {
+            guard profileID == media.activeProfileID, !isProfileSwitching else { return }
+            let requested = item.isClip ? .original : (quality ?? record(for: item.id)?.downloadQuality ?? .original)
+            try? await queueSingleDownload(
+                id: item.id,
+                type: item.type,
+                isClip: item.isClip,
+                quality: requested,
+                seed: byID[item.id]
+            )
+        }
+        processQueueIfNeeded()
+        noteUserStartedDownloads()
+    }
+
     /// An episode record belongs to a season when both the key and the server
     /// match; a nil server on the scope means "any server", for callers that
     /// only have a cached key.
@@ -1480,7 +1531,15 @@ final class DownloadManager {
             ?? media.pool.connection(for: serverID)?.name
     }
 
-    private func queueSingleDownload(id: MediaItemID, type: MediaKind, isClip: Bool = false, quality: DownloadQuality = .original) async throws {
+    /// `seed` (a playlist entry) names the row until preparation fetches the
+    /// item's details, when the metadata cache has none yet.
+    private func queueSingleDownload(
+        id: MediaItemID,
+        type: MediaKind,
+        isClip: Bool = false,
+        quality: DownloadQuality = .original,
+        seed: MediaItem? = nil
+    ) async throws {
         guard type == .movie || type == .episode || type == .clip else { return }
         guard !isProfileSwitching,
               media.isSessionReady,
@@ -1511,14 +1570,15 @@ final class DownloadManager {
             itemID: itemID,
             type: cachedDetails?.type ?? type,
             isClip: isClip || type == .clip || cachedDetails?.isClip == true,
-            title: cachedDetails?.title ?? "Download",
-            subtitle: cachedDetails.flatMap(subtitle),
-            parentID: cachedDetails?.parentID,
-            parentTitle: nil,
-            grandparentID: cachedDetails?.grandparentID,
-            grandparentTitle: cachedDetails?.grandparentTitle,
-            thumbPath: cachedDetails.flatMap { $0.thumb ?? $0.parentThumb ?? $0.grandparentThumb },
-            artPath: cachedDetails?.art,
+            title: cachedDetails?.title ?? seed?.title ?? "Download",
+            subtitle: cachedDetails.flatMap(subtitle) ?? seed.flatMap(seedSubtitle),
+            parentID: cachedDetails?.parentID ?? seed?.parentID,
+            parentTitle: cachedDetails == nil ? seed?.parentTitle : nil,
+            grandparentID: cachedDetails?.grandparentID ?? seed?.grandparentID,
+            grandparentTitle: cachedDetails?.grandparentTitle ?? seed?.grandparentTitle,
+            thumbPath: cachedDetails.flatMap { $0.thumb ?? $0.parentThumb ?? $0.grandparentThumb }
+                ?? seed.flatMap { $0.thumb ?? $0.parentThumb ?? $0.grandparentThumb },
+            artPath: cachedDetails?.art ?? seed?.art,
             mediaID: nil,
             partID: nil,
             downloadQuality: quality,
@@ -2580,6 +2640,26 @@ final class DownloadManager {
             || prefix.hasPrefix("<?xml")
             || prefix.hasPrefix("{")
             || prefix.hasPrefix("[")
+    }
+
+    /// The queued row's subtitle for a playlist entry, as `subtitle(for:)`
+    /// writes it once the details arrive.
+    private func seedSubtitle(_ item: MediaItem) -> String? {
+        if item.isClip {
+            return MediaTextFormatter.clipCardSubtitle(
+                originallyAvailableAt: item.originallyAvailableAt,
+                duration: item.duration,
+                fallbackYear: item.year
+            )
+        }
+        switch item.type {
+        case .episode:
+            return MediaTextFormatter.seasonEpisodeLabel(season: item.parentIndex, episode: item.index)
+        case .movie:
+            return MediaTextFormatter.joinedWithEdition(item.year.map(String.init), edition: item.editionTitle)
+        default:
+            return nil
+        }
     }
 
     private func subtitle(for details: MediaDetails) -> String? {
