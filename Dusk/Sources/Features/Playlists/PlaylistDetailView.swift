@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A playlist: the detail hero (no clear-logo, the first item's art behind
-/// it) with Play/Resume, Shuffle and More, over the items in playlist order.
+/// it) with Play/Resume, Shuffle, Download (not tvOS) and More, over the
+/// items in playlist order.
 /// Selecting an item plays the playlist from there; playback then continues
 /// through the following items (`PlaybackQueue`), watched ones included.
 ///

@@ -1528,7 +1528,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   span servers; context menu Play / Shuffle / Rename / Delete),
   `PlaylistDetailView` + model (detail hero with the first item's art,
   Play/Resume at the first unfinished item, Play from Beginning in the primary's
-  context menu (iOS) and More, Shuffle, More › Edit/Rename/Delete), and
+  context menu (iOS) and More, Shuffle, Download (not tvOS: queues each
+  movie/episode/video, skipping saved or undownloadable ones), More ›
+  Edit/Rename/Delete), and
   `PlaylistActions` (queues, rename, delete shared by both screens).
 - Rows: 16:9 still with progress, title, `Show · S1 · E4` or the year, runtime,
   quiet checkmark. Tap / Select plays the playlist **from that row**, and

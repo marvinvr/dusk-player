@@ -584,9 +584,10 @@ final class DownloadManager {
     /// The playlist Download button's state, from its items' own records.
     func playlistDownloadState(items: [MediaItem]) -> PlaylistDownloadState {
         let planned = playlistPlannerItems(items)
-        let records = PlaylistDownloadPlanner.downloadable(planned).compactMap { record(for: $0.id) }
+        let downloadable = PlaylistDownloadPlanner.downloadable(planned)
+        let records = downloadable.compactMap { record(for: $0.id) }
         return PlaylistDownloadState(
-            hasDownloadableItems: !PlaylistDownloadPlanner.downloadable(planned).isEmpty,
+            hasDownloadableItems: !downloadable.isEmpty,
             itemsToQueue: PlaylistDownloadPlanner.toQueue(planned).map(\.id),
             status: aggregateStatus(for: records),
             progress: aggregateProgress(for: records) ?? 0,
