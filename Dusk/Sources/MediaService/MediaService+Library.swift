@@ -55,6 +55,18 @@ extension MediaService {
         return catalog(on: serverID).sortFields(for: library.libraryType)
     }
 
+    /// Whether the library can be browsed by its folders on the server.
+    func offersFolders(in library: Library) -> Bool {
+        guard let serverID = try? resolveServerID(library.serverID) else { return false }
+        return catalog(on: serverID).offersFolders(for: library.libraryType)
+    }
+
+    /// One page of a library folder (the root when `folder` is nil).
+    func libraryFolderPage(in library: Library, folder: LibraryFolder?, start: Int, size: Int) async throws -> LibraryFolderPage {
+        try await catalog(on: resolveServerID(library.serverID))
+            .folderPage(libraryID: library.key, folderID: folder?.id, start: start, size: size)
+    }
+
     /// The Filters sheet's fields for the library.
     func libraryFilterFields(in library: Library, includesCollection: Bool) async throws -> [LibraryFilterField] {
         try await catalog(on: resolveServerID(library.serverID))

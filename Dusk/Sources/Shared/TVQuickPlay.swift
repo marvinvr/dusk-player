@@ -52,7 +52,7 @@ enum TVQuickPlayTarget {
             self.init(type: type, id: id, prefersOfflineAvailability: DownloadsFeature.isVisible)
         case let .video(id), let .downloadedVideo(id):
             self = .item(id: id, list: nil)
-        case let .videoInList(id, list), let .movieInList(id, list):
+        case let .videoInList(id, list), let .movieInList(id, list), let .episodeInList(id, list):
             self = .item(id: id, list: list)
         default:
             return nil

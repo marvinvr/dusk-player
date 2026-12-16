@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LibraryItemsView: View {
     @State private var viewModel: LibraryItemsViewModel
+    private let media: MediaService
     private let horizontalPadding: CGFloat = DuskPosterMetrics.gridHorizontalPadding
     private let gridSpacing: CGFloat = DuskPosterMetrics.gridSpacing
     private let gridRowSpacing: CGFloat = DuskPosterMetrics.gridRowSpacing
@@ -52,6 +53,7 @@ struct LibraryItemsView: View {
             collection: collection,
             initialGenre: initialGenre
         ))
+        self.media = media
     }
 
     /// Video libraries browse in 16:9 clip cards; movie/show grids keep the
@@ -68,7 +70,15 @@ struct LibraryItemsView: View {
         ZStack {
             Color.duskBackground.ignoresSafeArea()
 
-            if viewModel.isLoading && viewModel.items.isEmpty {
+            if showsFolderList {
+                #if !os(tvOS)
+                LibraryFolderList(library: viewModel.library, folder: nil, media: media) {
+                    #if !os(macOS)
+                    browseControls
+                    #endif
+                }
+                #endif
+            } else if viewModel.isLoading && viewModel.items.isEmpty && !keepsPageWhileLoading {
                 FeatureLoadingView()
             } else if let error = viewModel.error, viewModel.items.isEmpty, !viewModel.showsBrowseControls {
                 FeatureErrorView(message: error) {
@@ -115,6 +125,26 @@ struct LibraryItemsView: View {
         }
     }
 
+    /// iOS and the Mac swap the grid for a system list. tvOS keeps this page's
+    /// scroll view and only swaps the rows under the chips: the focused Sort
+    /// chip has to outlive the choice made in its menu, or the focus falls to
+    /// the tab bar.
+    private var showsFolderList: Bool {
+        #if os(tvOS)
+        false
+        #else
+        viewModel.showsFolders
+        #endif
+    }
+
+    private var keepsPageWhileLoading: Bool {
+        #if os(tvOS)
+        viewModel.hasShownFolders
+        #else
+        false
+        #endif
+    }
+
     private var libraryContent: some View {
         GeometryReader { geometry in
             let layout = AdaptivePosterGridLayout.make(
@@ -140,37 +170,16 @@ struct LibraryItemsView: View {
                             #endif
                     }
 
-                    if viewModel.hasEarlierItems, !viewModel.items.isEmpty {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 24)
-                    }
-
-                    if let error = viewModel.error, viewModel.items.isEmpty {
-                        FeatureErrorView(message: error) {
-                            Task { await viewModel.reloadItems() }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 40)
-                    } else if viewModel.items.isEmpty {
-                        emptyView
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 40)
+                    #if os(tvOS)
+                    if viewModel.showsFolders {
+                        LibraryFolderTVRows(library: viewModel.library, folder: nil, media: media)
+                            .padding(.top, 14)
                     } else {
-                        posterGrid(layout)
-                        .padding(.horizontal, horizontalPadding)
-                        .padding(.trailing, letterIndexGutter)
-                        .padding(.top, gridTopPadding)
-                        .padding(.bottom, 32)
+                        gridContent(layout)
                     }
-
-                    if viewModel.isLoadingMore {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 20)
-                    }
+                    #else
+                    gridContent(layout)
+                    #endif
                 }
             }
             .scrollIndicators(.hidden)
@@ -202,11 +211,50 @@ struct LibraryItemsView: View {
             #if !os(macOS)
             // An iOS table-index idea; the Mac scrolls with the pointer.
             .overlay(alignment: .trailing) {
-                if let index = viewModel.letterIndex, !viewModel.items.isEmpty {
+                if let index = viewModel.letterIndex, !viewModel.items.isEmpty, !viewModel.showsFolders {
                     letterIndexBar(index)
                 }
             }
             #endif
+        }
+    }
+
+    @ViewBuilder
+    private func gridContent(_ layout: AdaptivePosterGridLayout) -> some View {
+        if viewModel.hasEarlierItems, !viewModel.items.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+        }
+
+        if viewModel.isLoading, viewModel.items.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 40)
+        } else if let error = viewModel.error, viewModel.items.isEmpty {
+            FeatureErrorView(message: error) {
+                Task { await viewModel.reloadItems() }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.top, 40)
+        } else if viewModel.items.isEmpty {
+            emptyView
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
+                .padding(.top, 40)
+        } else {
+            posterGrid(layout)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.trailing, letterIndexGutter)
+            .padding(.top, gridTopPadding)
+            .padding(.bottom, 32)
+        }
+
+        if viewModel.isLoadingMore {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
         }
     }
 
@@ -330,7 +378,8 @@ struct LibraryItemsView: View {
                 .controlSize(.small)
         }
 
-        if viewModel.availableGenres.count > 1 {
+        // The server can neither filter nor sort a folder.
+        if viewModel.availableGenres.count > 1, !viewModel.showsFolders {
             Menu {
                 Picker("Genre", selection: Binding(
                     get: { viewModel.selectedGenre },
@@ -349,33 +398,36 @@ struct LibraryItemsView: View {
             .id("genre|\(viewModel.selectedGenre.title)|\(macUsesCompactToolbar)")
         }
 
-        Button {
-            showsFilters.toggle()
-        } label: {
-            // A plain glyph in the glass button (no circle in a circle);
-            // with filters on it takes the system accent, like Mail's.
-            let count = viewModel.filterState.activeCount
-            Label(count > 0 ? "Filters (\(count))" : "Filters", systemImage: "line.3.horizontal.decrease")
-                .foregroundStyle(count > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        }
-        .help(viewModel.filterState.activeCount > 0 ? "Filters (\(viewModel.filterState.activeCount) on)" : "Filters")
-        .popover(isPresented: $showsFilters, arrowEdge: .bottom) {
-            LibraryFiltersPopover(viewModel: viewModel)
+        if !viewModel.showsFolders {
+            Button {
+                showsFilters.toggle()
+            } label: {
+                // A plain glyph in the glass button (no circle in a circle);
+                // with filters on it takes the system accent, like Mail's.
+                let count = viewModel.filterState.activeCount
+                Label(count > 0 ? "Filters (\(count))" : "Filters", systemImage: "line.3.horizontal.decrease")
+                    .foregroundStyle(count > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            }
+            .help(viewModel.filterState.activeCount > 0 ? "Filters (\(viewModel.filterState.activeCount) on)" : "Filters")
+            .popover(isPresented: $showsFilters, arrowEdge: .bottom) {
+                LibraryFiltersPopover(viewModel: viewModel)
+            }
         }
 
         Menu {
             LibrarySortMenuPickers(
                 fields: viewModel.availableSortFields,
-                selected: viewModel.selectedSort
+                selected: viewModel.showsFolders ? nil : viewModel.selectedSort,
+                folders: foldersMenuRow
             ) { sort in
                 guard let sort else { return }
                 Task { await viewModel.selectSort(sort) }
             }
         } label: {
-            macToolbarMenuLabel(viewModel.selectedSort.title, systemImage: "arrow.up.arrow.down")
+            macToolbarMenuLabel(sortControlTitle, systemImage: viewModel.showsFolders ? "folder" : "arrow.up.arrow.down")
         }
-        .help("Sort: \(viewModel.selectedSort.title)")
-        .id("sort|\(viewModel.selectedSort.title)|\(macUsesCompactToolbar)")
+        .help(viewModel.showsFolders ? "Folders" : "Sort: \(sortControlTitle)")
+        .id("sort|\(sortControlTitle)|\(macUsesCompactToolbar)")
     }
 
     /// The current value as the menu's title, or only an icon in a narrow
@@ -396,33 +448,36 @@ struct LibraryItemsView: View {
     private var browseControls: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: browseControlSpacing) {
-                #if os(iOS)
-                // First on iPhone, where the row scrolls: it switches what the
-                // screen lists rather than filtering it. tvOS keeps links after
-                // the filters, where every chip is on screen anyway.
-                if viewModel.hasCollections {
-                    collectionsLink
-                }
-                #endif
+                // The server can neither filter nor sort a folder.
+                if !viewModel.showsFolders {
+                    #if os(iOS)
+                    // First on iPhone, where the row scrolls: it switches what the
+                    // screen lists rather than filtering it. tvOS keeps links after
+                    // the filters, where every chip is on screen anyway.
+                    if viewModel.hasCollections {
+                        collectionsLink
+                    }
+                    #endif
 
-                if viewModel.availableGenres.count > 1 {
-                    genreMenu
-                }
+                    if viewModel.availableGenres.count > 1 {
+                        genreMenu
+                    }
 
-                unwatchedToggle
+                    unwatchedToggle
 
-                if !viewModel.availableFilterFields.isEmpty || !viewModel.filterState.isEmpty {
-                    filtersChip
-                }
+                    if !viewModel.availableFilterFields.isEmpty || !viewModel.filterState.isEmpty {
+                        filtersChip
+                    }
 
-                if !viewModel.filterState.isEmpty {
-                    clearFiltersChip
+                    if !viewModel.filterState.isEmpty {
+                        clearFiltersChip
+                    }
                 }
 
                 sortMenu
 
                 #if os(tvOS)
-                if viewModel.hasCollections {
+                if viewModel.hasCollections, !viewModel.showsFolders {
                     collectionsLink
                 }
                 #endif
@@ -517,24 +572,34 @@ struct LibraryItemsView: View {
         .browseChipButtonStyle(isOn: viewModel.selectedGenre != .all)
     }
 
+    private var foldersMenuRow: LibraryFoldersMenuRow? {
+        guard viewModel.offersFolders else { return nil }
+        return LibraryFoldersMenuRow(isOn: viewModel.showsFolders) { viewModel.selectFolders() }
+    }
+
+    private var sortControlTitle: String {
+        viewModel.showsFolders ? "Folders" : viewModel.selectedSort.title
+    }
+
     private var sortMenu: some View {
-        let selected = viewModel.selectedSort
+        let isOn = viewModel.showsFolders || viewModel.selectedSort != viewModel.defaultSortOption
         return Menu {
             LibrarySortMenuSections(
                 fields: viewModel.availableSortFields,
-                selected: selected
+                selected: viewModel.showsFolders ? nil : viewModel.selectedSort,
+                folders: foldersMenuRow
             ) { sort in
                 guard let sort else { return }
                 Task { await viewModel.selectSort(sort) }
             }
         } label: {
             browseControlLabel(
-                value: selected.title,
-                systemImage: "arrow.up.arrow.down.circle",
-                isActive: selected != viewModel.defaultSortOption
+                value: sortControlTitle,
+                systemImage: viewModel.showsFolders ? "folder" : "arrow.up.arrow.down.circle",
+                isActive: isOn
             )
         }
-        .browseChipButtonStyle(isOn: selected != viewModel.defaultSortOption)
+        .browseChipButtonStyle(isOn: isOn)
     }
 
     /// Opens the Filters sheet. With filters on it shows the "on" look of

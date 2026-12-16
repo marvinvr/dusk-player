@@ -27,6 +27,8 @@ final class FakeMediaServerProvider: MediaServerProvider {
     var libraries: [Library] = []
     /// Library listings, by library id.
     var libraryItems: [String: [MediaItem]] = [:]
+    /// Folder listings in server order, by folder id ("" is the root).
+    var folderEntries: [String: [LibraryFolderEntry]] = [:]
     /// By item id.
     var details: [String: MediaDetails] = [:]
     /// By show id.
@@ -259,6 +261,15 @@ struct FakeCatalog: CatalogProviding {
 
     func sortFields(for kind: LibraryKind?) -> [LibrarySortField] {
         LibrarySortField.fields(for: kind)
+    }
+
+    func offersFolders(for kind: LibraryKind?) -> Bool { kind == .video }
+
+    func folderPage(libraryID: String, folderID: String?, start: Int, size: Int) async throws -> LibraryFolderPage {
+        server.record("folderPage(\(folderID ?? ""),\(start),\(size))")
+        let all = server.folderEntries[folderID ?? ""] ?? []
+        let rows = start < all.count ? Array(all[start..<min(all.count, start + size)]) : []
+        return LibraryFolderPage(entries: rows, rowCount: rows.count, totalSize: all.count, start: start, requestedSize: size)
     }
 
     func filterFields(libraryID: String, includesCollection: Bool) async throws -> [LibraryFilterField] {

@@ -220,7 +220,8 @@ struct VideoDetailView: View {
                             id: details.id,
                             mediaID: version.id,
                             resumeOffsetMilliseconds: details.resumeOffsetMs,
-                            placeholder: PlaybackPlaceholder(details: details)
+                            placeholder: PlaybackPlaceholder(details: details),
+                            queue: playThrough?.folderQueue(startingAt: details.id)
                         )
                     }
                 }

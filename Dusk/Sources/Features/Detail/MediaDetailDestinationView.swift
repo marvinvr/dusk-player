@@ -8,6 +8,9 @@ struct MediaDetailDestinationView: View {
     let downloadManager: DownloadManager?
     let offlinePlaybackSyncManager: OfflinePlaybackSyncManager?
     let prefersOfflineAvailability: Bool
+    /// The server folder an episode was opened from, which its Play continues
+    /// through.
+    let playThrough: PlaybackListContext?
 
     init(
         type: MediaKind,
@@ -16,7 +19,8 @@ struct MediaDetailDestinationView: View {
         seerrService: SeerrService? = nil,
         downloadManager: DownloadManager? = nil,
         offlinePlaybackSyncManager: OfflinePlaybackSyncManager? = nil,
-        prefersOfflineAvailability: Bool = false
+        prefersOfflineAvailability: Bool = false,
+        playThrough: PlaybackListContext? = nil
     ) {
         self.type = type
         self.id = id
@@ -25,6 +29,7 @@ struct MediaDetailDestinationView: View {
         self.downloadManager = downloadManager
         self.offlinePlaybackSyncManager = offlinePlaybackSyncManager
         self.prefersOfflineAvailability = prefersOfflineAvailability
+        self.playThrough = playThrough
     }
 
     @ViewBuilder
@@ -69,7 +74,8 @@ struct MediaDetailDestinationView: View {
                 id: id,
                 media: media,
                 downloadManager: downloadManager,
-                offlinePlaybackSyncManager: offlinePlaybackSyncManager
+                offlinePlaybackSyncManager: offlinePlaybackSyncManager,
+                playThrough: playThrough
             )
         #endif
         case .person:
@@ -108,7 +114,8 @@ struct MediaDetailDestinationView: View {
             seerrService: seerrService,
             downloadManager: downloadManager,
             offlinePlaybackSyncManager: offlinePlaybackSyncManager,
-            prefersOfflineAvailability: prefersOfflineAvailability
+            prefersOfflineAvailability: prefersOfflineAvailability,
+            playThrough: playThrough
         )
     }
     #endif

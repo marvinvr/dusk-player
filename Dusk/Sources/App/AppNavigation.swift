@@ -13,6 +13,9 @@ enum AppNavigationRoute: Hashable {
     /// as `.media(type: .collection, id:)`.
     case libraryCollections(Library)
     case libraryRecommendations(Library)
+    /// A folder of a library, by its place on the server's disk. The root is
+    /// `.library` itself, in its Folders view.
+    case libraryFolder(library: Library, folder: LibraryFolder)
     case photoAlbum(PhotoAlbumRoute)
     case hub(HomeRow)
     /// A Plex playlist, on its own server.
@@ -20,10 +23,12 @@ enum AppNavigationRoute: Hashable {
     case media(type: MediaKind, id: MediaItemID)
     case downloadedMedia(type: MediaKind, id: MediaItemID)
     case video(id: MediaItemID)
-    /// A video or movie opened from a list it plays through
-    /// (`PlaybackListContext`): its Play continues with the following items.
+    /// A video, movie or (in a server folder) episode opened from a list it
+    /// plays through (`PlaybackListContext`): its Play continues with the
+    /// following items.
     case videoInList(id: MediaItemID, list: PlaybackListContext)
     case movieInList(id: MediaItemID, list: PlaybackListContext)
+    case episodeInList(id: MediaItemID, list: PlaybackListContext)
     case downloadedVideo(id: MediaItemID)
     /// Person tag ids are per-server too, so the route carries the server the
     /// credit was read from; nil falls back to the primary server.
@@ -69,7 +74,8 @@ enum AppNavigationRoute: Hashable {
     /// Pages headed by `DetailHeroSection`.
     var isDetailPage: Bool {
         switch self {
-        case .playlist, .media, .downloadedMedia, .video, .videoInList, .movieInList, .downloadedVideo,
+        case .playlist, .media, .downloadedMedia, .video, .videoInList, .movieInList, .episodeInList,
+             .downloadedVideo,
              .seerrMedia, .seerrSeason, .watchlistItem:
             true
         default:
@@ -137,6 +143,8 @@ struct AppNavigationDestinationView: View {
             LibraryCollectionItemsView(library: library, collection: collection)
         case .libraryCollections(let library):
             LibraryCollectionsView(library: library, media: media)
+        case let .libraryFolder(library, folder):
+            LibraryFolderView(library: library, folder: folder, media: media)
         case .libraryRecommendations(let library):
             LibraryRecommendationsView(
                 library: library,
@@ -185,6 +193,16 @@ struct AppNavigationDestinationView: View {
             MovieDetailView(
                 id: id,
                 media: media,
+                downloadManager: downloadManager,
+                offlinePlaybackSyncManager: offlinePlaybackSyncManager,
+                playThrough: list
+            )
+        case let .episodeInList(id, list):
+            MediaDetailDestinationView(
+                type: .episode,
+                id: id,
+                media: media,
+                seerrService: seerrService,
                 downloadManager: downloadManager,
                 offlinePlaybackSyncManager: offlinePlaybackSyncManager,
                 playThrough: list

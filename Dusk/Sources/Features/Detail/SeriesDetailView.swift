@@ -40,6 +40,10 @@ struct SeriesDetailView: View {
     /// tab bar back (`returnToBanner()`).
     @State private var pagePosition = ScrollPosition()
 
+    /// The server folder the page was opened from: its episodes play on
+    /// through the folder instead of the show.
+    private let playThrough: PlaybackListContext?
+
     private let horizontalPadding: CGFloat = DuskPosterMetrics.detailHorizontalPadding
     /// The pills and the plain "Episodes" header share one fixed-height slot, so
     /// the episode row does not jump when the show (and its pills) finish loading
@@ -63,8 +67,10 @@ struct SeriesDetailView: View {
         seerrService: SeerrService? = nil,
         downloadManager: DownloadManager? = nil,
         offlinePlaybackSyncManager: OfflinePlaybackSyncManager? = nil,
-        prefersOfflineAvailability: Bool = false
+        prefersOfflineAvailability: Bool = false,
+        playThrough: PlaybackListContext? = nil
     ) {
+        self.playThrough = playThrough
         _viewModel = State(initialValue: SeriesDetailViewModel(
             entry: entry,
             id: id,
@@ -441,7 +447,8 @@ struct SeriesDetailView: View {
                             id: episode.id,
                             mediaID: version.id,
                             resumeOffsetMilliseconds: episode.resumeOffsetMs,
-                            placeholder: PlaybackPlaceholder(episode: episode)
+                            placeholder: PlaybackPlaceholder(episode: episode),
+                            queue: playThrough?.queue(startingAt: episode.id)
                         )
                     }
                 }
@@ -672,7 +679,13 @@ struct SeriesDetailView: View {
 
         if season.isPartiallyWatched(episode) {
             Button {
-                Task { await playback.playFromStart(id: episode.id, placeholder: PlaybackPlaceholder(episode: episode)) }
+                Task {
+                    await playback.playFromStart(
+                        id: episode.id,
+                        placeholder: PlaybackPlaceholder(episode: episode),
+                        queue: playThrough?.queue(startingAt: episode.id)
+                    )
+                }
             } label: {
                 Label("Play from Start", systemImage: "arrow.counterclockwise")
             }
@@ -844,7 +857,8 @@ struct SeriesDetailView: View {
                 id: episode.id,
                 resumeOffsetMilliseconds: episode.resumeOffsetMs,
                 resumeOffsetDurationMilliseconds: episode.duration,
-                placeholder: PlaybackPlaceholder(episode: episode)
+                placeholder: PlaybackPlaceholder(episode: episode),
+                queue: playThrough?.queue(startingAt: episode.id)
             )
         }
     }
@@ -857,7 +871,8 @@ struct SeriesDetailView: View {
                 id: episode.id,
                 mediaID: version.id,
                 resumeOffsetMilliseconds: episode.resumeOffsetMs,
-                placeholder: PlaybackPlaceholder(episode: episode)
+                placeholder: PlaybackPlaceholder(episode: episode),
+                queue: playThrough?.queue(startingAt: episode.id)
             )
         }
     }

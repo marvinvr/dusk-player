@@ -52,6 +52,8 @@ struct JellyfinSortKey: JellyfinOpenEnum {
     static let officialRating: Self = "OfficialRating"
     static let runtime: Self = "Runtime"
     static let random: Self = "Random"
+    /// Ascending puts folders before files.
+    static let isFolder: Self = "IsFolder"
     static let indexNumber: Self = "IndexNumber"
     static let parentIndexNumber: Self = "ParentIndexNumber"
 }

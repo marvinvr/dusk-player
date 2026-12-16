@@ -83,6 +83,46 @@ struct PlexCatalog: CatalogProviding {
         }
     }
 
+    // MARK: - Folders
+
+    /// Plex lists every section "By Folder". Photo albums already are folders.
+    func offersFolders(for kind: LibraryKind?) -> Bool {
+        kind == .movie || kind == .show || kind == .video
+    }
+
+    /// `/library/sections/{id}/folder`, with `parent` below the root. Files
+    /// are full metadata items. The server ignores `sort`, `type` and
+    /// `unwatched` here and answers an unknown `parent` with an empty list.
+    func folderPage(libraryID: String, folderID: String?, start: Int, size: Int) async throws -> LibraryFolderPage {
+        var queryItems = [
+            URLQueryItem(name: "X-Plex-Container-Start", value: String(start)),
+            URLQueryItem(name: "X-Plex-Container-Size", value: String(size)),
+        ]
+        if let folderID {
+            queryItems.append(URLQueryItem(name: "parent", value: folderID))
+        }
+        let transport = try routed()
+        let data = try await transport.rawServerRequest(
+            method: "GET",
+            path: "/library/sections/\(libraryID)/folder",
+            queryItems: queryItems,
+            timeoutInterval: nil,
+            serverID: serverID
+        )
+        let container = try transport.decodeJSON(MetadataResponse<PlexFolderRowDTO>.self, from: data, serverID: serverID)
+            .MediaContainer
+        let rows = container.Metadata ?? []
+        return LibraryFolderPage(
+            entries: rows.compactMap { row in
+                row.item.map { .item(PlexItemMapper.map($0, serverID: serverID)) } ?? row.folder.map { .folder($0) }
+            },
+            rowCount: rows.count,
+            totalSize: container.totalSize,
+            start: start,
+            requestedSize: size
+        )
+    }
+
     // MARK: - Collections
 
     /// The section's `collection` filter values: one per channel in a video

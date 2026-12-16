@@ -93,6 +93,12 @@ pass Plex sort strings and filter parameters (`getLibraryItems`,
 libraries, merging, alternates and the next/previous episode walk stay in the
 facade.
 
+Folders (`folderPage`): `/library/sections/{id}/folder`, a subfolder with
+`parent=<id>`, paged by `X-Plex-Container-Start/Size` with a `totalSize`. Folder
+rows carry only `title` and a `key` holding the `parent` id; file rows are full
+items with watch state (`PlexFolderRowDTO`). Sort and filter parameters are
+ignored. Paging counts the server's rows, also ones Dusk can't show.
+
 Sorts and filters are neutral (`LibrarySortOption`, `LibraryFilter`,
 `LibraryFilterField`/`LibraryFilterChoice` in `Domain/LibraryBrowse.swift` and
 `Providers/Core/CatalogProviding.swift`). `PlexCatalog` maps them:

@@ -3579,7 +3579,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
 - `PlaybackQueue` (`Features/Player/PlaybackQueue.swift`) is a fixed list of
   `PlaybackQueueItem`s plus the position of the one playing; the source is a
   Plex playlist or an on-screen list (`PlaybackListContext`: Videos library or
-  folder grid/row, collection). `PlaybackCoordinator.playbackQueue` holds it
+  folder grid/row, collection, or a server folder in the Folders view, the only
+  list that episodes join). `PlaybackCoordinator.playbackQueue` holds it
   only for those sessions: `playQueue` (or `play(…, queue:)`) sets it after
   `enterLoadingState`, every other Play drops it, the cover closing clears it.
   Ordinary playback has **no queue** and behaves as before.

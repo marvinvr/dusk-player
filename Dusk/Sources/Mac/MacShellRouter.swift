@@ -133,6 +133,13 @@ final class MacShellRouter {
         forwardPaths[destination] = nil
     }
 
+    /// Opens a page in the destination on screen, as a link in it would.
+    func push(_ route: AppNavigationRoute) {
+        var path = path(for: selection)
+        path.append(route)
+        applyPath(path, for: selection)
+    }
+
     /// A path change from the screens themselves (a link pushed, a pop):
     /// a pop remembers the screen it left for Forward, a push starts a new
     /// history, so Forward has nothing to return to.

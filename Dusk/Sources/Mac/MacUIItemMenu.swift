@@ -25,6 +25,8 @@ struct MacItemContextMenu: View {
     var detailsRoute: AppNavigationRoute? = nil
     var detailsLabel: String = "View Details"
     var showsAddToPlaylist = true
+    /// The folder Play continues through.
+    var playThrough: PlaybackListContext? = nil
     /// A Continue Watching card: an in-progress copy can always be marked
     /// watched (the scrobble that takes it off the row), and can be removed.
     var isContinueWatching = false
@@ -100,12 +102,14 @@ struct MacItemContextMenu: View {
     private func play() {
         let item = item
         let playback = playback
+        let queue = playThrough?.queue(startingAt: item.id)
         Task {
             await playback.play(
                 id: item.id,
                 resumeOffsetMilliseconds: item.isWatched ? nil : item.resumeOffsetMs,
                 resumeOffsetDurationMilliseconds: item.duration,
-                placeholder: PlaybackPlaceholder(item: item)
+                placeholder: PlaybackPlaceholder(item: item),
+                queue: queue
             )
         }
     }
@@ -113,7 +117,8 @@ struct MacItemContextMenu: View {
     private func playFromStart() {
         let item = item
         let playback = playback
-        Task { await playback.playFromStart(id: item.id, placeholder: PlaybackPlaceholder(item: item)) }
+        let queue = playThrough?.queue(startingAt: item.id)
+        Task { await playback.playFromStart(id: item.id, placeholder: PlaybackPlaceholder(item: item), queue: queue) }
     }
 
     // MARK: - Navigation

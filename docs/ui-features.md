@@ -1043,6 +1043,24 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   `Library.id`, stored as `"<field>"`/`"<field>:desc"`; the old fixed names such as
   `yearDescending` still read; a field the type no longer offers falls back to its
   default).
+- **Folders** (#104) is the first row of the sort menu where the provider lists folders
+  (`MediaService.offersFolders(in:)`: Plex movie, TV and video libraries, Jellyfin video
+  libraries; never in a genre or collection grid). It lists the library by its place on
+  the server's disk (`LibraryFolderView.swift`, `LibraryFolderViewModel`); a subfolder
+  pushes `.libraryFolder`. The choice is remembered per library (`LibraryFoldersStore`,
+  `libraryFolders.<Library.id>`) and any sort, also the one the grid already has, goes
+  back to the grid. The server fixes the order and can't filter a folder, so only the
+  "Folders" chip stays: no Genre, Unwatched, Filters, Collections or A–Z bar.
+  - Rows are Files-style: folder icon or 16:9 still with the resume bar, name, one
+    secondary line (Jellyfin folders: item count), checkmark once watched. Beside files a
+    folder's icon sits on a still-sized tile, so a page has one text column. Pages of
+    100; returning to the page or closing the player reads the listed rows again in place.
+  - iOS: plain `List` whose first row is the chip. Mac: inset `List` that works like
+    Downloads (click selects, double-click or Return opens). tvOS: the rows replace only
+    the grid *inside* `LibraryItemsView`'s scroll view. Keep it that way: the focused Sort
+    chip has to outlive the choice made in its menu, or focus falls to the tab bar.
+  - Files play through the folder in its order, episodes included (see "Play-through
+    lists"); the queue holds the rows loaded so far and ends with the folder.
 - The grid's **Unwatched** chip (between Genre and Sort) is a one-tap filter, remembered
   per library (`LibraryUnwatchedFilterStore`, keyed on `Library.id`) and applied to
   that library's genre and collection grids too. `LibraryUnwatchedFilter` sends
@@ -1580,7 +1598,10 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   `.videoInList` / `.movieInList` routes carrying a `PlaybackListContext`, and
   the page's Play starts a list queue at that item (Up Next "Next in <list>").
   Collection Play continues through the collection; Shuffle shuffles it. TV
-  episodes never take part.
+  episodes never take part, except in the Folders view (`PlaybackListContext.isFolder`):
+  there they open through `.episodeInList` and Up Next is the folder's next file, also
+  after Play from Start and Play Version (`folderQueue`), which elsewhere play the one
+  item.
 
 ## Search And Settings
 

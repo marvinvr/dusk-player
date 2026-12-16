@@ -8,9 +8,18 @@ struct LibrarySortMenuSections: View {
     let fields: [LibrarySortField]
     let selected: LibrarySortOption?
     var defaultTitle: String?
+    /// The library's Folders row, where it has one.
+    var folders: LibraryFoldersMenuRow? = nil
     let select: (LibrarySortOption?) -> Void
 
     var body: some View {
+        if let folders {
+            Section {
+                Button(action: folders.select) {
+                    Label("Folders", systemImage: folders.isOn ? "checkmark" : "folder")
+                }
+            }
+        }
         Section("Sort By") {
             if let defaultTitle {
                 checkButton(defaultTitle, isOn: selected == nil) {
@@ -51,6 +60,13 @@ struct LibrarySortMenuSections: View {
     }
 }
 
+/// The sort menu's first row: list the library's folders instead of sorting
+/// its titles. While it is on, no sort is checked.
+struct LibraryFoldersMenuRow {
+    let isOn: Bool
+    let select: () -> Void
+}
+
 #if os(macOS)
 /// The Mac toolbar's sort menu contents: inline pickers, so the menu shows
 /// the system's own checkmarks. A `nil` field is the collection's order.
@@ -58,9 +74,15 @@ struct LibrarySortMenuPickers: View {
     let fields: [LibrarySortField]
     let selected: LibrarySortOption?
     var defaultTitle: String?
+    var folders: LibraryFoldersMenuRow? = nil
     let select: (LibrarySortOption?) -> Void
 
     var body: some View {
+        if let folders {
+            Toggle("Folders", isOn: Binding(get: { folders.isOn }, set: { _ in folders.select() }))
+            Divider()
+        }
+
         Picker("Sort By", selection: Binding<LibrarySortField?>(
             get: { selected?.field },
             set: { field in

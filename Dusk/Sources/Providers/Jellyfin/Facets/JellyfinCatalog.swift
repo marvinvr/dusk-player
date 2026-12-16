@@ -109,6 +109,16 @@ struct JellyfinCatalog: CatalogProviding {
         Vocabulary.sortFields(for: kind)
     }
 
+    func offersFolders(for kind: LibraryKind?) -> Bool {
+        JellyfinFolders.isOffered(for: kind)
+    }
+
+    func folderPage(libraryID: String, folderID: String?, start: Int, size: Int) async throws -> LibraryFolderPage {
+        try await JellyfinFolders.page(
+            libraryID: libraryID, folderID: folderID, start: start, size: size, serverID: serverID, client: makeClient()
+        )
+    }
+
     /// The fields Jellyfin can filter on; Collection only while a collection
     /// has a title in this library.
     func filterFields(libraryID: String, includesCollection: Bool) async throws -> [LibraryFilterField] {

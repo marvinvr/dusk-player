@@ -66,6 +66,35 @@ struct LibraryUnwatchedFilterStore {
     }
 }
 
+/// Remembers per library (`Library.id`) that it lists its folders instead of
+/// its titles, device-local like the sort, whose menu the choice is made in.
+struct LibraryFoldersStore {
+    static let keyPrefix = "libraryFolders."
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    /// - Parameter libraryID: `Library.id` (`"<serverID>|<key>"`).
+    func isEnabled(forLibraryID libraryID: String) -> Bool {
+        defaults.bool(forKey: Self.key(forLibraryID: libraryID))
+    }
+
+    func setEnabled(_ isEnabled: Bool, forLibraryID libraryID: String) {
+        if isEnabled {
+            defaults.set(true, forKey: Self.key(forLibraryID: libraryID))
+        } else {
+            defaults.removeObject(forKey: Self.key(forLibraryID: libraryID))
+        }
+    }
+
+    static func key(forLibraryID libraryID: String) -> String {
+        keyPrefix + libraryID
+    }
+}
+
 /// Remembers the last sort picked per library (`Library.id`), device-local
 /// like the Unwatched choice. A stored sort the library type no longer offers
 /// falls back to the type's default.

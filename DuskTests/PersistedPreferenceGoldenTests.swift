@@ -68,6 +68,7 @@ struct PersistedPreferenceGoldenTests {
 
     @Test func perLibraryKeys() {
         #expect(LibrarySortStore.key(forLibraryID: "srv|3") == "librarySort.srv|3")
+        #expect(LibraryFoldersStore.key(forLibraryID: "srv|3") == "libraryFolders.srv|3")
         #expect(LibraryUnwatchedFilterStore.key(forLibraryID: "srv|3") == "libraryUnwatchedOnly.srv|3")
     }
 

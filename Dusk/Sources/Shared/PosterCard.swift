@@ -547,6 +547,8 @@ struct MediaItemContextMenuContent: View {
     var detailsLabel: String = "View Details"
     /// Off where the item already is in a playlist (the playlist page).
     var showsAddToPlaylist = true
+    /// The folder the Mac menu's Play continues through.
+    var playThrough: PlaybackListContext? = nil
 
     var body: some View {
         #if os(macOS)
@@ -556,7 +558,8 @@ struct MediaItemContextMenuContent: View {
             onMarkUnwatched: onMarkUnwatched,
             detailsRoute: detailsRoute,
             detailsLabel: detailsLabel,
-            showsAddToPlaylist: showsAddToPlaylist
+            showsAddToPlaylist: showsAddToPlaylist,
+            playThrough: playThrough
         )
         #else
         iOSBody

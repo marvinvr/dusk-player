@@ -347,7 +347,8 @@ struct MovieDetailView: View {
                         id: version.details.id,
                         mediaID: version.media.id,
                         resumeOffsetMilliseconds: viewModel.resumeDetails?.resumeOffsetMs,
-                        placeholder: PlaybackPlaceholder(details: details)
+                        placeholder: PlaybackPlaceholder(details: details),
+                        queue: playThrough?.folderQueue(startingAt: details.id)
                     )
                 }
                 return
@@ -380,7 +381,8 @@ struct MovieDetailView: View {
                     Task {
                         await playback.playFromStart(
                             id: viewModel.resumeDetails?.id ?? details.id,
-                            placeholder: PlaybackPlaceholder(details: details)
+                            placeholder: PlaybackPlaceholder(details: details),
+                            queue: playThrough?.folderQueue(startingAt: details.id)
                         )
                     }
                 } label: {
@@ -395,7 +397,8 @@ struct MovieDetailView: View {
                             id: version.details.id,
                             mediaID: version.media.id,
                             resumeOffsetMilliseconds: version.details.resumeOffsetMs,
-                            placeholder: PlaybackPlaceholder(details: details)
+                            placeholder: PlaybackPlaceholder(details: details),
+                            queue: playThrough?.folderQueue(startingAt: details.id)
                         )
                     }
                 }

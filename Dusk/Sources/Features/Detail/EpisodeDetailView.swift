@@ -13,12 +13,18 @@ struct EpisodeDetailView: View {
     @State private var showSubtitleSearch = false
     @State private var userRating = DetailUserRatingModel()
 
+    /// The server folder this page was opened from, when playing should
+    /// continue through it instead of the show.
+    private let playThrough: PlaybackListContext?
+
     init(
         id: MediaItemID,
         media: MediaService,
         downloadManager: DownloadManager? = nil,
-        offlinePlaybackSyncManager: OfflinePlaybackSyncManager? = nil
+        offlinePlaybackSyncManager: OfflinePlaybackSyncManager? = nil,
+        playThrough: PlaybackListContext? = nil
     ) {
+        self.playThrough = playThrough
         _viewModel = State(initialValue: EpisodeDetailViewModel(
             id: id,
             media: media,
@@ -379,7 +385,8 @@ struct EpisodeDetailView: View {
                     id: details.id,
                     resumeOffsetMilliseconds: details.resumeOffsetMs,
                     resumeOffsetDurationMilliseconds: details.duration,
-                    placeholder: PlaybackPlaceholder(details: details)
+                    placeholder: PlaybackPlaceholder(details: details),
+                    queue: playThrough?.queue(startingAt: details.id)
                 )
             }
         } label: {
@@ -403,7 +410,8 @@ struct EpisodeDetailView: View {
                     Task {
                         await playback.playFromStart(
                             id: details.id,
-                            placeholder: PlaybackPlaceholder(details: details)
+                            placeholder: PlaybackPlaceholder(details: details),
+                            queue: playThrough?.folderQueue(startingAt: details.id)
                         )
                     }
                 } label: {
@@ -418,7 +426,8 @@ struct EpisodeDetailView: View {
                             id: details.id,
                             mediaID: version.id,
                             resumeOffsetMilliseconds: details.resumeOffsetMs,
-                            placeholder: PlaybackPlaceholder(details: details)
+                            placeholder: PlaybackPlaceholder(details: details),
+                            queue: playThrough?.folderQueue(startingAt: details.id)
                         )
                     }
                 }

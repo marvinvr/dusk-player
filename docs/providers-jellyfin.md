@@ -60,6 +60,10 @@ Jellyfin's catalog (`Providers/Jellyfin/Facets/JellyfinCatalog.swift`, J-02):
 - A `homevideos` view is a photo library when it holds more photos than
   videos (two `limit=0` counts, cached for the launch); otherwise a Videos
   library.
+- Folders (`JellyfinFolders`, video libraries only): `/Items?parentId=…&
+  recursive=false` sorted `IsFolder,SortName`, which puts folders first, without
+  photos. `IsFolder` decides, not the type: a directory with a loose picture in
+  it is a `PhotoAlbum`.
 - Details are `/Items/{id}`; a title without a local trailer carries its first
   https `RemoteTrailers` link as `MediaDetails.remoteTrailerURL`, which the
   hero's Trailer button opens outside the app on iOS and macOS (hidden on

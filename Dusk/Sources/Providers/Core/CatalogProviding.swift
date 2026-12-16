@@ -55,6 +55,16 @@ protocol CatalogProviding: Sendable {
     /// `LibraryFilter.genre` sends back.
     func genreChoices(libraryID: String) async throws -> [LibraryFilterChoice]
 
+    // MARK: Folders
+
+    /// Whether a library of `kind` can be browsed by its directories. False
+    /// where the listing would only repeat the grid.
+    func offersFolders(for kind: LibraryKind?) -> Bool
+
+    /// One page of what lies directly in a folder (the library's root when
+    /// `folderID` is nil), in the server's fixed order.
+    func folderPage(libraryID: String, folderID: String?, start: Int, size: Int) async throws -> LibraryFolderPage
+
     // MARK: Collections
 
     /// A video library's channels: the collections its grid is browsed by.

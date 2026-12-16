@@ -900,7 +900,8 @@ final class PlaybackCoordinator {
     func playFromStart(
         id: MediaItemID,
         restrictToItemServer: Bool = false,
-        placeholder: PlaybackPlaceholder? = nil
+        placeholder: PlaybackPlaceholder? = nil,
+        queue: PlaybackQueue? = nil
     ) async {
         await beginPlayback(
             id: id,
@@ -908,7 +909,8 @@ final class PlaybackCoordinator {
             resumeOffsetMilliseconds: nil,
             selectedMediaID: nil,
             restrictToItemServer: restrictToItemServer,
-            placeholder: placeholder
+            placeholder: placeholder,
+            queue: queue
         )
     }
 
@@ -940,7 +942,8 @@ final class PlaybackCoordinator {
         id: MediaItemID,
         mediaID: String,
         resumeOffsetMilliseconds: Int?,
-        placeholder: PlaybackPlaceholder? = nil
+        placeholder: PlaybackPlaceholder? = nil,
+        queue: PlaybackQueue? = nil
     ) async {
         await beginPlayback(
             id: id,
@@ -948,7 +951,8 @@ final class PlaybackCoordinator {
             resumeOffsetMilliseconds: resumeOffsetMilliseconds,
             selectedMediaID: mediaID,
             restrictToItemServer: true,
-            placeholder: placeholder
+            placeholder: placeholder,
+            queue: queue
         )
     }
 

@@ -35,7 +35,17 @@ final class LibraryItemsViewModel {
     private let preferredInitialGenre: LibraryGenreOption?
     private let unwatchedFilterStore: LibraryUnwatchedFilterStore
     private let sortStore: LibrarySortStore
+    private let foldersStore: LibraryFoldersStore
 
+    /// The whole library can list its folders on the server; a genre or
+    /// channel grid cannot.
+    let offersFolders: Bool
+    /// The library lists its folders instead of the grid (remembered per
+    /// library). The grid is not loaded meanwhile.
+    private(set) var showsFolders: Bool
+    /// The folder list was on screen at some point: the sort control then
+    /// stays put whatever the grid loads, since the way back is in its menu.
+    private(set) var hasShownFolders: Bool
     private(set) var items: [MediaItem] = []
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
@@ -98,7 +108,8 @@ final class LibraryItemsViewModel {
         collection: MediaCollection? = nil,
         initialGenre: LibraryGenreOption? = nil,
         unwatchedFilterStore: LibraryUnwatchedFilterStore = LibraryUnwatchedFilterStore(),
-        sortStore: LibrarySortStore = LibrarySortStore()
+        sortStore: LibrarySortStore = LibrarySortStore(),
+        foldersStore: LibraryFoldersStore = LibraryFoldersStore()
     ) {
         self.library = library
         self.media = media
@@ -108,6 +119,12 @@ final class LibraryItemsViewModel {
         self.selectedSort = sortStore.sort(for: library)
         self.sortStore = sortStore
         self.unwatchedFilterStore = unwatchedFilterStore
+        self.foldersStore = foldersStore
+        let offersFolders = collection == nil && initialGenre == nil && media.offersFolders(in: library)
+        self.offersFolders = offersFolders
+        let showsFolders = offersFolders && foldersStore.isEnabled(forLibraryID: library.id)
+        self.showsFolders = showsFolders
+        self.hasShownFolders = showsFolders
         self.filterState = LibraryFilterState(
             watchStatus: unwatchedFilterStore.isEnabled(forLibraryID: library.id) ? .unwatched : .all
         )
@@ -143,7 +160,7 @@ final class LibraryItemsViewModel {
     }
 
     var showsBrowseControls: Bool {
-        !items.isEmpty || selectedGenre != .all || !filterState.isEmpty || availableGenres.count > 1
+        hasShownFolders || !items.isEmpty || selectedGenre != .all || !filterState.isEmpty || availableGenres.count > 1
             || hasCollections || !availableFilterFields.isEmpty
     }
 
@@ -180,6 +197,7 @@ final class LibraryItemsViewModel {
     }
 
     func loadItems() async {
+        guard !showsFolders else { return }
         guard items.isEmpty else {
             await loadBrowseOptionsIfNeeded()
             return
@@ -322,11 +340,30 @@ final class LibraryItemsViewModel {
         await reloadItems()
     }
 
+    /// Any sort, the current one included, also leaves the folder list.
     func selectSort(_ sort: LibrarySortOption) async {
-        guard selectedSort != sort else { return }
+        let leavesFolders = showsFolders
+        guard selectedSort != sort || leavesFolders else { return }
         selectedSort = sort
         sortStore.setSort(sort, for: library)
+        guard leavesFolders else {
+            await reloadItems()
+            return
+        }
+        showsFolders = false
+        foldersStore.setEnabled(false, forLibraryID: library.id)
+        // The grid may never have loaded, or be older than what was watched
+        // from the folders.
+        async let browseOptions: Void = loadBrowseOptionsIfNeeded()
         await reloadItems()
+        await browseOptions
+    }
+
+    func selectFolders() {
+        guard offersFolders, !showsFolders else { return }
+        showsFolders = true
+        hasShownFolders = true
+        foldersStore.setEnabled(true, forLibraryID: library.id)
     }
 
     func setShowsUnwatchedOnly(_ unwatchedOnly: Bool) async {
