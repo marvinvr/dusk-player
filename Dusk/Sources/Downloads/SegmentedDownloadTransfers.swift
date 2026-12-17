@@ -337,24 +337,50 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
 
     /// On `fileQueue`. Creates the tasks that may exist now, the jobs in the
     /// order they started.
+    ///
+    /// Kept to plain loops over a snapshot: an earlier form (tuple
+    /// destructuring, a closure over the loop variable) crashed Swift 6.4.4's
+    /// CopyPropagation pass in Release builds.
     private func pump() {
         lock.lock()
-        let waiting = jobs.values.sorted { $0.order < $1.order }.map { (job: $0, running: Set($0.running.values)) }
-        let isLive = isLive
+        let ordered = jobs.values.sorted { $0.order < $1.order }
+        var running: [Set<Int>] = []
+        for job in ordered {
+            running.append(Set(job.running.values))
+        }
+        let queuesAheadAllowed = !isLive
         lock.unlock()
-        var busyHosts = Set(waiting.filter { !$0.running.isEmpty }.map(\.job.host))
-        for (job, running) in waiting where !job.isJoining {
-            let next = Self.segmentsToRequest(
-                count: job.plan.segments.count,
-                running: running,
-                queuesAhead: job.allowsQueueing && !isLive,
-                isServerBusy: busyHosts.contains(job.host),
-                isSaved: { fileSize(segmentURL($0, in: job.directory)) != nil }
+        var busyHosts = Set<String>()
+        for index in ordered.indices where !running[index].isEmpty {
+            busyHosts.insert(ordered[index].host)
+        }
+        for index in ordered.indices {
+            let job = ordered[index]
+            guard !job.isJoining else { continue }
+            let next = segmentsToRequest(
+                for: job,
+                running: running[index],
+                queuesAhead: job.allowsQueueing && queuesAheadAllowed,
+                isServerBusy: busyHosts.contains(job.host)
             )
-            next.forEach { enqueue($0, of: job) }
+            for segment in next {
+                enqueue(segment, of: job)
+            }
             if !next.isEmpty { busyHosts.insert(job.host) }
         }
         if !busyHosts.isEmpty { keepAlive() }
+    }
+
+    /// On `fileQueue`.
+    private func segmentsToRequest(for job: Job, running: Set<Int>, queuesAhead: Bool, isServerBusy: Bool) -> [Int] {
+        let directory = job.directory
+        return Self.segmentsToRequest(
+            count: job.plan.segments.count,
+            running: running,
+            queuesAhead: queuesAhead,
+            isServerBusy: isServerBusy,
+            isSaved: { [unowned self] segment in self.fileSize(self.segmentURL(segment, in: directory)) != nil }
+        )
     }
 
     /// On `fileQueue`. Repeats the plans' keep-alive while segments are
