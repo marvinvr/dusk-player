@@ -4,13 +4,20 @@ import Foundation
 /// (`HLSSegmentPlan`, Jellyfin; docs/jellyfin/04-architecture.md §15.2).
 ///
 /// - Every segment is its own download task in a dedicated background
-///   session (iOS), created in order when the download starts, so the server's
-///   encoder is asked for them in sequence and the bytes keep moving while
-///   Dusk is suspended. One connection, so requests never run ahead of the
-///   encoder (Jellyfin's segment handler restarts the encode for a segment
-///   far ahead of the one it is writing; read from its source, not measured).
-///   A task waiting behind the connection limit does not time out (checked
-///   for a default session, which Mac uses).
+///   session (iOS). **Never more than one request may reach the server at a
+///   time**: Jellyfin restarts its encoder for a segment ahead of the one it
+///   is writing, and a request it has received still does so after the client
+///   is gone (#114).
+///   - `https://`: the next task is created when the last one ended, and a
+///     failed segment is asked for again before any later one.
+///     `httpMaximumConnectionsPerHost` is no help: over HTTP/2 one connection
+///     carries every queued request at once.
+///   - `http://`: all tasks are created up front, so the bytes keep moving
+///     while Dusk is suspended. URLSession speaks HTTP/2 only over TLS, so the
+///     one connection really sends them one after the other.
+/// - iOS may hold back a background-session task created while Dusk is in the
+///   background. While the downloads continued-processing task keeps Dusk
+///   running there, segments use an in-process session (`setLive`).
 /// - Saved segments live in `Segments/{hash(globalKey)}/` next to a manifest
 ///   (global key, plan fingerprint, job identifier, segment count). No URL is
 ///   stored: the plan's requests carry the server token. A pause, relaunch or
@@ -28,6 +35,13 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
     static let identifierBase = 1 << 40
     /// Attempts per segment before the download fails (its saved segments stay).
     static let maximumAttempts = 4
+    /// The same for a reverse proxy that gave up waiting (504, Cloudflare's
+    /// 524, usually after 60 s): the server goes on encoding the segment, so
+    /// asking again is how a slow server is waited for.
+    static let maximumGatewayTimeouts = 15
+    private static let retryDelay: TimeInterval = 2
+    /// Jellyfin kills an encode it has not heard about for 60 s.
+    static let keepAliveInterval: TimeInterval = 20
 
     static func owns(_ identifier: Int) -> Bool {
         identifier >= identifierBase
@@ -40,7 +54,18 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         let segmentCount: Int
     }
 
-    /// Mutable state is guarded by `lock` (`tasks`, `attempts`) or `fileQueue` (`isJoining`).
+    private struct RunningTask: Hashable {
+        /// Task identifiers are only unique per session.
+        let sessionIdentifier: String?
+        let taskIdentifier: Int
+
+        init(_ task: URLSessionTask, in session: URLSession) {
+            sessionIdentifier = session.configuration.identifier
+            taskIdentifier = task.taskIdentifier
+        }
+    }
+
+    /// Mutable state is guarded by `lock` (`running`, `attempts`) or `fileQueue` (`isJoining`).
     private final class Job: @unchecked Sendable {
         let identifier: Int
         let globalKey: String
@@ -48,17 +73,26 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         let plan: HLSSegmentPlan
         let allowsExpensiveNetworkAccess: Bool
         let allowsConstrainedNetworkAccess: Bool
-        /// Running tasks of this job: task identifier → segment index.
-        var tasks: [Int: Int] = [:]
+        /// Start order: the first job of a server finishes before the next begins.
+        let order: Int
+        let host: String
+        /// `http://`: tasks may be created ahead (see the type comment).
+        let allowsQueueing: Bool
+        /// Created tasks that have not ended → segment index.
+        var running: [RunningTask: Int] = [:]
         var attempts: [Int: Int] = [:]
         var isJoining = false
 
-        init(identifier: Int, globalKey: String, directory: URL, plan: HLSSegmentPlan,
+        init(identifier: Int, globalKey: String, directory: URL, plan: HLSSegmentPlan, order: Int,
              allowsExpensiveNetworkAccess: Bool, allowsConstrainedNetworkAccess: Bool) {
             self.identifier = identifier
             self.globalKey = globalKey
             self.directory = directory
             self.plan = plan
+            self.order = order
+            let url = plan.initSegment.url
+            host = "\(url?.host ?? ""):\(url?.port ?? 0)"
+            allowsQueueing = url?.scheme?.lowercased() == "http"
             self.allowsExpensiveNetworkAccess = allowsExpensiveNetworkAccess
             self.allowsConstrainedNetworkAccess = allowsConstrainedNetworkAccess
         }
@@ -93,6 +127,14 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
     private let lock = NSLock()
     /// Guarded by `lock`. By global key.
     private var jobs: [String: Job] = [:]
+    /// Guarded by `lock`.
+    private var startedJobs = 0
+    /// Guarded by `lock`. New tasks go to `liveSession`.
+    private var isLive = false
+    /// On `fileQueue`. Failed segments waiting for their next attempt.
+    private var pendingRetries = 0
+    /// On `fileQueue`.
+    private var isKeepingAlive = false
     /// Files, manifests and joining. Serial, so a background wake's
     /// `backgroundEventsFinished` follows the join it triggered.
     private let fileQueue = DispatchQueue(label: "com.dusk.downloads.segments", qos: .utility)
@@ -105,6 +147,13 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         #else
         let configuration = URLSessionConfiguration.default
         #endif
+        return makeSession(configuration)
+    }()
+
+    /// In-process, for tasks created while Dusk runs in the background.
+    private lazy var liveSession: URLSession = makeSession(.default)
+
+    private func makeSession(_ configuration: URLSessionConfiguration) -> URLSession {
         configuration.allowsExpensiveNetworkAccess = true
         configuration.allowsConstrainedNetworkAccess = true
         configuration.waitsForConnectivity = true
@@ -113,12 +162,13 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         // for a 4K source); later ones for the encoder to reach them.
         configuration.timeoutIntervalForRequest = 300
         return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-    }()
+    }
 
     init(directory: URL, eventHandler: @escaping @Sendable (DownloadTransferEvent) -> Void) {
         self.directory = directory
         self.eventHandler = eventHandler
         super.init()
+        _ = liveSession
         // Saved jobs may have tasks iOS finished while Dusk was not running;
         // their events are only delivered to a session with this identifier.
         if !savedJobDirectories().isEmpty { _ = session }
@@ -155,27 +205,55 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
             try JSONEncoder().encode(manifest).write(to: manifestURL(in: jobDirectory), options: .atomic)
             return manifest.identifier
         }
+        lock.lock()
+        startedJobs += 1
+        let order = startedJobs
+        lock.unlock()
         let job = Job(
-            identifier: identifier, globalKey: globalKey, directory: jobDirectory, plan: plan,
+            identifier: identifier, globalKey: globalKey, directory: jobDirectory, plan: plan, order: order,
             allowsExpensiveNetworkAccess: allowsExpensiveNetworkAccess,
             allowsConstrainedNetworkAccess: allowsConstrainedNetworkAccess
         )
         lock.lock()
         let previous = jobs.updateValue(job, forKey: globalKey)
         lock.unlock()
-        if let previous, previous.plan.stop != job.plan.stop { send(previous.plan.stop) }
 
         // Tasks of an earlier plan (another server session, or a process iOS
         // relaunched) are replaced; a segment one of them already saved counts.
-        session.getAllTasks { [weak self] tasks in
+        cancelTasks(globalKey: globalKey) { [weak self] in
             guard let self else { return }
-            for task in tasks where TaskTag(task.taskDescription)?.globalKey == globalKey
-                && !self.isOwned(task.taskIdentifier, by: job) {
-                task.cancel()
-            }
+            if let previous, previous.plan.stop != job.plan.stop { self.send(previous.plan.stop) }
             self.fileQueue.async { self.advance(job) }
         }
         return identifier
+    }
+
+    /// Whether new tasks use the in-process session (see the type comment).
+    func setLive(_ live: Bool) {
+        lock.lock()
+        isLive = live
+        lock.unlock()
+    }
+
+    /// Dusk may be suspended now: an outstanding in-process request is asked
+    /// for again in the background session. Call `setLive(false)` first.
+    /// `completion` runs once the new task exists.
+    func moveLiveTasksToBackgroundSession(completion: @escaping @Sendable () -> Void) {
+        liveSession.getAllTasks { tasks in
+            self.lock.lock()
+            let live = Set(tasks.map(\.taskIdentifier))
+            for job in self.jobs.values {
+                job.running = job.running.filter {
+                    $0.key.sessionIdentifier != nil || !live.contains($0.key.taskIdentifier)
+                }
+            }
+            self.lock.unlock()
+            tasks.forEach { $0.cancel() }
+            self.fileQueue.async {
+                self.pump()
+                completion()
+            }
+        }
     }
 
     /// Stops the job's tasks and keeps its saved segments; reports `.paused`
@@ -183,8 +261,7 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
     func pause(identifier: Int) {
         let job = removeJob(identifier: identifier)
         let globalKey = job?.globalKey ?? savedGlobalKey(identifier: identifier)
-        cancelTasks(globalKey: globalKey)
-        send(job?.plan.stop)
+        end(job, globalKey: globalKey)
         eventHandler(.paused(taskIdentifier: identifier, globalKey: globalKey, resumeData: nil))
     }
 
@@ -192,8 +269,7 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
     func cancel(identifier: Int) {
         let job = removeJob(identifier: identifier)
         let globalKey = job?.globalKey ?? savedGlobalKey(identifier: identifier)
-        cancelTasks(globalKey: globalKey)
-        send(job?.plan.stop)
+        end(job, globalKey: globalKey)
         if let globalKey {
             let jobDirectory = directory(for: globalKey)
             fileQueue.async { try? FileManager.default.removeItem(at: jobDirectory) }
@@ -215,8 +291,7 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         lock.lock()
         let job = jobs.removeValue(forKey: globalKey)
         lock.unlock()
-        cancelTasks(globalKey: globalKey)
-        send(job?.plan.stop)
+        end(job, globalKey: globalKey)
         let jobDirectory = directory(for: globalKey)
         fileQueue.async { try? FileManager.default.removeItem(at: jobDirectory) }
     }
@@ -243,38 +318,70 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
 
     // MARK: Progress
 
-    /// On `fileQueue`. Reports progress, creates the tasks for the segments
-    /// still missing (none already running), and joins when all are saved.
+    /// On `fileQueue`. Reports progress, asks for what is missing, and joins
+    /// when all are saved.
     private func advance(_ job: Job) {
         guard isCurrent(job), !job.isJoining else { return }
         let count = job.plan.segments.count
-        var missing: [Int] = []
-        var bytes: Int64 = 0
-        for index in -1..<count {
-            if let size = fileSize(segmentURL(index, in: job.directory)) {
-                bytes += size
-            } else {
-                missing.append(index)
-            }
-        }
-        let saved = count + 1 - missing.count
+        let sizes = (-1..<count).compactMap { fileSize(segmentURL($0, in: job.directory)) }
         eventHandler(.progress(
             taskIdentifier: job.identifier,
             globalKey: job.globalKey,
-            progress: Double(saved) / Double(count + 1),
-            downloadedBytes: bytes,
+            progress: Double(sizes.count) / Double(count + 1),
+            downloadedBytes: sizes.reduce(0, +),
             totalBytes: 0
         ))
-        guard missing.isEmpty else {
-            lock.lock()
-            let running = Set(job.tasks.values)
-            lock.unlock()
-            for index in missing where !running.contains(index) {
-                enqueue(index, of: job)
-            }
-            return
+        pump()
+        if sizes.count == count + 1 { joinSegments(of: job) }
+    }
+
+    /// On `fileQueue`. Creates the tasks that may exist now, the jobs in the
+    /// order they started.
+    private func pump() {
+        lock.lock()
+        let waiting = jobs.values.sorted { $0.order < $1.order }.map { (job: $0, running: Set($0.running.values)) }
+        let isLive = isLive
+        lock.unlock()
+        var busyHosts = Set(waiting.filter { !$0.running.isEmpty }.map(\.job.host))
+        for (job, running) in waiting where !job.isJoining {
+            let next = Self.segmentsToRequest(
+                count: job.plan.segments.count,
+                running: running,
+                queuesAhead: job.allowsQueueing && !isLive,
+                isServerBusy: busyHosts.contains(job.host),
+                isSaved: { fileSize(segmentURL($0, in: job.directory)) != nil }
+            )
+            next.forEach { enqueue($0, of: job) }
+            if !next.isEmpty { busyHosts.insert(job.host) }
         }
-        joinSegments(of: job)
+        if !busyHosts.isEmpty { keepAlive() }
+    }
+
+    /// On `fileQueue`. Repeats the plans' keep-alive while segments are
+    /// awaited (and Dusk is not suspended).
+    private func keepAlive() {
+        guard !isKeepingAlive else { return }
+        isKeepingAlive = true
+        fileQueue.asyncAfter(deadline: .now() + Self.keepAliveInterval) {
+            self.isKeepingAlive = false
+            self.lock.lock()
+            let waiting = self.jobs.values.filter { !$0.running.isEmpty }
+            self.lock.unlock()
+            guard !waiting.isEmpty else { return }
+            waiting.forEach { self.send($0.plan.keepAlive) }
+            self.keepAlive()
+        }
+    }
+
+    /// Which segments (-1 is the init segment) get a task now: every missing
+    /// one without a task when `queuesAhead`; otherwise the lowest missing one,
+    /// and only while nothing else is asked of the server.
+    static func segmentsToRequest(
+        count: Int, running: Set<Int>, queuesAhead: Bool, isServerBusy: Bool, isSaved: (Int) -> Bool
+    ) -> [Int] {
+        if queuesAhead { return (-1..<count).filter { !running.contains($0) && !isSaved($0) } }
+        guard running.isEmpty, !isServerBusy else { return [] }
+        return (-1..<count).first { !isSaved($0) }.map { [$0] } ?? []
     }
 
     private func enqueue(_ index: Int, of job: Job) {
@@ -282,13 +389,16 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.allowsExpensiveNetworkAccess = job.allowsExpensiveNetworkAccess
         request.allowsConstrainedNetworkAccess = job.allowsConstrainedNetworkAccess
-        let task = session.downloadTask(with: request)
+        lock.lock()
+        let target = isLive ? liveSession : session
+        lock.unlock()
+        let task = target.downloadTask(with: request)
         task.taskDescription = TaskTag(
             fingerprintTag: Self.fingerprintTag(job.plan.fingerprint), index: index, globalKey: job.globalKey
         ).description
         lock.lock()
         let current = jobs[job.globalKey] === job
-        if current { job.tasks[task.taskIdentifier] = index }
+        if current { job.running[RunningTask(task, in: target)] = index }
         lock.unlock()
         guard current else {
             task.cancel()
@@ -341,18 +451,17 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
 
     private func fail(_ job: Job, error: Error) {
         guard removeJob(job) else { return }
-        cancelTasks(globalKey: job.globalKey)
-        send(job.plan.stop)
+        end(job, globalKey: job.globalKey)
         eventHandler(.failed(taskIdentifier: job.identifier, globalKey: job.globalKey, error: error))
     }
 
     /// Counts one more attempt at `index`; false once it has used them all.
-    private func recordAttempt(_ index: Int, of job: Job) -> Bool {
+    private func recordAttempt(_ index: Int, of job: Job, limit: Int = maximumAttempts) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         let attempts = job.attempts[index, default: 0] + 1
         job.attempts[index] = attempts
-        return attempts < Self.maximumAttempts
+        return attempts < limit
     }
 
     // MARK: URLSessionDownloadDelegate
@@ -377,17 +486,24 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         guard let tag = TaskTag(task.taskDescription) else { return }
         lock.lock()
         let job = jobs[tag.globalKey]
-        let wasOwned = job?.tasks.removeValue(forKey: task.taskIdentifier) != nil
+        // Dusk's own cancels give the task up first, so they end here.
+        let wasOwned = job?.running.removeValue(forKey: RunningTask(task, in: session)) != nil
         lock.unlock()
         guard let job, wasOwned else { return }
-        if (error as? URLError)?.code == .cancelled { return }
         let status = (task.response as? HTTPURLResponse)?.statusCode
         fileQueue.async {
             guard self.isCurrent(job) else { return }
             if self.fileSize(self.segmentURL(tag.index, in: job.directory)) != nil {
                 self.advance(job)
-            } else if self.recordAttempt(tag.index, of: job) {
-                self.fileQueue.asyncAfter(deadline: .now() + 2) { self.advance(job) }
+            } else if self.recordAttempt(
+                tag.index, of: job,
+                limit: status == 504 || status == 524 ? Self.maximumGatewayTimeouts : Self.maximumAttempts
+            ) {
+                self.pendingRetries += 1
+                self.fileQueue.asyncAfter(deadline: .now() + Self.retryDelay) {
+                    self.pendingRetries -= 1
+                    self.advance(job)
+                }
             } else if let status, !(200...299).contains(status) {
                 self.fail(job, error: status == 401 ? MediaServiceError.unauthorized : MediaServiceError.httpError(statusCode: status))
             } else {
@@ -397,8 +513,18 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        fileQueue.async {
+        // Suspended with no task outstanding, the download would stand still:
+        // the next one (a retry waits a moment) is created before iOS hears
+        // that Dusk is done.
+        let finish: @Sendable () -> Void = {
             self.eventHandler(.backgroundEventsFinished(sessionIdentifier: session.configuration.identifier ?? ""))
+        }
+        fileQueue.async {
+            if self.pendingRetries > 0 {
+                self.fileQueue.asyncAfter(deadline: .now() + Self.retryDelay + 0.5, execute: finish)
+            } else {
+                finish()
+            }
         }
     }
 
@@ -413,12 +539,6 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
     }
 
     // MARK: Helpers
-
-    private func isOwned(_ taskIdentifier: Int, by job: Job) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return job.tasks[taskIdentifier] != nil
-    }
 
     private func isCurrent(_ job: Job) -> Bool {
         lock.lock()
@@ -443,11 +563,23 @@ final class SegmentedDownloadTransfers: NSObject, URLSessionDownloadDelegate, @u
         return job
     }
 
-    private func cancelTasks(globalKey: String?) {
-        guard let globalKey else { return }
+    /// Cancels a removed job's request, then ends the server's encode (in
+    /// that order: a request the server still works on can start a new one),
+    /// and lets the next job begin.
+    private func end(_ job: Job?, globalKey: String?) {
+        cancelTasks(globalKey: globalKey) {
+            self.send(job?.plan.stop)
+            self.fileQueue.async { self.pump() }
+        }
+    }
+
+    private func cancelTasks(globalKey: String?, completion: @escaping @Sendable () -> Void) {
         session.getAllTasks { tasks in
-            for task in tasks where TaskTag(task.taskDescription)?.globalKey == globalKey {
-                task.cancel()
+            self.liveSession.getAllTasks { liveTasks in
+                for task in tasks + liveTasks where globalKey != nil && TaskTag(task.taskDescription)?.globalKey == globalKey {
+                    task.cancel()
+                }
+                completion()
             }
         }
     }

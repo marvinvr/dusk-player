@@ -209,6 +209,17 @@ final class DownloadTransferController: NSObject, URLSessionDownloadDelegate, @u
         )
     }
 
+    /// New segment requests use an in-process session (`live`, the same rule
+    /// as for other transfers).
+    func setSegmentsLive(_ live: Bool) {
+        segments.setLive(live)
+    }
+
+    /// Re-asks for an in-process segment request in the background session.
+    func moveLiveSegmentsToBackgroundSession(completion: @escaping @Sendable () -> Void) {
+        segments.moveLiveTasksToBackgroundSession(completion: completion)
+    }
+
     /// Drops a segmented download's saved segments (deleted or retried).
     func discardSegments(globalKey: String) {
         segments.discard(globalKey: globalKey)

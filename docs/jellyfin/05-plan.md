@@ -891,11 +891,14 @@ and resuming completes.
     the queue steps for it and persists nothing new (no queue ids, no record
     fields); each start or resume asks for a fresh plan.
   - Jellyfin (`JellyfinConvertedDownloads.swift`): fMP4 HLS, H.264 + stereo
-    AAC, 30 s segments, `MaxStreamingBitrate` = preset + 384 kbit/s so the
+    AAC, 30 s segments (12 s since #114), `MaxStreamingBitrate` = preset + 384 kbit/s so the
     video gets the preset's bitrate, `DeviceId` `{id}-download` so the encode
     never shares a job with playback. Every preset is offered.
   - Transfer: `SegmentedDownloadTransfers`, a second background session (one
-    connection, every missing segment queued in order), segments under
+    connection, every missing segment queued in order; #114 found that this
+    was measured over HTTP/1.1 only: over HTTP/2 the queued requests all go out
+    at once and wreck the encode, so `https://` now asks one at a time),
+    segments under
     `Downloads/Segments/{hash}/` with a token-free manifest; joined by
     `FragmentedMP4Joiner` (renumbers `mfhd`: an encoder restart counts from 1
     and AVFoundation stops reading there).
@@ -930,8 +933,8 @@ and resuming completes.
     still applies); embedded text subtitles are not carried into a converted
     copy (external sidecars are); joining needs the segments and the output
     on disk together (about twice the file); two converted downloads at once
-    (Download Season, Keep Next at a preset) were not run: they share the
-    `-download` DeviceId and the one connection; profile 5 and 7 sources were
+    (Download Season, Keep Next at a preset) were not run here (#114 ran two:
+    they take turns, and their own PlaySessionIds keep the stops apart); profile 5 and 7 sources were
     not tried.
 
 ### J-09 Live TV — L, R

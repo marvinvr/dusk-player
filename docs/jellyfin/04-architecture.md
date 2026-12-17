@@ -1027,13 +1027,15 @@ restarts from zero when interrupted**; the presets still ship either way.
   implementations keep Plex's facet unchanged. The manager skips the queue
   steps for it and persists nothing new: no queue ids, no record fields.
 - Profile (`JellyfinDownloadProfile`): fMP4 HLS, H.264 + AAC stereo,
-  `SegmentLength` 30, Width/Height caps, no copies, default audio track, no
+  `SegmentLength` 12 (30 until #114), Width/Height caps, no copies, default audio track, no
   subtitle, `MaxStreamingBitrate` = preset + 384 kbit/s (the server's stereo AAC
   allowance, so the video gets the preset's bitrate as on Plex). The master URL's
   `DeviceId` becomes `{deviceId}-download`, so the encode never shares a job
   with playback and J-06's session confirmation never reads it.
-- Transfer: `SegmentedDownloadTransfers`, a second background session, one task
-  per missing segment created in order, segments saved under
+- Transfer: `SegmentedDownloadTransfers`, a second background session, one
+  segment request at a time per server over `https://` (all queued up front
+  only over `http://`; #114, see docs/downloads-and-offline.md), a keep-alive
+  ping while a segment is awaited, segments saved under
   `Segments/{hash(globalKey)}/` with a token-free manifest. Joined by
   `FragmentedMP4Joiner`, which renumbers `mfhd`.
 - Measured on jellyfin-demo 12.4: an idle gap or a new `PlaybackInfo` session

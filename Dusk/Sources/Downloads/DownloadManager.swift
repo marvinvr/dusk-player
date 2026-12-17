@@ -1128,6 +1128,7 @@ final class DownloadManager {
 
     func sceneDidEnterBackground() {
         isAppInBackground = true
+        transferController.setSegmentsLive(usesLiveTransfers)
         #if os(iOS)
         if !continuedTask.isRunning {
             moveLiveTransfersToBackgroundSession()
@@ -1137,12 +1138,14 @@ final class DownloadManager {
 
     func sceneDidBecomeActive() {
         isAppInBackground = false
+        transferController.setSegmentsLive(usesLiveTransfers)
     }
 
     /// Live transfers stop when Dusk is suspended. Before that can happen
     /// (the continued task ended, or Dusk left the foreground without one),
     /// they restart in the background session from their resume data.
     func moveLiveTransfersToBackgroundSession() {
+        moveLiveSegmentsToBackgroundSession()
         let keys = storedRecords
             .filter {
                 $0.status == .downloading
@@ -1163,6 +1166,16 @@ final class DownloadManager {
                 try? await Task.sleep(for: .milliseconds(250))
             }
             UIApplication.shared.endBackgroundTask(assertion)
+        }
+        #endif
+    }
+
+    private func moveLiveSegmentsToBackgroundSession() {
+        transferController.setSegmentsLive(false)
+        #if os(iOS)
+        let assertion = UIApplication.shared.beginBackgroundTask(withName: "Move live segments")
+        transferController.moveLiveSegmentsToBackgroundSession {
+            Task { @MainActor in UIApplication.shared.endBackgroundTask(assertion) }
         }
         #endif
     }
@@ -1867,6 +1880,7 @@ final class DownloadManager {
             let taskIdentifier: Int
             if let segmentPlan {
                 // Saved segments are the resume point; there is no resume data.
+                transferController.setSegmentsLive(usesLiveTransfers)
                 taskIdentifier = try transferController.startSegments(
                     segmentPlan,
                     globalKey: record.globalKey,

@@ -46,7 +46,7 @@ struct JellyfinConvertedDownloadsTests {
         #expect(transcoding.videoCodec == "h264")
         #expect(transcoding.audioCodec == "aac")
         #expect(transcoding.maxAudioChannels == "2")
-        #expect(transcoding.segmentLength == 30)
+        #expect(transcoding.segmentLength == 12)
 
         let conditions = try #require(profile.codecProfiles.first?.conditions)
         #expect(conditions.contains { $0.property == "VideoRangeType" && $0.value == "SDR" })
@@ -164,5 +164,30 @@ struct JellyfinConvertedDownloadsTests {
         #expect(media.parts[0].container == "mp4")
         // Never an estimate: a size here would fail the finished file's check.
         #expect(media.parts[0].size == nil)
+    }
+
+    // MARK: Segment requests (#114)
+
+    @Test func httpsAsksForOneSegmentAtATime() {
+        func next(saved: Set<Int>, running: Set<Int> = [], busy: Bool = false) -> [Int] {
+            SegmentedDownloadTransfers.segmentsToRequest(
+                count: 4, running: running, queuesAhead: false, isServerBusy: busy, isSaved: saved.contains
+            )
+        }
+        #expect(next(saved: []) == [-1])
+        #expect(next(saved: [-1, 0]) == [1])
+        #expect(next(saved: [-1, 0], running: [1]).isEmpty)
+        // Another download on the same server has its turn.
+        #expect(next(saved: [-1, 0], busy: true).isEmpty)
+        // A failed or damaged segment comes before the ones after it.
+        #expect(next(saved: [-1, 0, 2, 3]) == [1])
+        #expect(next(saved: [-1, 0, 1, 2, 3]).isEmpty)
+    }
+
+    @Test func plainHTTPQueuesEveryMissingSegmentInOrder() {
+        let next = SegmentedDownloadTransfers.segmentsToRequest(
+            count: 4, running: [1], queuesAhead: true, isServerBusy: true, isSaved: { $0 == -1 }
+        )
+        #expect(next == [0, 2, 3])
     }
 }

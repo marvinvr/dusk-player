@@ -9,8 +9,14 @@ private let jellyfinDownloadLogger = Logger(subsystem: "com.dusk-player.app", ca
 ///
 /// Measured on jellyfin-demo 12.4:
 /// - the media playlist is complete VOD from the first request; the profile's
-///   `SegmentLength` is honoured, so 30 s segments keep a 2 h film near 250
-///   transfers;
+///   `SegmentLength` is honoured (12 s: 600 transfers for a 2 h film);
+/// - a job without a ping or a finished request for 60 s is killed, even while
+///   a request waits for it, and the segments it was writing are then served
+///   cut short with a 200 (200 of 720 frames missing, #114). Hence the
+///   keep-alive, and segments short enough that a slow encoder finishes one in
+///   time when Dusk is suspended and cannot ping;
+/// - the encoder is restarted for a segment more than `24 / SegmentLength`
+///   ahead of the one being written: 30 s segments allowed no gap at all;
 /// - an H.264 + AAC init segment is readable for the sources tried (Paddington 2
 ///   SDR HEVC, Knives Out Dolby Vision 8.1 MKV). J-06's unreadable init for the
 ///   same Knives Out re-encode asked for `eac3,ac3,aac`; its `dby1` brand points
@@ -30,7 +36,7 @@ private let jellyfinDownloadLogger = Logger(subsystem: "com.dusk-player.app", ca
 enum JellyfinDownloadProfile {
     /// Bits per second the server sets aside for stereo AAC.
     static let audioAllowance = 384_000
-    static let segmentLength = 30
+    static let segmentLength = 12
 
     static func downloadDeviceID(_ deviceID: String) -> String { deviceID + "-download" }
 
@@ -237,8 +243,12 @@ extension JellyfinDownloads {
             throw MediaServiceError.invalidURL
         }
 
-        let stop = JellyfinDownloadProfile.playSessionID(in: variant.url).flatMap { playSessionID in
-            try? client.makeURLRequest(for: JellyfinAPI.stopEncoding(deviceID: deviceID, playSessionID: playSessionID))
+        let playSessionID = JellyfinDownloadProfile.playSessionID(in: variant.url)
+        let stop = playSessionID.flatMap {
+            try? client.makeURLRequest(for: JellyfinAPI.stopEncoding(deviceID: deviceID, playSessionID: $0))
+        }
+        let keepAlive = playSessionID.flatMap {
+            try? client.makeURLRequest(for: JellyfinAPI.pingPlaybackSession(playSessionID: $0))
         }
         let fingerprint = JellyfinDownloadProfile.fingerprint(
             itemID: itemID, sourceID: source.id, quality: quality,
@@ -248,7 +258,8 @@ extension JellyfinDownloads {
             fingerprint: fingerprint,
             initSegment: URLRequest(url: plan.initSegment),
             segments: plan.segments.map { URLRequest(url: $0) },
-            stop: stop
+            stop: stop,
+            keepAlive: keepAlive
         )
         jellyfinDownloadLogger.notice(
             "Download conversion for \(itemID, privacy: .public) (\(quality.rawValue, privacy: .public)): \(plan.segments.count) segments, \(PlaybackURLRedaction.redacted(variant.url.absoluteString), privacy: .public)"

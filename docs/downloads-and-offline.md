@@ -167,8 +167,8 @@ no server job (docs/jellyfin/04-architecture.md §15.2). `prepareConvertedDownlo
 skips the queue steps and asks `MediaService.segmentedConversion` for a
 `ConvertedDownload` whose `segments` is an `HLSSegmentPlan`: the init segment and
 every media segment of the server's HLS fragmented-MP4 transcode (Jellyfin:
-`PlaybackInfo` with `JellyfinDownloadProfile`, H.264 + stereo AAC, 30 s
-segments, the stream's own `DeviceId`), plus a stop request. Nothing is
+`PlaybackInfo` with `JellyfinDownloadProfile`, H.264 + stereo AAC, 12 s
+segments, the stream's own `DeviceId`), plus a stop and a keep-alive request. Nothing is
 persisted for it: no queue ids, no client identifier. Every start or resume asks
 for a fresh plan, since its URLs carry the session token.
 
@@ -183,25 +183,57 @@ settings change that; it is a platform difference, not a client bug.
 `DownloadTransferController.startSegments` hands the plan to
 `SegmentedDownloadTransfers`:
 
-- A background session of its own (`com.dusk-player.app.downloads.segments`,
-  one connection, so requests never run ahead of the server's encoder). Every missing segment gets a task, created in
-  order, so bytes keep moving while Dusk is suspended; finished files wait in
-  `nsurlsessiond` until Dusk wakes.
+- A background session of its own (`com.dusk-player.app.downloads.segments`).
+  **Only one segment request may reach the server at a time (#114).** Jellyfin
+  restarts its encoder (`q`, exit 0) for any segment ahead of the one it is
+  writing (more than `24 / SegmentLength` ahead), and a request it has
+  received keeps doing that after the client hung up or sent the stop: queued
+  requests wait on the transcode's lock server-side, then restart ffmpeg on
+  their turn, until the server restarts. `httpMaximumConnectionsPerHost = 1`
+  does not prevent it, because over HTTP/2 (any `https://` behind a proxy such
+  as Nginx Proxy Manager) one connection carries every queued request at once.
+  So, per server:
+  - `https://`: one task at a time, the lowest missing segment (a failed one
+    before any later one), the next created when the last one ended.
+    Downloads of the same server take turns in start order.
+  - `http://`: every missing segment gets a task up front, in order, so bytes
+    keep moving while Dusk is suspended (finished files wait in `nsurlsessiond`
+    until Dusk wakes). URLSession speaks HTTP/2 only over TLS, so the one
+    connection really serialises them.
+  - Under the downloads continued-processing task (iOS 26+), new tasks use an
+    in-process session, as other transfers do (a background-session task
+    created in the background may be held back); leaving it moves the
+    outstanding request to the background session. Without it, an `https://`
+    download advances only when iOS wakes Dusk for the finished segment.
+- Jellyfin kills an encode that got no ping and no finished request for 60 s,
+  even while a request waits for it, and then serves the segment it was
+  writing **cut short, with a 200**. While a segment is awaited, the plan's
+  keep-alive (`POST /Sessions/Playing/Ping?playSessionId=`) goes out every
+  20 s; a suspended Dusk cannot send it, which is why segments are 12 s, not
+  30 (a slow encoder still finishes one within the minute).
 - Segments are saved under `Segments/<global-key-hash>/` with a manifest
   (global key, plan fingerprint, job id, count; never a URL). The record's
   `downloadTaskIdentifier` is the job id (from `identifierBase`, 2^40, up). A
   pause, a relaunch (the record is requeued, as for any lost transfer) or a new
   server session keeps them; a plan with the same fingerprint fetches only what
   is missing and reuses the job id.
-- A failed segment is retried (4 attempts) before the record fails; its saved
-  segments stay for the retry.
+- A failed segment is retried (4 attempts; 15 for a proxy's 504/524, since the
+  server goes on encoding it and asking again is how a slow encoder is waited
+  for) before the record fails; its saved segments stay for the retry.
 - When all are saved, `FragmentedMP4Joiner` writes one `.mp4` (byte-wise, with
   every `mfhd` renumbered: each encoder restart counts from 1, and AVFoundation
   stops at the first number that does not rise) and the job reports
   `.finished`, so `completeDownload` runs unchanged. The converted part has no
   size and `totalBytes` stays nil: the joined size is known only at the end.
 - Delete discards the segments; launch prunes those of records no longer in
-  flight. Pause, cancel and finish send the plan's stop request.
+  flight. Pause, cancel and finish cancel the job's tasks first, then send the
+  plan's stop request (`DELETE /Videos/ActiveEncodings`).
+- Verify against a real Jellyfin behind an HTTP/2 nginx with
+  `proxy_read_timeout 60s` (#114 rig): the nginx log shows one `/hls1/`
+  request at a time and the server log one "Starting transcoding" per
+  download; `docker update --cpus` slows the encoder past the proxy timeout
+  (504s, then the same segment again, no restart); count each segment's video
+  frames to catch a cut-short one.
 
 ## External Subtitles
 

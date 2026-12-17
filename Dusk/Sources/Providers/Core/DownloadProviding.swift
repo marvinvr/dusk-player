@@ -179,6 +179,10 @@ struct HLSSegmentPlan: Sendable {
     /// Sent when the download stops (finished, paused, cancelled), so the
     /// server ends its encode instead of waiting for it to idle out.
     let stop: URLRequest?
+    /// Sent every `SegmentedDownloadTransfers.keepAliveInterval` while a
+    /// segment is awaited, so the server does not take a slow encode for an
+    /// abandoned one.
+    let keepAlive: URLRequest?
 }
 
 enum DownloadPreparationError: LocalizedError {
