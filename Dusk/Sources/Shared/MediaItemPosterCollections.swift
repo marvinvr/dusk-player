@@ -5,22 +5,20 @@ import UIKit
 #endif
 #endif
 
-/// Trailing shelf affordance that opens the carousel's full list.
+#if os(tvOS)
+/// tvOS: trailing shelf affordance that opens the carousel's full list.
 ///
-/// Every platform renders it as a dashed card sized like the shelf's artwork and
-/// placed after the last item, so the destination reads as part of the content
-/// instead of a cramped button next to the section title.
+/// A dashed card sized like the shelf's artwork and placed after the last item,
+/// so focus reaches it like any other card. iOS and the Mac open the list from
+/// the section title instead (`MediaCarousel.titleRoute`).
 struct ShowAllCarouselTile: View {
     let route: AppNavigationRoute
     let width: CGFloat
     var imageAspectRatio: CGFloat = 2.0 / 3.0
 
-    #if os(tvOS)
     @FocusState private var isFocused: Bool
-    #endif
 
     var body: some View {
-        #if os(tvOS)
         let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
 
         NavigationLink(value: route) {
@@ -47,84 +45,22 @@ struct ShowAllCarouselTile: View {
         .duskTVOSFocusedScale(isFocused)
         .zIndex(isFocused ? 1 : 0)
         .accessibilityLabel("Show all")
-        #else
-        let shape = RoundedRectangle(
-            cornerRadius: PosterArtwork.cornerRadius,
-            style: .continuous
-        )
-
-        NavigationLink(value: route) {
-            label
-                .foregroundStyle(Color.primary)
-                .background {
-                    shape
-                        .fill(Color.duskSurface)
-
-                    shape
-                        .strokeBorder(
-                            Color.duskTextSecondary.opacity(0.45),
-                            style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])
-                        )
-                }
-                .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .frame(width: width, alignment: .topLeading)
-        .accessibilityLabel("Show all")
-        #endif
     }
 
     private var label: some View {
-        VStack(spacing: labelSpacing) {
+        VStack(spacing: imageAspectRatio > 1 ? 10 : 14) {
             Image(systemName: "square.grid.2x2")
-                .font(.system(size: iconSize, weight: .medium))
+                .font(.system(size: min(width * 0.16, 44), weight: .medium))
 
             Text("Show all")
-                .font(labelFont)
+                .font(DuskFont.TV.buttonLabel)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
         .frame(width: width, height: width / max(imageAspectRatio, 0.01))
     }
-
-    private var isHorizontalArtwork: Bool {
-        imageAspectRatio > 1
-    }
-
-    private var labelSpacing: CGFloat {
-        #if os(tvOS)
-        isHorizontalArtwork ? 10 : 14
-        #else
-        isHorizontalArtwork ? 6 : 10
-        #endif
-    }
-
-    private var iconSize: CGFloat {
-        #if os(tvOS)
-        min(width * 0.16, 44)
-        #else
-        min(width * 0.18, 34)
-        #endif
-    }
-
-    private var labelFont: Font {
-        #if os(tvOS)
-        DuskFont.TV.buttonLabel
-        #else
-        .subheadline.weight(.semibold)
-        #endif
-    }
 }
-
-/// The Mac opens a shelf's full list from its title ("Title ›"), so the
-/// dashed trailing tile is iOS/tvOS only.
-private var showsShowAllTile: Bool {
-    #if os(macOS)
-    false
-    #else
-    true
-    #endif
-}
+#endif
 
 struct MediaItemPosterCarouselSection<ContextMenuContent: View>: View {
     @Environment(MediaService.self) private var media
@@ -182,7 +118,8 @@ struct MediaItemPosterCarouselSection<ContextMenuContent: View>: View {
                 .carouselItemFocusLock(isLeadingItem: item.id == items.first?.id)
             }
 
-            if let showAllRoute, showsShowAllTile {
+            #if os(tvOS)
+            if let showAllRoute {
                 ShowAllCarouselTile(
                     route: showAllRoute,
                     width: posterWidth,
@@ -190,6 +127,7 @@ struct MediaItemPosterCarouselSection<ContextMenuContent: View>: View {
                 )
                 .carouselItemFocusLock(isLeadingItem: items.isEmpty)
             }
+            #endif
         }
     }
 }
@@ -267,7 +205,8 @@ struct MediaItemActionCarouselSection<ContextMenuContent: View>: View {
                 .carouselItemFocusLock(isLeadingItem: item.id == items.first?.id)
             }
 
-            if let showAllRoute, showsShowAllTile {
+            #if os(tvOS)
+            if let showAllRoute {
                 ShowAllCarouselTile(
                     route: showAllRoute,
                     width: posterWidth,
@@ -275,6 +214,7 @@ struct MediaItemActionCarouselSection<ContextMenuContent: View>: View {
                 )
                 .carouselItemFocusLock(isLeadingItem: items.isEmpty)
             }
+            #endif
         }
     }
 }

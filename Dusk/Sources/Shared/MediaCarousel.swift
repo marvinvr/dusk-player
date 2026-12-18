@@ -4,8 +4,9 @@ import SwiftUI
 struct MediaCarousel<Content: View>: View {
     let title: String
     let horizontalPadding: CGFloat
-    /// Mac: the full list behind the row, opened from the section title
-    /// ("Title ›", like the TV and Music apps). Ignored on iOS and tvOS.
+    /// iOS and Mac: the full list behind the row, opened from the section
+    /// title ("Title ›", like the TV and Music apps). Ignored on tvOS, where
+    /// the row ends in `ShowAllCarouselTile`.
     var titleRoute: AppNavigationRoute? = nil
     /// Mac: height of the cards' artwork, so the hover paging chevrons sit
     /// centred on the artwork rather than on artwork plus titles.
@@ -79,26 +80,41 @@ struct MediaCarousel<Content: View>: View {
             .font(DuskFont.sectionHeader(ios: .title3.bold()))
             .foregroundStyle(Color.primary)
         #endif
-        #if os(macOS)
+        #if os(tvOS)
+        text
+        #else
         if let titleRoute {
             NavigationLink(value: titleRoute) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                HStack(alignment: .lastTextBaseline, spacing: 4) {
                     text
                     Image(systemName: "chevron.right")
+                        #if os(macOS)
                         .font(.body.weight(.semibold))
+                        #else
+                        .font(.subheadline.weight(.semibold))
+                        #endif
                         .foregroundStyle(.secondary)
                 }
+                #if os(iOS)
+                // A comfortable touch target around the one-line title.
+                .padding(.vertical, Self.titleTouchOutset)
+                #endif
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            #if os(iOS)
+            .padding(.vertical, -Self.titleTouchOutset)
+            #endif
             .help("Show All")
         } else {
             text
         }
-        #else
-        text
         #endif
     }
+
+    #if os(iOS)
+    private static var titleTouchOutset: CGFloat { 10 }
+    #endif
 }
 
 #if os(macOS)

@@ -216,16 +216,16 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
 - Context menus for partially watched playable items should expose both watch-state
   endpoints: mark watched and mark unwatched. Do not collapse partial progress into
   a single toggle action.
-- Use `MediaCarousel` for generic horizontal sections. It renders only the section
-  title; it has no header accessory slot, so do not reintroduce buttons beside the
-  title. Its horizontal padding can be overridden when a page needs its shelves to
-  share the system navigation title's leading edge.
-- A shelf's "Show all" destination is `ShowAllCarouselTile`, rendered by
-  `MediaItemPosterCarouselSection` / `MediaItemActionCarouselSection` as the **last
-  card** of the shelf on **every** platform — a dashed card sized like the shelf's
-  artwork (`imageAspectRatio` aware), so the destination reads as content instead of
-  a cramped header button. Pass `showAllRoute` only when the shelf is actually
-  truncated; a nil route simply omits the tile.
+- Use `MediaCarousel` for generic horizontal sections. Its header is the section
+  title and, on iOS and the Mac, an optional `titleRoute`; do not add other buttons
+  beside the title. Its horizontal padding can be overridden when a page needs its
+  shelves to share the system navigation title's leading edge.
+- A shelf's full list: pass `showAllRoute` to `MediaItemPosterCarouselSection` /
+  `MediaItemActionCarouselSection`, only when the shelf is actually truncated (a nil
+  route shows neither affordance). On **iOS and the Mac** the section title opens it
+  ("Recently Added ›": `MediaCarousel.titleRoute`, title and chevron are one link, with
+  a taller touch target on iOS). On **tvOS** the shelf ends in `ShowAllCarouselTile`, a
+  dashed card sized like the artwork, because a header link is awkward to reach by focus.
 - Use `AdaptivePosterGridLayout.make(...)` for responsive poster grids. Do not hand-roll
   column math in feature files.
 - Use `DuskPosterMetrics` for platform-sensitive poster widths, grid spacing,
