@@ -5,7 +5,7 @@ import Observation
 import UIKit
 #endif
 
-private enum DownloadManagerError: LocalizedError {
+enum DownloadManagerError: LocalizedError, AnalyticsCauseCarrying {
     case insufficientStorage(requiredBytes: Int64, availableBytes: Int64, reserveBytes: Int64)
     case invalidDownloadStatus(statusCode: Int)
     case invalidDownloadContentType(String)
@@ -32,6 +32,18 @@ private enum DownloadManagerError: LocalizedError {
             return "The downloaded file is incomplete. Expected \(expected), got \(actual)."
         case .unexpectedDownloadedPayload:
             return "The downloaded file looks like a server error response instead of a video file."
+        }
+    }
+
+    /// The case for error reports. Sizes and the content type stay out.
+    var analyticsCause: AnalyticsErrorCause? {
+        switch self {
+        case .insufficientStorage: AnalyticsErrorCause(kind: .insufficientStorage)
+        case let .invalidDownloadStatus(statusCode): .http(statusCode)
+        case .invalidDownloadContentType: AnalyticsErrorCause(kind: .wrongContentType)
+        case .emptyDownloadedFile: AnalyticsErrorCause(kind: .emptyFile)
+        case .incompleteDownloadedFile: AnalyticsErrorCause(kind: .incompleteFile)
+        case .unexpectedDownloadedPayload: AnalyticsErrorCause(kind: .unexpectedPayload)
         }
     }
 }

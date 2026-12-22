@@ -187,6 +187,12 @@ enum AnalyticsErrorKind: String, Sendable {
     /// Local Network access is off for Dusk (`LocalNetworkAccess`); domain and
     /// code stay the transport error's.
     case localNetworkDenied = "local_network_denied"
+    // `DownloadManagerError` cases (a bad HTTP status is `http_4xx` etc.)
+    case insufficientStorage = "insufficient_storage"
+    case wrongContentType = "wrong_content_type"
+    case emptyFile = "empty_file"
+    case incompleteFile = "incomplete_file"
+    case unexpectedPayload = "unexpected_payload"
 }
 
 /// An error that knows its reportable cause better than its own bridged

@@ -457,6 +457,34 @@ struct AnalyticsErrorCauseTests {
     }
 }
 
+@Suite("Download failures on error reports")
+@MainActor
+struct AnalyticsDownloadErrorTests {
+    /// The whole report per case: nothing but these properties is sent, so no
+    /// `other` domain, enum ordinal, content type or byte count.
+    @Test(arguments: [
+        (DownloadManagerError.insufficientStorage(requiredBytes: 987_654_321, availableBytes: 123_456_789, reserveBytes: 555_555_555),
+         "insufficient_storage", nil),
+        (.invalidDownloadStatus(statusCode: 404), "http_4xx", 404),
+        (.invalidDownloadStatus(statusCode: 503), "http_5xx", 503),
+        (.invalidDownloadStatus(statusCode: 302), "http_other", 302),
+        (.invalidDownloadContentType("text/html; name=plex.example.com"), "wrong_content_type", nil),
+        (.emptyDownloadedFile, "empty_file", nil),
+        (.incompleteDownloadedFile(expectedBytes: 987_654_321, actualBytes: 123_456_789), "incomplete_file", nil),
+        (.unexpectedDownloadedPayload, "unexpected_payload", nil),
+    ] as [(DownloadManagerError, String, Int?)])
+    func eachCaseReportsItsKind(_ error: DownloadManagerError, kind: String, status: Int?) {
+        let report = AnalyticsErrorReport(.downloadFailed, reason: .finalize, error: error)
+        var expected: [String: AnalyticsValue] = [
+            "message": .string("finalize · \(kind)" + (status.map { " · HTTP \($0)" } ?? "")),
+            "reason": .string("finalize"),
+            "kind": .string(kind),
+        ]
+        if let status { expected["http_status"] = .int(status) }
+        #expect(report.properties.mapValues { "\($0)" } == expected.mapValues { "\($0)" })
+    }
+}
+
 @Suite("Playback diagnostics on error reports")
 struct AnalyticsPlaybackDiagnosticsTests {
     private func text(_ value: AnalyticsValue?) -> String? {
