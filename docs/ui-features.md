@@ -150,6 +150,10 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   screen or playback.
 - Poster UI is layered: `PosterArtwork`, `PosterCardText`, `PosterCard`,
   `PosterNavigationCard`, and `PosterActionCard`.
+- A filled image (`contentMode: .fill`) keeps taking taps where it overflows its
+  frame; `clipShape` only hides it. `PosterArtwork` bounds this with
+  `contentShape` (`PosterArtworkHitAreaTests`), or landscape art in a 2:3 card
+  opens for taps on the card before it.
 - Fully watched items (e.g. fully watched seasons) pass `isWatched` to the poster
   card to add a small checkmark to the subtitle line, in the subtitle's own colour
   (never a colour — a fully watched row must not become a wall of badges);

@@ -110,6 +110,12 @@ struct PosterArtwork: View {
             }
         }
         .clipShape(artworkShape)
+        #if !os(tvOS)
+        // The clip only hides the part of a filled image that overflows the
+        // frame. Without this, landscape art in a 2:3 poster also took the
+        // taps on the cards beside it.
+        .contentShape(Rectangle())
+        #endif
         #if os(macOS)
         .macUIHoverLift(cornerRadius: cornerRadius)
         #endif
