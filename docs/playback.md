@@ -3052,6 +3052,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   suppresses auto-lock (except AirPlay); pause, stop, error, and dismissal restore
   the prior value. The cover-level lifetime survives episode/engine swaps. This
   also covers Metal rendering instead of a native video surface.
+  macOS ignores that flag for the iPad app on a Mac (`isiOSAppOnMac`), so the
+  modifier also holds one `ProcessInfo` activity there (`PlayerDisplaySleepActivity`).
 - `PlayerControlsOverlay` chooses iOS vs tvOS controls; shared controls live in
   `PlayerControlsSharedViews.swift`.
 - `PlayerPlaybackInfoView` presents `PlaybackDebugInfo` from the iOS gear menu

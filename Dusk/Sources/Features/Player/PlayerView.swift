@@ -1552,6 +1552,8 @@ private extension View {
 private struct PlayerIdleTimerModifier: ViewModifier {
     let isDisabled: Bool
     @State private var previousIdleTimerDisabled: Bool?
+    /// macOS ignores the idle timer of an iPad app, so it needs an activity.
+    @State private var displaySleepActivity = PlayerDisplaySleepActivity()
 
     func body(content: Content) -> some View {
         content
@@ -1559,10 +1561,14 @@ private struct PlayerIdleTimerModifier: ViewModifier {
             .onChange(of: isDisabled) { _, _ in
                 updateIdleTimer()
             }
-            .onDisappear(perform: restoreIdleTimer)
+            .onDisappear {
+                displaySleepActivity.update(preventsSleep: false)
+                restoreIdleTimer()
+            }
     }
 
     private func updateIdleTimer() {
+        displaySleepActivity.update(preventsSleep: isDisabled)
         if isDisabled {
             if previousIdleTimerDisabled == nil {
                 previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
