@@ -16,6 +16,8 @@ struct PlexDownloadQueueItem: Sendable {
     /// Preparation progress, not transferred bytes. nil is indeterminate.
     let progress: Double?
     let error: String?
+    /// Plex's code for a failed job (e.g. 4005), from `DecisionResult`.
+    let decisionCode: Int?
 }
 
 extension PlexDownloadQueueItem {
@@ -37,7 +39,8 @@ extension PlexDownloadQueueItem {
             itemID: key.hasPrefix(Self.metadataKeyPrefix) ? String(key.dropFirst(Self.metadataKeyPrefix.count)) : nil,
             state: state,
             progress: progress,
-            failureReason: error
+            failureReason: error,
+            failureCode: decisionCode
         )
     }
 }
@@ -47,9 +50,9 @@ extension PlexDownloadQueueItem {
 typealias PlexDownloadQueueError = DownloadPreparationError
 
 extension DownloadPreparationError: CustomNSError {
-    /// Frozen: error reports send the NSError domain, which was this type's
-    /// pre-provider name (`<module>.PlexDownloadQueueError`). Codes are the
-    /// case order, unchanged.
+    /// Frozen at this type's pre-provider name
+    /// (`<module>.PlexDownloadQueueError`). Error reports send
+    /// `analyticsCause` instead of the domain and code.
     static var errorDomain: String {
         let module = String(reflecting: DownloadPreparationError.self).prefix { $0 != "." }
         return "\(module).PlexDownloadQueueError"
@@ -117,7 +120,7 @@ enum PlexDownloadQueueResponse {
               media["protocol"] == nil || media["protocol"] as? String == "http",
               part["protocol"] == nil || part["protocol"] as? String == "http",
               part["decision"] as? String == "transcode" else {
-            throw PlexDownloadQueueError.preparationFailed("Plex could not prepare an MKV download with H.264 video and AAC audio.")
+            throw PlexDownloadQueueError.preparationFailed("Plex could not prepare an MKV download with H.264 video and AAC audio.", .wrongOutput)
         }
 
         return PlexDownloadDecision(
@@ -152,7 +155,11 @@ enum PlexDownloadQueueResponse {
             progress = percentage / 100
         }
         var reason = text(item["error"])
+        var decisionCode: Int?
         if status == .error, let decision = item["DecisionResult"] as? [String: Any] {
+            decisionCode = ["transcode", "general"]
+                .compactMap { integer(decision["\($0)DecisionCode"]) }
+                .first { $0 != 1000 && $0 != 1001 }
             for kind in ["transcode", "general"] {
                 let code = integer(decision["\(kind)DecisionCode"])
                 if code == 1000 || code == 1001 { continue }
@@ -163,7 +170,7 @@ enum PlexDownloadQueueResponse {
             }
         }
         return PlexDownloadQueueItem(id: itemID, queueID: queueID, key: key, status: status,
-                                     progress: status == .available ? 1 : progress, error: reason)
+                                     progress: status == .available ? 1 : progress, error: reason, decisionCode: decisionCode)
     }
 
     static func id(_ value: Any?) throws -> String {

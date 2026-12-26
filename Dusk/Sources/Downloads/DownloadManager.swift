@@ -1934,7 +1934,9 @@ final class DownloadManager {
                 }
                 return
             }
-            ErrorReporter.report(.downloadFailed, reason: .prepare, error: error)
+            ErrorReporter.report(.downloadPreparation(
+                error: error, serverVersion: media.pool.server(for: record.serverID)?.productVersion
+            ))
             update(globalKey: record.globalKey) {
                 $0.status = .failed
                 $0.downloadTaskIdentifier = nil
@@ -2036,7 +2038,7 @@ final class DownloadManager {
                 case .expired:
                     throw DownloadPreparationError.expired
                 case .failed:
-                    throw DownloadPreparationError.preparationFailed(job.failureReason ?? "\(media.productName(forServer: record.serverID)) could not prepare this quality. Try Original or check server transcoding permissions.")
+                    throw DownloadPreparationError.preparationFailed(job.failureReason ?? "\(media.productName(forServer: record.serverID)) could not prepare this quality. Try Original or check server transcoding permissions.", .conversionFailed(decisionCode: job.failureCode))
                 case .preparing:
                     break
                 }

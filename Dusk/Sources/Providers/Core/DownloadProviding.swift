@@ -143,6 +143,9 @@ struct ConversionJob: Sendable, Hashable {
     let progress: Double?
     /// The server's reason for a failed job, when it gave one.
     let failureReason: String?
+    /// The server's numeric code for a failed job, when it gave one (Plex's
+    /// decision code). For error reports; the viewer sees `failureReason`.
+    let failureCode: Int?
 }
 
 enum ConversionJobState: Sendable, Hashable {
@@ -185,11 +188,20 @@ struct HLSSegmentPlan: Sendable {
     let keepAlive: URLRequest?
 }
 
-enum DownloadPreparationError: LocalizedError {
+enum DownloadPreparationError: LocalizedError, AnalyticsCauseCarrying {
+    /// Why the server made no usable copy, for error reports. The viewer sees
+    /// the text next to it.
+    enum Failure: Equatable {
+        case serverTooOld
+        case conversionFailed(decisionCode: Int?)
+        case conversionUnavailable
+        case wrongOutput
+    }
+
     case wrongProfile
     case expired
     case invalidResponse(String)
-    case preparationFailed(String)
+    case preparationFailed(String, Failure)
 
     var errorDescription: String? {
         switch self {
@@ -197,8 +209,22 @@ enum DownloadPreparationError: LocalizedError {
             return "Switch back to the Plex profile that queued this download to continue."
         case .expired:
             return "The prepared download expired on the Plex server. Please retry."
-        case .invalidResponse(let reason), .preparationFailed(let reason):
+        case .invalidResponse(let reason), .preparationFailed(let reason, _):
             return reason
+        }
+    }
+
+    /// The case for error reports. The text stays out: it can be the server's own.
+    var analyticsCause: AnalyticsErrorCause? {
+        switch self {
+        case .wrongProfile: AnalyticsErrorCause(kind: .wrongProfile)
+        case .expired: AnalyticsErrorCause(kind: .conversionExpired)
+        case .invalidResponse: AnalyticsErrorCause(kind: .invalidResponse)
+        case .preparationFailed(_, .serverTooOld): AnalyticsErrorCause(kind: .serverTooOld)
+        case let .preparationFailed(_, .conversionFailed(code)):
+            AnalyticsErrorCause(kind: .conversionFailed, decisionCode: code)
+        case .preparationFailed(_, .conversionUnavailable): AnalyticsErrorCause(kind: .conversionUnavailable)
+        case .preparationFailed(_, .wrongOutput): AnalyticsErrorCause(kind: .wrongOutput)
         }
     }
 }

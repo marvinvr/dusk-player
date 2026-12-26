@@ -223,7 +223,8 @@ extension JellyfinDownloads {
                 "No download conversion for \(itemID, privacy: .public): \(answer.errorCode ?? "no transcoding URL", privacy: .public)"
             )
             throw DownloadPreparationError.preparationFailed(
-                "This Jellyfin server can't convert this download. Download it in Original quality."
+                "This Jellyfin server can't convert this download. Download it in Original quality.",
+                .conversionUnavailable
             )
         }
         let deviceID = JellyfinDownloadProfile.downloadDeviceID(client.identity.deviceID)

@@ -193,6 +193,17 @@ enum AnalyticsErrorKind: String, Sendable {
     case emptyFile = "empty_file"
     case incompleteFile = "incomplete_file"
     case unexpectedPayload = "unexpected_payload"
+    // `DownloadPreparationError` cases (a malformed answer is `invalid_response`)
+    case wrongProfile = "wrong_profile"
+    case conversionExpired = "conversion_expired"
+    /// Plex before 1.41.9: no download queue.
+    case serverTooOld = "server_too_old"
+    /// The server gave up on the job (`decision_code` says why, when known).
+    case conversionFailed = "conversion_failed"
+    /// The server refuses to convert this item (Jellyfin).
+    case conversionUnavailable = "conversion_unavailable"
+    /// The converted file is not the format Dusk asked for.
+    case wrongOutput = "wrong_output"
 }
 
 /// An error that knows its reportable cause better than its own bridged
@@ -240,11 +251,13 @@ struct AnalyticsErrorCause: Sendable, Equatable {
     var underlyingCode: Int?
     var httpStatus: Int?
     var kind: AnalyticsErrorKind?
+    /// Plex's numeric decision code, never its text.
+    var decisionCode: Int?
 
     init(
         domain: String? = nil, code: Int? = nil,
         underlyingDomain: String? = nil, underlyingCode: Int? = nil,
-        httpStatus: Int? = nil, kind: AnalyticsErrorKind? = nil
+        httpStatus: Int? = nil, kind: AnalyticsErrorKind? = nil, decisionCode: Int? = nil
     ) {
         self.domain = domain.map(AnalyticsErrorSanitizer.domain)
         self.code = code
@@ -252,6 +265,7 @@ struct AnalyticsErrorCause: Sendable, Equatable {
         self.underlyingCode = underlyingCode
         self.httpStatus = httpStatus
         self.kind = kind
+        self.decisionCode = AnalyticsErrorSanitizer.decisionCode(decisionCode)
     }
 
     /// Domain and code only, never `localizedDescription` or `userInfo`
@@ -359,6 +373,8 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     var underlyingDomain: String?
     var underlyingCode: Int?
     var httpStatus: Int?
+    /// `download_failed` only: why Plex could not convert, e.g. 4005.
+    var decisionCode: Int?
     var count: Int?
     /// `playback_stream_error` only.
     var outcome: AnalyticsStreamOutcome?
@@ -427,6 +443,7 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         if let value = cause.domain { domain = value; code = cause.code }
         if let value = cause.underlyingDomain { underlyingDomain = value; underlyingCode = cause.underlyingCode }
         if let value = cause.httpStatus { httpStatus = value }
+        if let value = cause.decisionCode { decisionCode = value }
         if kind == nil || kind == AnalyticsErrorKind.unknown.rawValue,
            let refined = AnalyticsErrorSanitizer.kind(of: cause) {
             kind = refined.rawValue
@@ -444,13 +461,23 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         if let cause { capture(cause) }
     }
 
+    /// `download_failed` · `prepare`. A failed conversion depends on the
+    /// server's release, so it also carries the version.
+    static func downloadPreparation(error: any Error, serverVersion: String?) -> Self {
+        var report = Self(.downloadFailed, reason: .prepare, error: error)
+        if error is DownloadPreparationError {
+            report.serverVersion = AnalyticsErrorSanitizer.serverVersion(serverVersion)
+        }
+        return report
+    }
+
     /// What makes two reports "the same error" for rate limiting. Media is
     /// left out on purpose: a loop on one file must collapse to one report.
     var signature: String {
         [
             category.rawValue, reason?.rawValue, kind, media.engine,
             domain, code.map(String.init), underlyingDomain, underlyingCode.map(String.init),
-            httpStatus.map(String.init), outcome?.rawValue,
+            httpStatus.map(String.init), decisionCode.map(String.init), outcome?.rawValue,
         ]
         .map { $0 ?? "-" }
         .joined(separator: "|")
@@ -466,6 +493,7 @@ struct AnalyticsErrorReport: Sendable, Equatable {
             parts.append("← \(underlyingDomain) \(underlyingCode.map(String.init) ?? "?")")
         }
         if let httpStatus { parts.append("HTTP \(httpStatus)") }
+        if let decisionCode { parts.append("decision \(decisionCode)") }
         if let outcome { parts.append(outcome.rawValue) }
         return parts.joined(separator: " · ")
     }
@@ -482,6 +510,7 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         put("underlying_domain", underlyingDomain)
         if let underlyingCode { result["underlying_code"] = .int(underlyingCode) }
         if let httpStatus { result["http_status"] = .int(httpStatus) }
+        if let decisionCode { result["decision_code"] = .int(decisionCode) }
         if let count { result["count"] = .int(AnalyticsErrorSanitizer.bucket(count)) }
         put("outcome", outcome?.rawValue)
         // Whole-minute position is a TestFlight/debug diagnostic. App Store
@@ -743,6 +772,11 @@ enum AnalyticsErrorSanitizer {
         guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
         guard let match = raw.firstMatch(of: /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:[.\-]|$)/) else { return other }
         return "\(Int(match.1) ?? 0).\(Int(match.2) ?? 0).\(Int(match.3) ?? 0)"
+    }
+
+    /// Plex's decision codes have four digits; any other number is left out.
+    static func decisionCode(_ raw: Int?) -> Int? {
+        raw.flatMap { (1000...9999).contains($0) ? $0 : nil }
     }
 
     /// The class of one connection candidate: `<lan|tailscale|remote|relay>`,

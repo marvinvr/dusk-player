@@ -63,14 +63,33 @@ struct PlexDownloadQueueTests {
             "transcodeDecisionCode": 4005,
             "transcodeDecisionText": "  Transcoding is disabled  ",
         ]
-        #expect(try PlexDownloadQueueResponse.item(raw, queueID: "7").error == "Transcoding is disabled")
+        let failed = try PlexDownloadQueueResponse.item(raw, queueID: "7")
+        #expect(failed.error == "Transcoding is disabled")
+        #expect(failed.job.failureCode == 4005)
         raw["DecisionResult"] = [
             "transcodeDecisionCode": 1001,
             "transcodeDecisionText": "Conversion OK",
             "generalDecisionCode": 1000,
             "generalDecisionText": "Direct play OK",
         ]
-        #expect(try PlexDownloadQueueResponse.item(raw, queueID: "7").error == "transcodeError")
+        let unexplained = try PlexDownloadQueueResponse.item(raw, queueID: "7")
+        #expect(unexplained.error == "transcodeError")
+        #expect(unexplained.job.failureCode == nil)
+    }
+
+    @Test func failureCodeSkipsSuccessCodesAndNeedsNoText() throws {
+        var raw = try rawQueueItem(status: "error", progress: nil)
+        #expect(try PlexDownloadQueueResponse.item(raw, queueID: "7").job.failureCode == nil)
+        raw["DecisionResult"] = ["transcodeDecisionCode": 1001, "generalDecisionCode": "2006"]
+        #expect(try PlexDownloadQueueResponse.item(raw, queueID: "7").job.failureCode == 2006)
+    }
+
+    @MainActor
+    @Test func serverWithoutADownloadQueueIsReportedAsTooOld() async throws {
+        let error = await #expect(throws: PlexDownloadQueueError.self) {
+            try await plexDownloads().createConversionQueue(via: RefusingTransport(status: 404))
+        }
+        #expect(error?.analyticsCause == AnalyticsErrorCause(kind: .serverTooOld))
     }
 
     @Test(arguments: ["container", "videoCodec", "audioCodec", "protocol", "decision"])
@@ -84,9 +103,10 @@ struct PlexDownloadQueueTests {
             media[field] = ["container": "mp4", "videoCodec": "hevc", "audioCodec": "ac3", "protocol": "hls"][field]
         }
         let data = try decisionData([media])
-        #expect(throws: PlexDownloadQueueError.self) {
+        let error = #expect(throws: PlexDownloadQueueError.self) {
             try PlexDownloadQueueResponse.decision(data)
         }
+        #expect(error?.analyticsCause == AnalyticsErrorCause(kind: .wrongOutput))
     }
 
     @Test func ambiguousMediaAndMissingPartsAreRejected() throws {
@@ -199,6 +219,12 @@ struct PlexDownloadQueueTests {
         #expect(FileManager.default.fileExists(atPath: store.subtitlesDirectory.path))
     }
 
+    @MainActor
+    private func plexDownloads() -> PlexDownloads {
+        let client = PlexClient(clientIdentifier: "test")
+        return PlexDownloads(client: client, router: PlexServerRouter(client: client), serverID: nil)
+    }
+
     private func rawQueueItem(status: String = "processing", queueID: String = "7", progress: String? = "37.5") throws -> [String: Any] {
         let session = progress.map { ",\"TranscodeSession\":{\"progress\":\($0)}" } ?? ""
         let data = Data("{\"id\":\"23\",\"queueId\":\"\(queueID)\",\"key\":\"/library/metadata/42\",\"status\":\"\(status)\"\(session)}".utf8)
@@ -227,5 +253,23 @@ struct PlexDownloadQueueTests {
     private func sourceMedia() throws -> MediaVersion {
         let json = #"{"id":41,"container":"mkv","videoCodec":"hevc","audioCodec":"truehd","videoProfile":"main 10","audioProfile":"truehd atmos","width":3840,"height":2160,"duration":600000,"Part":[{"id":17,"key":"/library/parts/17/file.mkv","size":999999,"Stream":[{"id":101,"streamType":1,"codec":"hevc","DOVIPresent":true,"DOVIProfile":5},{"id":102,"streamType":2,"codec":"truehd"}]}]}"#
         return try JSONDecoder().decode(MediaVersion.self, from: Data(json.utf8))
+    }
+}
+
+/// Answers every request with one HTTP status; nothing leaves the process.
+@MainActor
+private struct RefusingTransport: DownloadConversionTransport {
+    let status: Int
+
+    func request(method: String, path: String, queryItems: [URLQueryItem]) throws -> URLRequest {
+        throw MediaServiceError.invalidURL
+    }
+
+    func send(method: String, path: String, queryItems: [URLQueryItem], canExpire: Bool) async throws -> Data {
+        throw MediaServiceError.httpError(statusCode: status)
+    }
+
+    func response(for request: URLRequest) async throws -> URLResponse {
+        throw MediaServiceError.httpError(statusCode: status)
     }
 }

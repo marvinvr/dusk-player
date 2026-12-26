@@ -483,6 +483,53 @@ struct AnalyticsDownloadErrorTests {
         if let status { expected["http_status"] = .int(status) }
         #expect(report.properties.mapValues { "\($0)" } == expected.mapValues { "\($0)" })
     }
+
+    private nonisolated static let serverText = "Marvins Movie.mkv on plex.example.com"
+
+    /// The whole report per preparation failure: none of the server's text,
+    /// domain or enum ordinal.
+    @Test(arguments: [
+        (.wrongProfile, "wrong_profile", nil),
+        (.expired, "conversion_expired", nil),
+        (.invalidResponse(serverText), "invalid_response", nil),
+        (.preparationFailed(serverText, .serverTooOld), "server_too_old", nil),
+        (.preparationFailed(serverText, .conversionFailed(decisionCode: 4005)), "conversion_failed", 4005),
+        (.preparationFailed(serverText, .conversionFailed(decisionCode: nil)), "conversion_failed", nil),
+        (.preparationFailed(serverText, .conversionUnavailable), "conversion_unavailable", nil),
+        (.preparationFailed(serverText, .wrongOutput), "wrong_output", nil),
+    ] as [(DownloadPreparationError, String, Int?)])
+    func eachPreparationFailureReportsItsKind(_ error: DownloadPreparationError, kind: String, code: Int?) {
+        for (version, reported) in [("1.41.8.9834-abcdef123", "1.41.8"), (nil, nil)] as [(String?, String?)] {
+            let report = AnalyticsErrorReport.downloadPreparation(error: error, serverVersion: version)
+            var expected: [String: AnalyticsValue] = [
+                "message": .string("prepare · \(kind)" + (code.map { " · decision \($0)" } ?? "")),
+                "reason": .string("prepare"),
+                "kind": .string(kind),
+            ]
+            if let code { expected["decision_code"] = .int(code) }
+            if let reported { expected["server_version"] = .string(reported) }
+            #expect(report.properties.mapValues { "\($0)" } == expected.mapValues { "\($0)" })
+        }
+    }
+
+    @Test(arguments: [-1, 0, 999, 10_000, 1_234_567_890])
+    func aNumberThatIsNoDecisionCodeIsLeftOut(_ code: Int) {
+        #expect(AnalyticsErrorCause(kind: .conversionFailed, decisionCode: code).decisionCode == nil)
+    }
+
+    @Test func differentDecisionCodesAreDifferentErrors() {
+        func signature(_ code: Int?) -> String {
+            AnalyticsErrorReport.downloadPreparation(
+                error: DownloadPreparationError.preparationFailed("", .conversionFailed(decisionCode: code)), serverVersion: nil
+            ).signature
+        }
+        #expect(Set([signature(4005), signature(2006), signature(nil)]).count == 3)
+    }
+
+    @Test func otherPreparationErrorsReportAsBefore() {
+        let report = AnalyticsErrorReport.downloadPreparation(error: URLError(.timedOut), serverVersion: "1.43.0")
+        #expect(report == AnalyticsErrorReport(.downloadFailed, reason: .prepare, error: URLError(.timedOut)))
+    }
 }
 
 @Suite("Playback diagnostics on error reports")

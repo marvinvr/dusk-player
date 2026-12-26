@@ -67,7 +67,8 @@ struct PlexDownloads: DownloadProviding {
         } catch MediaServiceError.httpError(let status) where status == 404 {
             // Servers before PMS 1.41.9 have no download queue.
             throw PlexDownloadQueueError.preparationFailed(
-                "This Plex server can't convert downloads. Update Plex Media Server or download in Original quality."
+                "This Plex server can't convert downloads. Update Plex Media Server or download in Original quality.",
+                .serverTooOld
             )
         }
         let queues = try PlexDownloadQueueResponse.elements(data, named: "DownloadQueue")
