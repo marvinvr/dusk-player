@@ -1840,7 +1840,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         if !didReportDroppedFrames, let stats = mediaPlayer.media?.statistics,
            DroppedFrameThreshold.isExceeded(dropped: Int(stats.lostPictures), displayed: Int(stats.displayedPictures)) {
             didReportDroppedFrames = true
-            ErrorReporter.report(.droppedFrames, engine: .vlcKit, count: Int(stats.lostPictures), position: currentTime)
+            ErrorReporter.report(.droppedFrames, engine: .vlcKit, count: Int(stats.lostPictures))
         }
         checkVideoPipeline(now: now)
 
@@ -1946,7 +1946,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         vlcKitEngineLogger.notice(
             "VLCKit video watchdog: \(reason.rawValue, privacy: .public) (dropped in window \(dropped ?? 0, privacy: .public), displayed \(stats.displayedPictures, privacy: .public), lost \(stats.lostPictures, privacy: .public)) at \(sample.position, format: .fixed(precision: 1), privacy: .public)s; re-seeking in place (\(self.videoWatchdog.recoveries, privacy: .public)/\(VLCVideoDegradationWatchdog.maximumRecoveries, privacy: .public))"
         )
-        ErrorReporter.report(.droppedFrames, reason: reason, engine: .vlcKit, count: dropped, position: sample.position)
+        ErrorReporter.report(.droppedFrames, reason: reason, engine: .vlcKit, count: dropped)
         // Local, never coordinated: the watchdog only runs outside SharePlay.
         seekLocally(to: sample.position)
     }
@@ -1994,21 +1994,19 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
                 "VLCKit presentation pacing \(engaged ? "engaged" : "disengaged", privacy: .public) on \(self.presentationSurface.rawValue, privacy: .public) (\(self.presentationDiagnosticValue, privacy: .public))"
             )
         }
-        reportNewPacerSlips()
+        logNewPacerSlips()
     }
 
     /// Deliberate one-refresh slips. When pacing works there is nothing else to
     /// see, and evenly spaced slips give the clock drift directly.
-    /// TestFlight/debug only: a diagnostic, not an error.
-    private func reportNewPacerSlips() {
+    /// Logged on the device only.
+    private func logNewPacerSlips() {
         guard let pacing = livePresentationPacing else { return }
         let slips = pacing.takeNewSlips()
         guard slips.new > 0 else { return }
         vlcKitEngineLogger.notice(
             "VLCKit presentation pacer slipped one refresh (\(slips.total, privacy: .public) on this item, \(self.presentationSurface.rawValue, privacy: .public)) at \(self.observedPlayerTime, format: .fixed(precision: 1), privacy: .public)s"
         )
-        guard BuildChannel.isTestFlight else { return }
-        reportPresentation(.pacerSlip, count: slips.total, summary: nil)
     }
 
     /// Re-seeks in place when the Metal path's picture went bad on the glass,
@@ -2050,7 +2048,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
         vlcKitEngineLogger.notice(
             "VLCKit presentation went bad: \(summary.badEvents, privacy: .public)/\(summary.frames, privacy: .public) frames off cadence (\(summary.unpresented, privacy: .public) never shown, \(summary.irregular, privacy: .public) irregular, \(summary.missedTargets, privacy: .public) missed targets, late share \(summary.lateLatencyShare, format: .fixed(precision: 2), privacy: .public)), paced \(decision.wasPaced, privacy: .public); \(reason.rawValue, privacy: .public) at \(position, format: .fixed(precision: 1), privacy: .public)s (\(self.cadenceMonitor.recoveries, privacy: .public)/\(VideoCadenceRecoveryMonitor.maximumRecoveries, privacy: .public))"
         )
-        reportPresentation(reason, count: summary.badEvents, summary: decision)
+        reportPresentation(reason, count: summary.badEvents, decision: decision)
         seekLocally(to: position)
         return true
     }
@@ -2058,17 +2056,14 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
     private func reportPresentation(
         _ reason: AnalyticsErrorReason,
         count: Int,
-        summary decision: VideoCadenceRecoveryMonitor.Decision?
+        decision: VideoCadenceRecoveryMonitor.Decision
     ) {
         var report = AnalyticsErrorReport(.pictureCadence, reason: reason, count: count)
         report.media.engine = AnalyticsErrorSanitizer.engine(.vlcKit)
-        report.positionMinutes = AnalyticsErrorSanitizer.positionMinutes(observedPlayerTime)
         report.surface = presentationSurface
         report.refreshHz = AnalyticsErrorSanitizer.refreshHz(period: VideoDisplayGrid.shared.snapshot?.period)
-        if let decision {
-            report.cadence = decision.straddlesVsync ? .straddle
-                : decision.summary.unpresented * 2 >= decision.summary.badEvents ? .unpresented : .irregular
-        }
+        report.cadence = decision.straddlesVsync ? .straddle
+            : decision.summary.unpresented * 2 >= decision.summary.badEvents ? .unpresented : .irregular
         ErrorReporter.report(report)
     }
 
@@ -2140,8 +2135,7 @@ final class VLCKitEngine: NSObject, PlaybackEngine {
                 .decoderFailed,
                 reason: .videoToolbox,
                 engine: .vlcKit,
-                count: hardwareDecoderRecovery.failures,
-                position: position
+                count: hardwareDecoderRecovery.failures
             )
             return false
         case .reopen:

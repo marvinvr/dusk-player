@@ -57,50 +57,14 @@ struct AnalyticsErrorSanitizingTests {
         #expect(AnalyticsErrorSanitizer.bucket(-3) == 0)
     }
 
-    @Test func positionIsWholeMinutes() {
-        #expect(AnalyticsErrorSanitizer.positionMinutes(0) == 0)
-        #expect(AnalyticsErrorSanitizer.positionMinutes(59.9) == 0)
-        #expect(AnalyticsErrorSanitizer.positionMinutes(545) == 9)
-        #expect(AnalyticsErrorSanitizer.positionMinutes(100_000) == 600)
-        #expect(AnalyticsErrorSanitizer.positionMinutes(-1) == nil)
-        #expect(AnalyticsErrorSanitizer.positionMinutes(.nan) == nil)
-        #expect(AnalyticsErrorSanitizer.positionMinutes(nil) == nil)
-
-        var report = AnalyticsErrorReport(.droppedFrames, reason: .lateFramesReseek, count: 130)
-        report.positionMinutes = 9
-        guard case let .int(minutes)? = report.properties["position_min"],
-              case let .string(reason)? = report.properties["reason"] else {
-            Issue.record("position_min / reason missing")
-            return
-        }
-        #expect(minutes == 9)
-        #expect(reason == "late_frames_reseek")
-        var other = report
-        other.positionMinutes = 21
-        #expect(report.signature == other.signature)
-    }
-
-    @Test func positionMinutesAreSentWhenEnabled() {
-        var report = AnalyticsErrorReport(.droppedFrames, reason: .lateFramesReseek, count: 130)
-        report.positionMinutes = 9
-        report.includesPositionMinutes = true
-        guard case let .int(minutes)? = report.properties["position_min"] else {
-            Issue.record("position_min missing")
-            return
-        }
-        #expect(minutes == 9)
-    }
-
-    @Test func positionMinutesAreOmittedWhenDisabled() {
-        var report = AnalyticsErrorReport(.droppedFrames, reason: .lateFramesReseek, count: 130)
-        report.positionMinutes = 9
-        report.includesPositionMinutes = false
-        #expect(report.properties["position_min"] == nil)
-        guard case let .string(reason)? = report.properties["reason"] else {
-            Issue.record("reason missing")
-            return
-        }
-        #expect(reason == "late_frames_reseek")
+    @Test func durationsAreWholeMinutes() {
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(0) == 0)
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(59.9) == 0)
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(545) == 9)
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(100_000) == 600)
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(-1) == nil)
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(.nan) == nil)
+        #expect(AnalyticsErrorSanitizer.wholeMinutes(nil) == nil)
     }
 
     @Test func hdrFormatComesFromSignallingOnly() throws {
@@ -191,7 +155,7 @@ struct AnalyticsErrorSanitizingTests {
             "message", "reason", "kind", "domain", "code", "underlying_domain", "underlying_code",
             "count", "engine", "delivery", "network", "container", "video_codec", "audio_codec",
             "hdr", "resolution", "app_version", "platform", "os_version", "device_model",
-            "http_status", "outcome", "server_version", "tried", "failed", "position_min",
+            "http_status", "outcome", "server_version", "tried", "failed",
         ]
         #expect(Set(object.keys).isSubset(of: allowed))
         #expect(object["domain"] as? String == "NSURLErrorDomain")
@@ -544,8 +508,6 @@ struct AnalyticsPlaybackDiagnosticsTests {
 
     @Test func diagnosticsAreSanitizedOnTheWire() {
         var report = AnalyticsErrorReport(.droppedFrames, count: 3_400)
-        report.includesPositionMinutes = false
-        report.positionMinutes = 41
         report.diagnostics = AnalyticsPlaybackDiagnostics(
             decoder: "avcodec",
             hardwareDecoderFailures: 2,
@@ -565,8 +527,8 @@ struct AnalyticsPlaybackDiagnosticsTests {
         #expect(text(properties["fps"]) == "29.97")
         #expect(text(properties["open_min"]) == "41")
         #expect(text(properties["lost_1m"]) == "1000")
-        // The position stays a TestFlight/debug field; time since open does not.
-        #expect(text(properties["position_min"]) == nil)
+        // Time since the item opened is sent, the position in it never is.
+        #expect(properties["position_min"] == nil)
     }
 
     @Test func unknownTokensBecomeOtherAndEmptyStateIsOmitted() {

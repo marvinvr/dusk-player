@@ -23,13 +23,11 @@ privacy policy makes:
   rule most likely to be broken by accident when adding an event. The single
   carve-out is the technical profile on error reports (container, codecs, HDR
   format, resolution bucket, media server `major.minor.patch`, connection
-  candidate classes such as `lan_https`, Plex's numeric decision code for a failed
-  download conversion, and on `dropped_frames` /
-  `playback_stall_recovery` / `picture_cadence` / `decoder_failed` · `videotoolbox` the playback
-  position in whole minutes, and only
-  from debug and TestFlight builds), and it
-  only passes through allowlists — see
+  candidate classes such as `lan_https`, and Plex's numeric decision code for a
+  failed download conversion), and it only passes through allowlists — see
   [Error reports](#error-reports).
+- **Every release build reports the same.** Nothing here depends on the receipt,
+  TestFlight or the App Store sandbox; don't add such a check (App Review 5.6).
 - **Errors carry codes, never messages.** An error is reduced to its domain and
   code (plus its underlying error's), or an HTTP status. `localizedDescription`, `userInfo`,
   libvlc messages, AVPlayer error-log comments and URIs are never read for
@@ -157,10 +155,10 @@ name is an `AnalyticsErrorCategory`; the path is `/player`, `/downloads`,
 | `playback_engine_failed` | AVPlayer item `.failed` / `failLoad`; VLCKit `.error` / `failLoad` | `item_failed`, `load_failed`, `engine_error` |
 | `playback_stream_error` | AVPlayer error-log entry (`observeItemLogs`, ef49e42), sent once its `outcome` is known (`enqueueStreamErrorReport`) | — |
 | `playback_stalled` | AVPlayer `playbackStalled` while playing | — |
-| `playback_stall_recovery` | `PlayerViewModel` 12 s no-progress reload | — (`count` = attempt, `position_min`) |
-| `decoder_failed` | VLCKit TrueHD decoder; AVPlayer DV7 → 8.1 conversion; libvlc's VideoToolbox decoder gave up mid-play (`VLCHardwareDecoderRecovery`, the engine reopens in place) | `truehd`, `dv7_conversion`, `videotoolbox` (`count` = failures on the item, `position_min`) |
-| `dropped_frames` | AVPlayer access log; VLCKit `lostPictures`; VLCKit video watchdog re-seek (`VLCVideoDegradationWatchdog`) | — (`count` = dropped, `position_min`); watchdog: `late_frames_reseek` (`count` = dropped in its 10 s window), `late_frames_reseek_repeat` (a later firing on the same item), `frozen_picture_reseek` |
-| `picture_cadence` | VLCKit presentation (`VideoPresentationCadence.swift`): the Metal path's presented frames went off cadence and `VideoCadenceRecoveryMonitor` re-seeked in place; the vsync pacer slipped one refresh | `cadence_reseek`, `cadence_reseek_repeat`, `paced_cadence_reseek` (pacing was on; now off for the item) (`count` = off-cadence frames in the 6 s window, `cadence`); `pacer_slip` (TestFlight/debug only, `count` = slips on the item); all with `surface`, `refresh_hz`, `position_min` |
+| `playback_stall_recovery` | `PlayerViewModel` 12 s no-progress reload | — (`count` = attempt) |
+| `decoder_failed` | VLCKit TrueHD decoder; AVPlayer DV7 → 8.1 conversion; libvlc's VideoToolbox decoder gave up mid-play (`VLCHardwareDecoderRecovery`, the engine reopens in place) | `truehd`, `dv7_conversion`, `videotoolbox` (`count` = failures on the item) |
+| `dropped_frames` | AVPlayer access log; VLCKit `lostPictures`; VLCKit video watchdog re-seek (`VLCVideoDegradationWatchdog`) | — (`count` = dropped); watchdog: `late_frames_reseek` (`count` = dropped in its 10 s window), `late_frames_reseek_repeat` (a later firing on the same item), `frozen_picture_reseek` |
+| `picture_cadence` | VLCKit presentation (`VideoPresentationCadence.swift`): the Metal path's presented frames went off cadence and `VideoCadenceRecoveryMonitor` re-seeked in place | `cadence_reseek`, `cadence_reseek_repeat`, `paced_cadence_reseek` (pacing was on; now off for the item) (`count` = off-cadence frames in the 6 s window, `cadence`, `surface`, `refresh_hz`) |
 | `engine_fallback` | `performDirectPlayServerStreamFallback` rungs, remote-refusal retry | `av1_server_stream`, `dv7_conversion_retry`, `lossless_audio_refused`, `hdr_remux_recovery`, `remux_to_direct_play`, `media_playlist`, `direct_play_to_server_stream`, `remote_refusal_to_local`, `interlaced_stutter_transcode`, `interlaced_thermal_transcode`, `decoder_stutter_transcode` (a stuttering VLCKit direct play moved to a server transcode, `performStutterTranscodeFallback`; the report carries the stuttering engine's `decoder`, `thermal`, `lost_1m`) |
 | `engine_fallback_failed` | the ladder's last rung failed, or the server could not deliver a stutter transcode | `server_stream_unavailable`, `server_stream_request_failed`, the three stutter transcode reasons |
 | `transcode_failed` | quality switch, AirPlay HLS, start-time server stream; Jellyfin `PlaybackInfo` with an error code (`JellyfinPlayback`) | `quality_switch`, `airplay`, `server_stream_request_failed`, `playback_info` |
@@ -184,7 +182,6 @@ Properties — the complete list:
 | `tried`, `failed` | `connection_failed` only: sorted distinct candidate classes, `<lan\|tailscale\|remote\|relay>[_plex_direct]_<http\|https>`, e.g. `lan_plex_direct_https,relay_https`. Domain/code or `http_status` (or `kind`) on this category describe the best-ranked failed candidate |
 | `target_private` | `sign_in_failed` only: `true` when the server address is a LAN one that needs Local Network access (`LocalNetworkAccess.requiresPermission`: private, link-local, `.local`, single-label), else `false` (always for Plex's plex.tv PIN). Never the address |
 | `count` | Bucketed (exact to 10, then tens, hundreds, thousands) |
-| `position_min` | `dropped_frames`, `playback_stall_recovery`, `picture_cadence` and `decoder_failed` · `videotoolbox`: playback position in whole minutes (capped at 600), to see whether they cluster in time. Not part of the signature. Sent only when `BuildChannel.isTestFlight` (debug and TestFlight); App Store builds omit it |
 | `surface`, `refresh_hz`, `cadence` | `picture_cadence` (`surface` is also on every VLCKit playback report, see the diagnostics row below): `metal` / `native` (libvlc's own view, while a subtitle is drawn); the panel refresh in whole Hz from the display link (24, 25, 30, 48, 50, 60, 100, 120, else omitted); `straddle` / `unpresented` / `irregular` |
 | `engine` | `avplayer`, `vlckit` |
 | `delivery` | `direct_play`, `download`, `transcode`, `server_stream`, `remux`, `airplay`, `live_tv` |
@@ -192,7 +189,7 @@ Properties — the complete list:
 | `container`, `video_codec`, `audio_codec` | Allowlisted tokens (`mkv`, `hevc`, `eac3`, …), otherwise `other` |
 | `hdr` | `sdr`, `hdr10`, `hlg`, `hdr`, `dv<profile>[.<compat>]` |
 | `resolution` | `sd`, `720p`, `1080p`, `1440p`, `4k`, `8k` from the height |
-| `decoder`, `vt_failures`, `thermal`, `surface`, `scan`, `fps`, `open_min`, `lost_1m` | The playing engine's own state on every playback report (`AnalyticsPlaybackDiagnostics`, from `PlaybackEngine.errorReportingDiagnostics`), so a degrading picture names its cause. `decoder`: libvlc's video decoder module (`videotoolbox`, `avcodec`, …, else `other`). `vt_failures`: mid-play VideoToolbox give-ups on the item, bucketed, only when > 0. `thermal`: `nominal`, `fair`, `serious`, `critical`. `surface`: `metal` (Dusk's renderer) or `native` (libvlc's view). `scan`: `interlaced` once libvlc saw interlaced pictures on the item, else `progressive`. `fps`: a standard rate (`23.976`, `25`, `59.94`) or a whole number. `open_min`: whole minutes since the item was opened (wall clock, capped at 600; not the position, so sent by every build). `lost_1m`: pictures libvlc lost in the last minute (`LostFrameWindow`), bucketed. `thermal` and `fps` come from both engines, the rest from VLCKit only. Not part of the signature |
+| `decoder`, `vt_failures`, `thermal`, `surface`, `scan`, `fps`, `open_min`, `lost_1m` | The playing engine's own state on every playback report (`AnalyticsPlaybackDiagnostics`, from `PlaybackEngine.errorReportingDiagnostics`), so a degrading picture names its cause. `decoder`: libvlc's video decoder module (`videotoolbox`, `avcodec`, …, else `other`). `vt_failures`: mid-play VideoToolbox give-ups on the item, bucketed, only when > 0. `thermal`: `nominal`, `fair`, `serious`, `critical`. `surface`: `metal` (Dusk's renderer) or `native` (libvlc's view). `scan`: `interlaced` once libvlc saw interlaced pictures on the item, else `progressive`. `fps`: a standard rate (`23.976`, `25`, `59.94`) or a whole number. `open_min`: whole minutes since the item was opened (wall clock, capped at 600; not the position in it). `lost_1m`: pictures libvlc lost in the last minute (`LostFrameWindow`), bucketed. `thermal` and `fps` come from both engines, the rest from VLCKit only. Not part of the signature |
 | `app_version`, `platform`, `os_version`, `device_model` | e.g. `1.8.0`, `tvos`, `27.0`, `AppleTV14,1` (hardware model identifier, not a device identifier) |
 
 Media fields and the server version are attached to playback categories only

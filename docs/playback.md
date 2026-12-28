@@ -2215,8 +2215,8 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
   presented like anything else) and ignores frames libvlc itself dropped.
   Simulator SDKs have no `presentedTime`, so this only runs on hardware.
 - Telemetry `picture_cadence` (`docs/analytics.md`): `cadence_reseek`,
-  `cadence_reseek_repeat`, `paced_cadence_reseek`, and on TestFlight
-  `pacer_slip`. Evenly spaced slips in `position_min` give the drift directly.
+  `cadence_reseek_repeat`, `paced_cadence_reseek`. Pacer slips are only
+  written to the device log; evenly spaced ones give the clock drift directly.
   Playback Info → `Video Presentation` shows the surface, the refresh, whether
   frames are paced and why not, slips, and the last window's off-cadence count.
 

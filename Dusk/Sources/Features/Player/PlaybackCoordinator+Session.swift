@@ -2061,7 +2061,7 @@ extension PlaybackCoordinator {
             // Only a converted video helps: a copy is the same stream again.
             guard case .transcodeAvailable = result.outcome, result.decisions.video == .convert else {
                 stopTranscodeSessionInBackground(transcodeSessionID, serverID: serverID)
-                ErrorReporter.report(.engineFallbackFailed, reason: analyticsReason, position: engine.currentTime)
+                ErrorReporter.report(.engineFallbackFailed, reason: analyticsReason)
                 playbackSessionLogger.error(
                     "Stutter transcode unavailable for ratingKey \(itemID, privacy: .public) (outcome \(String(describing: result.outcome), privacy: .public), \(result.decisions.logDescription, privacy: .public)); staying on direct play"
                 )
@@ -2072,7 +2072,7 @@ extension PlaybackCoordinator {
             let wasPlaying = engine.state != .paused
             // Reported before the swap so it carries the stuttering engine's
             // decoder, thermal state and lost frames.
-            ErrorReporter.report(.engineFallback, reason: analyticsReason, engine: .vlcKit, position: resumePosition)
+            ErrorReporter.report(.engineFallback, reason: analyticsReason, engine: .vlcKit)
             activeTranscodeSessionID = transcodeSessionID
             confirmServerStreamOnFirstFrame(result, serverID: serverID)
             let cause = switch reason {

@@ -477,8 +477,6 @@ struct VideoPresentationCadenceTests {
         report.surface = .metal
         report.refreshHz = AnalyticsErrorSanitizer.refreshHz(period: 1001.0 / 24000)
         report.cadence = .straddle
-        report.includesPositionMinutes = true
-        report.positionMinutes = AnalyticsErrorSanitizer.positionMinutes(1_234)
         let properties = report.properties
         #expect(string(properties["surface"]) == "metal")
         #expect(int(properties["refresh_hz"]) == 24)
