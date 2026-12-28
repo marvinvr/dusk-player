@@ -482,7 +482,7 @@ struct MacPlayerHUD: View {
         return items
     }
 
-    /// Everything else: quality, speed, channel, sync, zoom, SharePlay, Get Info.
+    /// Everything else: quality, speed, channel, sync, zoom, Get Info.
     private func moreMenuItems() -> [MacPlayerMenuItem] {
         var items: [MacPlayerMenuItem] = []
 
@@ -550,17 +550,6 @@ struct MacPlayerHUD: View {
                 },
             ]
         ))
-
-        if context.hasSharePlayControl {
-            items.append(.action(
-                context.isStartingSharePlay
-                    ? "Starting SharePlay…"
-                    : (context.isSharePlayActive ? "Leave SharePlay" : "Start SharePlay"),
-                isEnabled: !context.isStartingSharePlay
-            ) {
-                Task { await playback.toggleSharePlay() }
-            })
-        }
 
         if context.hasPlaybackInfo {
             items.append(.separator)

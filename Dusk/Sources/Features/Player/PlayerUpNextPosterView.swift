@@ -108,7 +108,9 @@ struct PlayerUpNextPosterView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityAddTraits(.isButton)
+            #if os(iOS)
             .accessibilityHint("Swipe down to dismiss")
+            #endif
             .accessibilityAction(named: "Dismiss", onDismiss)
         #endif
     }

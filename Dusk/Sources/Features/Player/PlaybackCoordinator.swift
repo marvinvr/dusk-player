@@ -385,8 +385,13 @@ final class PlaybackCoordinator {
         return MediaItemID(serverID: activePlaybackServerID, itemID: itemID)
     }
 
+    /// Never on the Mac: its app has no Group Activities entitlement.
     var canSharePlayCurrentPlayback: Bool {
+        #if os(macOS)
+        false
+        #else
         activeItemDetails != nil && activeLiveTVContext == nil && activePlaybackServerID != nil
+        #endif
     }
 
     var currentSharePlayActivity: DuskWatchTogetherActivity? {

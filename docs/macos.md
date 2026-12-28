@@ -57,8 +57,10 @@ test installs override it on the command line only (see Local test install).
   `macos-arm64_x86_64` slice (`aarch64-apple-darwin` + `x86_64-apple-darwin`,
   lipo'd).
 - **Signing.** The project builds ad-hoc (`CODE_SIGN_IDENTITY = -`, no team)
-  with App Sandbox, network client + server (DV7 loopback proxy) and
-  user-selected read-only files (`Dusk/Support/Dusk-macOS.entitlements`).
+  with App Sandbox and network client + server (DV7 loopback proxy)
+  (`Dusk/Support/Dusk-macOS.entitlements`). No user-selected-files
+  entitlement: Dusk has no open/save panel and accepts no dropped files, and
+  Show in Finder only reveals files in its own container.
   Hardened runtime is off in the project on purpose: with no Team ID its
   library validation refuses the embedded VLCKit. `scripts/testflight.sh`
   turns it on for the Mac App Store archive (`ENABLE_HARDENED_RUNTIME = YES`
@@ -239,14 +241,18 @@ TestFlight build are still ahead.
   survives a switch, its scroll position and view model don't (Home reloads
   when you come back).
 - **Downloads** use a foreground `URLSession` on macOS: a download stops when
-  the app quits.
+  the app quits. Settings › Downloads has the same Wi-Fi Only switch as iOS
+  (on by default); on the Mac it matters on a hotspot or in Low Data Mode.
 - **Alternate app icons are Dock-only** (no Mac API): `NSApplication.applicationIconImage`
   while Dusk runs; Finder and the Dock after quitting show the default. See
   `docs/supporter.md`.
 - **Compiled out on macOS:** in-app Safari (links open
-  in the browser), AirPlay route picker, iOS touch/keyboard bridges,
+  in the browser), the iOS AirPlay control (the Mac player has its own route
+  picker), iOS touch/keyboard bridges,
   orientation, Always Play in Landscape, VLC PiP, AVAudioSession handling,
   the launch splash, the tab shells/More, Top Shelf.
+- **No SharePlay on the Mac**: the app has no Group Activities entitlement, so
+  the player never offers it (`PlaybackCoordinator.canSharePlayCurrentPlayback`).
 - **No macOS unit-test target** yet (DuskTests is iOS/tvOS-hosted).
 - **Hardened runtime off** for ad-hoc builds (see Signing); on only in the
   testflight.sh archive, which has not been launched yet.

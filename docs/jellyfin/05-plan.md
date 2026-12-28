@@ -692,9 +692,6 @@ gate unchanged.
     - Plex's library tab also has genre, actor/director, Start Watching and
       Rediscover rows; Jellyfin has the five above (04 §11).
     - The Next Up dismiss store is per device, not per account.
-    - Settings › Home › Hidden Rows still says "Other Plex apps hide these
-      rows too." and names Plex in its errors (feature file, not this
-      package's).
     - Continue Watching on Home costs `/UserViews`, one Resume per library,
       one Next Up per TV library and one dating query; not timed on a large
       server.

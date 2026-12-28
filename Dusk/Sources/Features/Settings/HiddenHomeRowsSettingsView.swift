@@ -12,7 +12,7 @@ struct HiddenHomeRowsSettingsView: View {
     @Environment(MediaService.self) private var media
     @State private var viewModel: HiddenHomeRowsSettingsViewModel?
 
-    static let footerText = "Other Plex apps hide these rows too."
+    static let footerText = "Other apps that use your server hide these rows too."
     static let emptyText = "Only rows from servers you own can be hidden here."
 
     var body: some View {
@@ -157,7 +157,7 @@ final class HiddenHomeRowsSettingsViewModel {
         var id: String { library.id }
     }
 
-    static let loadErrorMessage = "Couldn't load your Home rows from Plex."
+    static let loadErrorMessage = "Couldn't load your Home rows from your server."
     static func saveErrorMessage(product: String) -> String {
         "Couldn't save the change to your \(product) server."
     }
