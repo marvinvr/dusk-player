@@ -23,7 +23,7 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// A decoder or converter could not run: `truehd` (VLCKit could not open
     /// it), `dv7_conversion` (Dolby Vision 7 → 8.1 failed mid-stream) or
     /// `videotoolbox` (libvlc's hardware video decoder gave up mid-play;
-    /// `count`: failures on the item, `position_min`).
+    /// `count`: failures on the item).
     case decoderFailed = "decoder_failed"
     /// The engine dropped frames above the threshold
     /// (`DroppedFrameThreshold`). `count`: dropped frames, bucketed. With a
@@ -31,10 +31,9 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// (`VLCVideoDegradationWatchdog`); `count` is then the frames dropped in
     /// its window.
     case droppedFrames = "dropped_frames"
-    /// What VLCKit's video put on the glass went off cadence, or its vsync
-    /// pacer slipped (`VideoPresentationCadence.swift`). `surface`,
-    /// `refresh_hz`, `position_min`; recoveries add `cadence` and `count` =
-    /// off-cadence frames in the 6 s window, slips `count` = slips on the item.
+    /// What VLCKit's video put on the glass went off cadence
+    /// (`VideoPresentationCadence.swift`). `surface`, `refresh_hz`, `cadence`
+    /// and `count` = off-cadence frames in the 6 s window.
     case pictureCadence = "picture_cadence"
     /// The automatic delivery ladder moved a failed session to another rung.
     /// `reason` names the rung.
@@ -100,8 +99,6 @@ enum AnalyticsErrorReason: String, Sendable {
     case cadenceReseekRepeat = "cadence_reseek_repeat"
     /// Paced presents went off cadence anyway: pacing is off for the item.
     case pacedCadenceReseek = "paced_cadence_reseek"
-    /// The pacer deliberately slipped one refresh (TestFlight/debug only).
-    case pacerSlip = "pacer_slip"
     // engine_fallback
     case av1ServerStream = "av1_server_stream"
     case dolbyVision7ConversionRetry = "dv7_conversion_retry"
@@ -356,14 +353,6 @@ struct AnalyticsErrorReport: Sendable, Equatable {
     var count: Int?
     /// `playback_stream_error` only.
     var outcome: AnalyticsStreamOutcome?
-    /// Playback position when it happened, in whole minutes
-    /// (`AnalyticsErrorSanitizer.positionMinutes`). `dropped_frames` and
-    /// `playback_stall_recovery`, to see whether they cluster in time.
-    var positionMinutes: Int?
-    /// Gates `position_min` on the wire. Debug and TestFlight only
-    /// (`BuildChannel.isTestFlight`). Tests set this to cover both sides;
-    /// production leaves the default.
-    var includesPositionMinutes = BuildChannel.isTestFlight
     /// `major.minor.patch` of the media server involved, when known.
     var serverVersion: String?
     /// `picture_cadence` only: which VLCKit surface, the panel refresh in
@@ -478,11 +467,6 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         if let httpStatus { result["http_status"] = .int(httpStatus) }
         if let count { result["count"] = .int(AnalyticsErrorSanitizer.bucket(count)) }
         put("outcome", outcome?.rawValue)
-        // Whole-minute position is a TestFlight/debug diagnostic. App Store
-        // builds omit it. `includesPositionMinutes` is the injectable gate.
-        if includesPositionMinutes, let positionMinutes {
-            result["position_min"] = .int(positionMinutes)
-        }
         put("server_version", serverVersion)
         put("surface", surface?.rawValue)
         if let refreshHz { result["refresh_hz"] = .int(refreshHz) }
@@ -507,8 +491,8 @@ struct AnalyticsErrorReport: Sendable, Equatable {
         put("surface", AnalyticsErrorSanitizer.surface(diagnostics.surface))
         put("scan", AnalyticsErrorSanitizer.scan(diagnostics.scan))
         put("fps", AnalyticsErrorSanitizer.frameRate(diagnostics.frameRate))
-        // Time since the item opened, not where in it: all builds.
-        if let minutes = AnalyticsErrorSanitizer.positionMinutes(diagnostics.secondsSinceOpen) {
+        // Time since the item opened, not where in it.
+        if let minutes = AnalyticsErrorSanitizer.wholeMinutes(diagnostics.secondsSinceOpen) {
             result["open_min"] = .int(minutes)
         }
         if let lost = diagnostics.lostFramesLastMinute {
@@ -759,8 +743,6 @@ enum AnalyticsErrorSanitizer {
         return unique.isEmpty ? nil : unique.joined(separator: ",")
     }
 
-    /// Counts are bucketed so they describe magnitude, not a fingerprint.
-    /// Whole minutes into the item, capped at 600 (10 h).
     /// Whole Hz for the refresh rates a panel runs at (23.976 → 24, 59.94 →
     /// 60); anything else is left out.
     static func refreshHz(period: TimeInterval?) -> Int? {
@@ -769,11 +751,13 @@ enum AnalyticsErrorSanitizer {
         return [24, 25, 30, 48, 50, 60, 100, 120].contains(hz) ? hz : nil
     }
 
-    static func positionMinutes(_ seconds: TimeInterval?) -> Int? {
+    /// Whole minutes, capped at 600 (10 h).
+    static func wholeMinutes(_ seconds: TimeInterval?) -> Int? {
         guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
         return min(Int(seconds / 60), 600)
     }
 
+    /// Counts are bucketed so they describe magnitude, not a fingerprint.
     static func bucket(_ count: Int) -> Int {
         switch count {
         case ..<0: 0
@@ -920,12 +904,10 @@ enum ErrorReporter {
         reason: AnalyticsErrorReason? = nil,
         error: (any Error)? = nil,
         engine: PlaybackEngineType? = nil,
-        count: Int? = nil,
-        position: TimeInterval? = nil
+        count: Int? = nil
     ) {
         var report = AnalyticsErrorReport(category, reason: reason, error: error, count: count)
         report.media.engine = engine.map(AnalyticsErrorSanitizer.engine)
-        report.positionMinutes = AnalyticsErrorSanitizer.positionMinutes(position)
         self.report(report)
     }
 }

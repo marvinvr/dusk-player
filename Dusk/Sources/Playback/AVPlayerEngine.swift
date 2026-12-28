@@ -1589,7 +1589,7 @@ final class AVPlayerEngine: NSObject, PlaybackEngine {
                 if !self.didReportDroppedFrames,
                    DroppedFrameThreshold.isExceeded(dropped: dropped, watchedSeconds: watched) {
                     self.didReportDroppedFrames = true
-                    ErrorReporter.report(.droppedFrames, engine: .avPlayer, count: dropped, position: self.currentTime)
+                    ErrorReporter.report(.droppedFrames, engine: .avPlayer, count: dropped)
                 }
             }
         }
