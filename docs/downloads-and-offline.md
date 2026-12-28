@@ -664,7 +664,7 @@ details. It only starts downloads; pause and delete stay in Downloads.
 `MainTabView` shows the Downloads tab when records exist, and always in the
 iOS offline fallback (including its native empty state).
 `SettingsIOSView` owns Download Quality (source-version resolution), Wi-Fi Only, concurrency, storage reserve, usage,
-manual sync, and delete-all. `MediaDetailDestinationView` passes managers into
+manual sync, and delete-all; `MacSettingsView` has the same on the Mac. `MediaDetailDestinationView` passes managers into
 detail view models and marks routes from Downloads with
 `prefersOfflineAvailability`.
 

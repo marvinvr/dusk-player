@@ -114,7 +114,7 @@ struct PlexTitleEntityQuery: EntityStringQuery {
 struct PlayTitleIntent: AppIntent {
     static let title: LocalizedStringResource = "Play Movie or Show"
     static let description = IntentDescription(
-        "Plays a movie, or the next episode of a show, from your Plex libraries."
+        "Plays a movie, or the next episode of a show, from your libraries."
     )
     #if os(tvOS)
     static let supportedModes: IntentModes = .foreground(.immediate)
@@ -151,7 +151,7 @@ struct PlayTitleIntent: AppIntent {
 struct PlayInDuskIntent: PlayVideoIntent {
     static let title: LocalizedStringResource = "Play in Dusk"
     static let description = IntentDescription(
-        "Finds a movie or show in your Plex libraries by name and plays it."
+        "Finds a movie or show in your libraries by name and plays it."
     )
     static let supportedCategories: [VideoCategory] = [.movies, .tv]
 

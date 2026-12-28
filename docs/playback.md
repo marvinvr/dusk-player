@@ -1240,6 +1240,7 @@ Same ladder, same acceptance rules; only the request differs
   worker resolves Plex playback. It drains the latest activity, never republishes
   an incoming item's local metadata, and cannot commit an engine after its
   session is left/replaced. Repeated attachment of an unchanged session is ignored.
+- The Mac app never offers SharePlay (no Group Activities entitlement).
 - SharePlay lives in the player gear menu on iOS/iPadOS. The tvOS play bar has
   no SharePlay control; an Apple TV only joins a session started elsewhere.
   The action checks `GroupStateObserver`: an eligible

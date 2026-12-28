@@ -24,6 +24,12 @@ struct PlaylistsRootContent: View {
 
     private let horizontalPadding: CGFloat = DuskPosterMetrics.gridHorizontalPadding
 
+    #if os(macOS)
+    private static let emptyMessage = "Right-click any movie or episode and choose Add to Playlist."
+    #else
+    private static let emptyMessage = "Long-press any movie or episode and choose Add to Playlist."
+    #endif
+
     private var store: PlaylistStore { media.playlists }
     private var actions: PlaylistActions { PlaylistActions(media: media) }
 
@@ -43,7 +49,7 @@ struct PlaylistsRootContent: View {
                     FeatureEmptyStateView(
                         systemImage: LibraryKind.playlists.systemImage,
                         title: "No playlists",
-                        message: "Long-press any movie or episode and choose Add to Playlist."
+                        message: Self.emptyMessage
                     )
                     .padding(.horizontal, 24)
                 }

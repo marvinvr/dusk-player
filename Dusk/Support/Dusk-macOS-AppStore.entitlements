@@ -10,8 +10,6 @@
 	<!-- The Dolby Vision 7 -> 8.1 loopback HLS proxy listens on 127.0.0.1. -->
 	<key>com.apple.security.network.server</key>
 	<true/>
-	<key>com.apple.security.files.user-selected.read-only</key>
-	<true/>
 	<!-- IPTV resume points (IPTVResumeStore). Mac App Store archives only
 	     (scripts/testflight.sh); local ad-hoc builds use Dusk-macOS.entitlements. -->
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>

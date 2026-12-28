@@ -178,7 +178,7 @@ private struct MacGeneralSettingsPane: View {
                 }
                 MacSettingsSheetRow(
                     title: "Hidden Rows",
-                    summary: "Choose which of Plex’s rows appear on Home."
+                    summary: "Choose which of your server’s rows appear on Home."
                 ) {
                     HiddenHomeRowsSettingsView()
                 }
@@ -400,7 +400,7 @@ private struct MacLibrariesSettingsPane: View {
                     title: "IPTV Sources",
                     summary: Self.join(
                         SettingsSupport.iptvSourcesSummary(iptvService.sources.count),
-                        "IPTV channels shown beside Plex Live TV."
+                        "IPTV channels shown beside your server’s Live TV."
                     )
                 ) {
                     IPTVSourcesSettingsView()
@@ -430,7 +430,6 @@ private struct MacDownloadsSettingsPane: View {
         @Bindable var preferences = preferences
 
         MacSettingsPane(height: 520) {
-            // No Wi-Fi Only on the Mac: there's no cellular network to avoid.
             Section {
                 Picker(selection: $preferences.downloadMaxResolution) {
                     ForEach(MaxResolution.allCases) { resolution in
@@ -440,6 +439,7 @@ private struct MacDownloadsSettingsPane: View {
                     Text("Download Quality")
                     Text("Which version is downloaded when a title has several.")
                 }
+                Toggle("Wi-Fi Only", isOn: $preferences.downloadsWifiOnly)
                 Picker("Simultaneous Downloads", selection: $preferences.maximumActiveDownloads) {
                     ForEach(DownloadConcurrency.allCases) { concurrency in
                         Text(concurrency.displayName).tag(concurrency)
@@ -471,8 +471,8 @@ private struct MacDownloadsSettingsPane: View {
                     } label: {
                         Text("Pending Watch Sync")
                         Text(offlinePlaybackSyncManager.pendingSyncCount == 1
-                            ? "1 change waiting for Plex"
-                            : "\(offlinePlaybackSyncManager.pendingSyncCount) changes waiting for Plex")
+                            ? "1 change waiting for your server"
+                            : "\(offlinePlaybackSyncManager.pendingSyncCount) changes waiting for your server")
                     }
                 }
                 LabeledContent {
@@ -642,7 +642,7 @@ private struct MacAccountSettingsPane: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                MacSettingsFooter("Nothing about your library, your server, what you watch or what you search for is ever included.")
+                MacSettingsFooter(SettingsSupport.privacyContentsText)
             }
         }
         .task {
