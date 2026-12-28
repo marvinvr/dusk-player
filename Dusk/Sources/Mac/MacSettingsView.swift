@@ -642,7 +642,7 @@ private struct MacAccountSettingsPane: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                MacSettingsFooter(SettingsSupport.privacyContentsText)
+                MacSettingsFooter(SettingsSupport.macPrivacyFooterText)
             }
         }
         .task {

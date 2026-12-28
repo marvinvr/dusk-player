@@ -38,10 +38,11 @@ enum SettingsSupport {
 
     static let homeFooterText = "Personalized shelves are recommendations from Dusk, not Plex."
     static let homeAdvancedFooterText = "Swaps the large artwork at the top of Home for a Continue Watching row."
-    /// What analytics never and may contain (docs/analytics.md). The Mac's
-    /// toggle row already says what is sent, so its footer is only this.
-    static let privacyContentsText = "Titles, your server’s address, and what you watch or search for are never included. Error reports can include the server version and the format (codec, resolution) of a file that failed."
-    static let privacyFooterText = "Sends anonymous events and error reports. \(privacyContentsText)"
+    /// What analytics can and never does contain (docs/analytics.md). The
+    /// Mac's toggle row already says what is sent.
+    private static let privacyContents = "can include your server’s version and a failed file’s codec and resolution, but never titles, your server’s address, or what you watch or search for."
+    static let privacyFooterText = "Sends anonymous events and error reports, which \(privacyContents)"
+    static let macPrivacyFooterText = "This \(privacyContents)"
     static let supporterFooterText = "Supporting unlocks alternate app icons, and subscribing adds four exclusive ones."
     static let githubURL = URL(string: "https://github.com/marvinvr/dusk-player")!
     static let redditURL = URL(string: "https://www.reddit.com/r/DuskPlayer/")!
