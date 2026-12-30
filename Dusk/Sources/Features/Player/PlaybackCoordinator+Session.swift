@@ -991,10 +991,6 @@ extension PlaybackCoordinator {
             return
         }
         guard preset != debugInfo.qualityPreset || audioStreamID != nil else { return }
-        guard debugInfo.availableQualityPresets.contains(preset) else {
-            presentQualitySwitchError("Choose a quality below the original stream.")
-            return
-        }
 
         isSwitchingQuality = true
         qualitySwitchError = nil
@@ -1166,11 +1162,7 @@ extension PlaybackCoordinator {
             return
         }
 
-        guard let preset = debugInfo.availableQualityPresets.first(where: { !$0.isOriginal }) else {
-            presentQualitySwitchError("No transcode quality is available for this item.")
-            return
-        }
-
+        let preset = PlaybackQualityPreset.audioFallback(for: debugInfo.media)
         playbackSessionLogger.notice(
             "Switching to server transcode for locally undecodable audio (streamID \(streamID ?? "default", privacy: .public), preset \(preset.displayName, privacy: .public))"
         )

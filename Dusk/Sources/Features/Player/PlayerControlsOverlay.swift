@@ -83,8 +83,7 @@ struct PlayerControlsOverlay: View {
             subtitleControlTitle: subtitleControlTitle,
             audioControlTitle: audioControlTitle,
             qualityControlTitle: qualityControlTitle,
-            selectedQualityPreset: debugInfo?.qualityPreset ?? .original,
-            availableQualityPresets: debugInfo?.availableQualityPresets ?? [.original],
+            qualityMenu: debugInfo?.qualityMenu,
             hasPlaybackInfo: debugInfo != nil,
             canDownloadSubtitles: media.canDownloadSubtitles(
                 serverID: playback.activePlaybackServerID
@@ -205,7 +204,7 @@ struct PlayerControlsOverlay: View {
             if case .airPlay = debugInfo.decision { return "AirPlay" }
             return viewModel.isLiveTV ? "Live" : "Unavailable Offline"
         }
-        return debugInfo.qualityPreset.displayName
+        return debugInfo.qualityMenu.currentTitle
     }
 }
 
@@ -218,8 +217,7 @@ struct PlayerControlsContext {
     let subtitleControlTitle: String
     let audioControlTitle: String
     let qualityControlTitle: String
-    let selectedQualityPreset: PlaybackQualityPreset
-    let availableQualityPresets: [PlaybackQualityPreset]
+    let qualityMenu: PlaybackQualityMenu?
     let hasPlaybackInfo: Bool
     /// Whether the session may install a sidecar subtitle from Plex's
     /// OpenSubtitles search (server owner, non-restricted user, not Live TV).

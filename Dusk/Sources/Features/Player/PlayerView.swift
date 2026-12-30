@@ -1003,25 +1003,22 @@ private struct PlayerSessionView: View {
         }
         #endif
         .sheet(isPresented: $vm.showQualityPicker) {
-            PlayerSelectionSheet(
-                title: "Quality",
-                headerText: (debugInfo?.currentVideoQuality(live: viewModel.engine.currentVideoQuality)
-                    ?? viewModel.engine.currentVideoQuality)?.summary.map { "Playing \($0)" },
-                items: debugInfo?.availableQualityPresets ?? [.original],
-                selectedID: debugInfo?.qualityPreset.id,
-                itemTitle: \.displayName,
-                itemSubtitle: \.detailTitle,
-                onSelect: { item in
-                    guard let item else { return }
-                    viewModel.showQualityPicker = false
-                    Task {
-                        await playback.switchQuality(to: item)
+            if let menu = debugInfo?.qualityMenu {
+                PlayerQualitySheet(
+                    menu: menu,
+                    headerText: (debugInfo?.currentVideoQuality(live: viewModel.engine.currentVideoQuality)
+                        ?? viewModel.engine.currentVideoQuality)?.summary.map { "Playing \($0)" },
+                    onSelect: { preset in
+                        viewModel.showQualityPicker = false
+                        Task {
+                            await playback.switchQuality(to: preset)
+                        }
+                    },
+                    onDismiss: {
+                        viewModel.showQualityPicker = false
                     }
-                },
-                onDismiss: {
-                    viewModel.showQualityPicker = false
-                }
-            )
+                )
+            }
         }
         .sheet(isPresented: $vm.showSubtitlePicker) {
             PlayerSelectionSheet(

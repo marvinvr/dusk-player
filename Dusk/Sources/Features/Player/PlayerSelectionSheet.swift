@@ -32,87 +32,136 @@ struct PlayerSelectionSheet<Item: Identifiable, Footer: View>: View {
 
                 footer()
             }
-            .duskScrollContentBackgroundHidden()
-            .background(Color.duskBackground)
-            .duskNavigationTitle(title)
-            .duskNavigationBarTitleDisplayModeInline()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done", action: onDismiss)
-                        .duskSuppressTVOSButtonChrome()
-                }
-            }
+            .playerSheetPage(title: title)
+            .playerSheetDoneButton(onDismiss)
         }
-        // iPad form sheets at .medium are too short for the Audio sheet's
-        // offset row; start them full height there.
-        .presentationDetents(Self.detents)
-        .presentationBackground(Color.duskBackground)
-        .playerSheetHorizontalSystemBars()
-    }
-
-    private static var detents: Set<PresentationDetent> {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large]
-        #else
-        [.medium]
-        #endif
+        .playerSheetPresentation()
     }
 
     @ViewBuilder
     private var rows: some View {
         if allowsDeselection {
-            Button {
+            PlayerSelectionRow(title: deselectionTitle, isSelected: selectedID == nil) {
                 onSelect(nil)
-            } label: {
-                pickerRow(
-                    title: deselectionTitle,
-                    subtitle: nil,
-                    isSelected: selectedID == nil
-                )
             }
-            .listRowBackground(Color.duskSurface)
-            .duskSuppressTVOSButtonChrome()
         }
 
         ForEach(items) { item in
-            Button {
+            PlayerSelectionRow(
+                title: item[keyPath: itemTitle],
+                subtitle: item[keyPath: itemSubtitle],
+                isSelected: selectedID == item.id
+            ) {
                 onSelect(item)
-            } label: {
-                pickerRow(
-                    title: item[keyPath: itemTitle],
-                    subtitle: item[keyPath: itemSubtitle],
-                    isSelected: selectedID == item.id
-                )
-            }
-            .listRowBackground(Color.duskSurface)
-            .duskSuppressTVOSButtonChrome()
-        }
-    }
-
-    private func pickerRow(title: String, subtitle: String?, isSelected: Bool) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .duskFont(tvOnly: DuskFont.TV.rowTitle)
-                    .foregroundStyle(Color.duskTextPrimary)
-
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(DuskFont.caption(ios: .caption))
-                        .foregroundStyle(Color.duskTextSecondary)
-                }
-            }
-
-            Spacer()
-
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(DuskFont.glyphSmall(ios: .caption.weight(.bold)))
-                    .foregroundStyle(Color.duskTextPrimary)
             }
         }
     }
 }
+
+private struct PlayerSelectionRow: View {
+    let title: String
+    var subtitle: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .duskFont(tvOnly: DuskFont.TV.rowTitle)
+                        .foregroundStyle(Color.duskTextPrimary)
+
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(DuskFont.caption(ios: .caption))
+                            .foregroundStyle(Color.duskTextSecondary)
+                    }
+                }
+
+                Spacer()
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(DuskFont.glyphSmall(ios: .caption.weight(.bold)))
+                        .foregroundStyle(Color.duskTextPrimary)
+                }
+            }
+        }
+        .listRowBackground(Color.duskSurface)
+        .duskSuppressTVOSButtonChrome()
+    }
+}
+
+#if !os(tvOS)
+/// The Quality picker: one row per resolution, with every preset and bitrate
+/// one step further under Advanced.
+struct PlayerQualitySheet: View {
+    let menu: PlaybackQualityMenu
+    let headerText: String?
+    let onSelect: (PlaybackQualityPreset) -> Void
+    let onDismiss: () -> Void
+    @State private var path: [Page]
+
+    private enum Page { case advanced }
+
+    init(
+        menu: PlaybackQualityMenu,
+        headerText: String?,
+        onSelect: @escaping (PlaybackQualityPreset) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.menu = menu
+        self.headerText = headerText
+        self.onSelect = onSelect
+        self.onDismiss = onDismiss
+        _path = State(initialValue: menu.opensAdvanced ? [.advanced] : [])
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                Section {
+                    ForEach(menu.options) { option in
+                        PlayerSelectionRow(
+                            title: option.title,
+                            subtitle: option.subtitle,
+                            isSelected: option.id == menu.selectedOptionID
+                        ) {
+                            onSelect(option.preset)
+                        }
+                    }
+
+                    NavigationLink("Advanced", value: Page.advanced)
+                        .foregroundStyle(Color.duskTextPrimary)
+                        .listRowBackground(Color.duskSurface)
+                } header: {
+                    if let headerText {
+                        Text(headerText)
+                            .textCase(nil)
+                            .foregroundStyle(Color.duskTextSecondary)
+                    }
+                }
+            }
+            .playerSheetPage(title: "Quality")
+            .playerSheetDoneButton(onDismiss)
+            .navigationDestination(for: Page.self) { _ in
+                List(PlaybackQualityPreset.displayOrder) { preset in
+                    PlayerSelectionRow(
+                        title: preset.displayName,
+                        subtitle: preset.detailTitle,
+                        isSelected: preset == menu.selected
+                    ) {
+                        onSelect(preset)
+                    }
+                }
+                .playerSheetPage(title: "Advanced")
+            }
+        }
+        .playerSheetPresentation()
+    }
+}
+#endif
 
 extension PlayerSelectionSheet where Footer == EmptyView {
     init(
@@ -144,6 +193,36 @@ extension PlayerSelectionSheet where Footer == EmptyView {
 }
 
 private extension View {
+    func playerSheetPage(title: String) -> some View {
+        duskScrollContentBackgroundHidden()
+            .background(Color.duskBackground)
+            .duskNavigationTitle(title)
+            .duskNavigationBarTitleDisplayModeInline()
+    }
+
+    func playerSheetDoneButton(_ action: @escaping () -> Void) -> some View {
+        toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Done", action: action)
+                    .duskSuppressTVOSButtonChrome()
+            }
+        }
+    }
+
+    func playerSheetPresentation() -> some View {
+        // iPad form sheets at .medium are too short for the Audio sheet's
+        // offset row; start them full height there.
+        #if os(iOS)
+        let detents: Set<PresentationDetent> =
+            UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large]
+        #else
+        let detents: Set<PresentationDetent> = [.medium]
+        #endif
+        return presentationDetents(detents)
+            .presentationBackground(Color.duskBackground)
+            .playerSheetHorizontalSystemBars()
+    }
+
     /// iPhone Duo's cover display: a sheet over the player otherwise brings the
     /// vertical bar back, an empty ~80pt strip down one side of the picker
     /// (the player itself opts out, see `playerHorizontalSystemBars`). The

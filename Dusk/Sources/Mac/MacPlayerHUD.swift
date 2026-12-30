@@ -503,18 +503,31 @@ struct MacPlayerHUD: View {
             }))
         }
 
-        if context.hasQualityControl {
-            let selected = context.selectedQualityPreset
+        if context.hasQualityControl, let menu = context.qualityMenu {
+            func action(_ preset: PlaybackQualityPreset, title: String, subtitle: String?, isOn: Bool) -> MacPlayerMenuItem {
+                .action(title, subtitle: subtitle, isOn: isOn) {
+                    guard preset != context.qualityMenu?.selected else { return }
+                    Task { await playback.switchQuality(to: preset) }
+                }
+            }
             items.append(.submenu(
                 "Quality",
-                subtitle: selected.displayName,
+                subtitle: menu.currentTitle,
                 isEnabled: context.canSelectQuality && !context.isChangingQuality,
-                context.availableQualityPresets.map { preset in
-                    .action(preset.displayName, subtitle: preset.detailTitle, isOn: preset == selected) {
-                        guard preset != context.selectedQualityPreset else { return }
-                        Task { await playback.switchQuality(to: preset) }
-                    }
-                }
+                menu.options.map { option in
+                    action(
+                        option.preset, title: option.title, subtitle: option.subtitle,
+                        isOn: option.id == menu.selectedOptionID
+                    )
+                } + [
+                    .separator,
+                    .submenu("Advanced", PlaybackQualityPreset.displayOrder.map { preset in
+                        action(
+                            preset, title: preset.displayName, subtitle: preset.detailTitle,
+                            isOn: preset == menu.selected
+                        )
+                    }),
+                ]
             ))
         }
 

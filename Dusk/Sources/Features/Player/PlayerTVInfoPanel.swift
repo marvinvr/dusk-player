@@ -18,6 +18,8 @@ struct PlayerTVInfoPanel: View {
     let onClose: () -> Void
 
     @FocusState private var focusedRow: String?
+    /// The Quality tab shows every preset instead of the basic list.
+    @State private var showsAdvancedQuality = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,7 +52,17 @@ struct PlayerTVInfoPanel: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: PlayerTVHUDLayout.panelCornerRadius, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 32, y: 12)
-        .onExitCommand(perform: onClose)
+        .onExitCommand {
+            // Back from an Advanced quality row returns to the basic list.
+            if showsAdvancedQuality, focusedRow?.hasPrefix(Self.advancedQualityRowPrefix) == true {
+                showAdvancedQuality(false, focusing: Self.advancedQualityRowID)
+            } else {
+                onClose()
+            }
+        }
+        .onChange(of: controller.panelTab, initial: true) {
+            showsAdvancedQuality = context.qualityMenu?.opensAdvanced == true
+        }
         .onAppear {
             // The panel's first focusable view does not exist yet on the pass
             // that mounts it; yielding once lets the focus engine see it.
@@ -468,22 +480,64 @@ struct PlayerTVInfoPanel: View {
 
         if !context.canSelectQuality {
             emptyRow(context.qualityControlTitle)
-        } else {
-            ForEach(context.availableQualityPresets) { preset in
-                panelRow(
-                    id: "quality.\(preset.id)",
-                    title: preset.displayName,
-                    subtitle: preset.detailTitle,
-                    isSelected: context.selectedQualityPreset == preset,
-                    isDisabled: context.isChangingQuality
-                ) {
-                    guard context.selectedQualityPreset != preset else { return }
-                    onClose()
-                    Task {
-                        await playback.switchQuality(to: preset)
+        } else if let menu = context.qualityMenu {
+            // One eager stack: moving focus between the two lists needs the
+            // target row to exist, which a lazy row off screen does not.
+            VStack(alignment: .leading, spacing: PlayerTVHUDLayout.panelRowSpacing) {
+                if showsAdvancedQuality {
+                    ForEach(PlaybackQualityPreset.displayOrder) { preset in
+                        qualityRow(
+                            preset,
+                            id: Self.advancedQualityRowPrefix + preset.id,
+                            title: preset.displayName,
+                            subtitle: preset.detailTitle,
+                            isSelected: preset == menu.selected
+                        )
+                    }
+                } else {
+                    ForEach(menu.options) { option in
+                        qualityRow(
+                            option.preset,
+                            id: "quality.\(option.id)",
+                            title: option.title,
+                            subtitle: option.subtitle,
+                            isSelected: option.id == menu.selectedOptionID
+                        )
+                    }
+                    panelRow(id: Self.advancedQualityRowID, title: "Advanced", isDisabled: context.isChangingQuality) {
+                        showAdvancedQuality(true, focusing: Self.advancedQualityRowPrefix + menu.selected.id)
                     }
                 }
             }
+        }
+    }
+
+    private static let advancedQualityRowID = "quality.advanced"
+    private static let advancedQualityRowPrefix = "qualityAdvanced."
+
+    private func qualityRow(
+        _ preset: PlaybackQualityPreset,
+        id: String,
+        title: String,
+        subtitle: String?,
+        isSelected: Bool
+    ) -> some View {
+        panelRow(
+            id: id, title: title, subtitle: subtitle, isSelected: isSelected, isDisabled: context.isChangingQuality
+        ) {
+            guard context.qualityMenu?.selected != preset else { return }
+            onClose()
+            Task {
+                await playback.switchQuality(to: preset)
+            }
+        }
+    }
+
+    private func showAdvancedQuality(_ isAdvanced: Bool, focusing rowID: String) {
+        showsAdvancedQuality = isAdvanced
+        Task { @MainActor in
+            await Task.yield()
+            focusedRow = rowID
         }
     }
 

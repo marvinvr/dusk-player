@@ -1287,9 +1287,19 @@ Same ladder, same acceptance rules; only the request differs
 - Quality is in the player gear menu on iOS and the Quality tab of the tvOS
   settings panel. `Original` means the
   current media version direct-plays; non-original presets manually request
-  Plex HLS transcoding. Transcode choices are filtered against the active
-  original media version so the menu only offers presets below its resolution
-  and bitrate.
+  Plex HLS transcoding.
+- `PlaybackQualityMenu` builds the choices. The basic list names resolutions
+  only: the original as the source's own ("4K", subtitle "Original"), then one
+  preset per lower resolution (1080p 8, 720p 3, 480p 1.5 Mbps, or the highest
+  smaller preset below the source's bitrate). Advanced lists every preset with
+  its bitrate, also above the source: the server takes the size and bitrate as
+  a limit. An Advanced choice marks its resolution's basic row; without one
+  the picker opens on Advanced.
+- `MediaVersion.resolutionHeight` is the resolution class, from width and
+  height (1920×800 is 1080p, 3840×1600 is 4K, 1440×1080 is 1080p).
+- `PlaybackQualityPreset.audioFallback(for:)` picks the preset for converting
+  undecodable audio, never above the source's resolution. Don't take it from
+  the basic list, which starts one resolution lower.
 - `PlaybackCoordinator.switchQuality(to:)` snapshots the current engine time,
   asks `MediaService.transcodeURL(...)` for `/video/:/transcode/universal/decision`
   and `/video/:/transcode/universal/start.m3u8`, swaps the engine/source, and
