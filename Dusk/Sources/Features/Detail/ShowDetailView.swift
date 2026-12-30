@@ -329,8 +329,8 @@ struct ShowDetailView: View {
                                 width: layout.posterWidth,
                                 availabilityBadge: viewModel.seasonAvailabilityBadge(season),
                                 isDimmed: viewModel.isSeasonUnavailableOffline(season),
-                                isWatched: season.isFullyWatched,
-                                unwatchedCount: seasonCardUnwatchedBadge(season)
+                                unwatchedCount: seasonCardUnwatchedBadge(season),
+                                watchBadge: season.posterWatchBadge
                             ) {
                                 seasonContextMenu(season)
                             }

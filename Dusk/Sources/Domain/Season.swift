@@ -40,7 +40,7 @@ extension Season {
     }
 
     /// Episodes still to watch in a partially watched season; nil for a season
-    /// that is unwatched or fully watched (those get no badge / a checkmark).
+    /// that is unwatched or fully watched (those get no count).
     var unwatchedEpisodeCount: Int? {
         guard isPartiallyWatched, let total = episodeCount, let viewed = watchedEpisodeCount else { return nil }
         return total - viewed

@@ -26,13 +26,12 @@ struct PosterNavigationCard<ContextMenuContent: View>: View {
     var showsPlayOverlay = false
     var availabilityBadge: String? = nil
     var isDimmed = false
-    var isWatched = false
     /// See `PosterCardText.unwatchedCount`.
     var unwatchedCount: Int? = nil
     /// The artwork is an unwatched episode's own still; see `spoilerBlur`.
     var isUnwatchedEpisodeImage = false
-    /// See `PosterCard.showsWatchedBadge`.
-    var showsWatchedBadge = false
+    /// See `PosterArtwork.watchBadge`.
+    var watchBadge: PosterWatchBadge? = nil
     /// The item behind `route`, when known; see `tvQuickPlay(route:item:)`.
     var playbackItem: MediaItem? = nil
     /// See `PosterArtwork.placeholderTitle`.
@@ -61,7 +60,7 @@ struct PosterNavigationCard<ContextMenuContent: View>: View {
                     availabilityBadge: availabilityBadge,
                     isDimmed: isDimmed,
                     placeholderTitle: artworkPlaceholderTitle,
-                    showsWatchedBadge: showsWatchedBadge
+                    watchBadge: watchBadge
                 )
                 .contentShape(.contextMenuPreview, artworkShape)
             }
@@ -77,7 +76,6 @@ struct PosterNavigationCard<ContextMenuContent: View>: View {
                 title: title,
                 subtitle: subtitle,
                 width: width,
-                isWatched: isWatched && !showsWatchedBadge,
                 unwatchedCount: unwatchedCount
             )
         }
@@ -97,10 +95,9 @@ struct PosterNavigationCard<ContextMenuContent: View>: View {
                 availabilityBadge: availabilityBadge,
                 isDimmed: isDimmed,
                 isUnwatchedEpisodeImage: isUnwatchedEpisodeImage,
-                isWatched: isWatched,
                 unwatchedCount: unwatchedCount,
                 artworkPlaceholderTitle: artworkPlaceholderTitle,
-                showsWatchedBadge: showsWatchedBadge
+                watchBadge: watchBadge
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -133,8 +130,7 @@ extension PosterNavigationCard where ContextMenuContent == EmptyView {
         imageAspectRatio: CGFloat = 2.0 / 3.0,
         showsPlayOverlay: Bool = false,
         availabilityBadge: String? = nil,
-        isDimmed: Bool = false,
-        isWatched: Bool = false
+        isDimmed: Bool = false
     ) {
         self.route = route
         self.imageURL = imageURL
@@ -146,7 +142,6 @@ extension PosterNavigationCard where ContextMenuContent == EmptyView {
         self.showsPlayOverlay = showsPlayOverlay
         self.availabilityBadge = availabilityBadge
         self.isDimmed = isDimmed
-        self.isWatched = isWatched
         self.contextMenuContent = { EmptyView() }
     }
 }
@@ -165,9 +160,8 @@ struct PosterActionCard<ContextMenuContent: View>: View {
     var availabilityBadge: String? = nil
     var isDimmed = false
     var isUnwatchedEpisodeImage = false
-    var isWatched = false
-    /// See `PosterCard.showsWatchedBadge`.
-    var showsWatchedBadge = false
+    /// See `PosterArtwork.watchBadge`.
+    var watchBadge: PosterWatchBadge? = nil
     @ViewBuilder let contextMenuContent: () -> ContextMenuContent
     #if os(tvOS)
     @FocusState private var isFocused: Bool
@@ -192,7 +186,7 @@ struct PosterActionCard<ContextMenuContent: View>: View {
                     availabilityBadge: availabilityBadge,
                     isDimmed: isDimmed,
                     isUnwatchedEpisodeImage: isUnwatchedEpisodeImage,
-                    showsWatchedBadge: showsWatchedBadge
+                    watchBadge: watchBadge
                 )
                 .contentShape(.contextMenuPreview, artworkShape)
             }
@@ -207,8 +201,7 @@ struct PosterActionCard<ContextMenuContent: View>: View {
             PosterCardText(
                 title: title,
                 subtitle: subtitle,
-                width: width,
-                isWatched: isWatched && !showsWatchedBadge
+                width: width
             )
         }
         .frame(width: width, alignment: .topLeading)
@@ -227,8 +220,7 @@ struct PosterActionCard<ContextMenuContent: View>: View {
                 availabilityBadge: availabilityBadge,
                 isDimmed: isDimmed,
                 isUnwatchedEpisodeImage: isUnwatchedEpisodeImage,
-                isWatched: isWatched,
-                showsWatchedBadge: showsWatchedBadge
+                watchBadge: watchBadge
             )
         }
         .buttonStyle(.plain)

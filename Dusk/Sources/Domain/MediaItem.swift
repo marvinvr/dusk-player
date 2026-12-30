@@ -93,6 +93,9 @@ extension MediaItem: Hashable {
         lhs.id == rhs.id &&
         lhs.resumeOffsetMs == rhs.resumeOffsetMs &&
         lhs.playCount == rhs.playCount &&
+        // A show can go from 3 to 4 watched episodes with nothing else changed.
+        lhs.episodeCount == rhs.episodeCount &&
+        lhs.watchedEpisodeCount == rhs.watchedEpisodeCount &&
         lhs.duration == rhs.duration
     }
 

@@ -22,9 +22,9 @@ extension MediaItem {
         MediaTextFormatter.progress(durationMs: duration, offsetMs: resumeOffsetMs)
     }
 
-    /// The quiet checkmark under a poster card: a played movie, episode or
-    /// clip, or a show/season with every episode watched. Same rule as the
-    /// season cards, so a row of mixed items marks them all alike.
+    /// A played movie, episode or clip, or a show/season with every episode
+    /// watched. Folder rows mark it with a checkmark; posters use
+    /// `posterWatchBadge`.
     var posterIsWatched: Bool {
         switch type {
         case .movie, .episode, .clip, .show, .season:
@@ -34,15 +34,17 @@ extension MediaItem {
         }
     }
 
-    /// A played movie, episode or clip carries `WatchedBadge` on its artwork
-    /// in place of the subtitle checkmark. Shows and seasons keep the quiet
-    /// checkmark (and `UnwatchedCountBadge`) under the card.
-    var posterShowsWatchedBadge: Bool {
+    /// The `WatchedBadge` on the item's artwork: a played movie, episode or
+    /// clip, a fully watched show/season, or a partly watched one with its
+    /// share of watched episodes.
+    var posterWatchBadge: PosterWatchBadge? {
         switch type {
         case .movie, .episode, .clip:
-            return isWatched
+            return isWatched ? .watched : nil
+        case .show, .season:
+            return PosterWatchBadge(watchedEpisodes: watchedEpisodeCount, totalEpisodes: episodeCount)
         default:
-            return false
+            return nil
         }
     }
 
@@ -196,5 +198,12 @@ extension MediaItem {
 extension Collection where Element == MediaItem {
     var isAllClips: Bool {
         !isEmpty && allSatisfy(\.isClip)
+    }
+}
+
+extension Season {
+    /// Same rule as `MediaItem.posterWatchBadge`.
+    var posterWatchBadge: PosterWatchBadge? {
+        PosterWatchBadge(watchedEpisodes: watchedEpisodeCount, totalEpisodes: episodeCount)
     }
 }

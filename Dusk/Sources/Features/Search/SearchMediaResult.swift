@@ -49,14 +49,8 @@ enum SearchMediaResult: Identifiable {
         return item.posterProgress
     }
 
-    var isWatched: Bool {
-        guard case .plex(let item) = self else { return false }
-        return item.posterIsWatched
-    }
-
-    var showsWatchedBadge: Bool {
-        guard case .plex(let item) = self else { return false }
-        return item.posterShowsWatchedBadge
+    var watchBadge: PosterWatchBadge? {
+        plexItem?.posterWatchBadge
     }
 
     var isClip: Bool {

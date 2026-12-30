@@ -55,6 +55,49 @@ struct PosterWatchStateTests {
         #expect(!(try item(["type": "episode", "leafCount": 1, "viewedLeafCount": 1])).isWatched)
         #expect(try item(["type": "movie", "viewCount": 3]).isWatched)
     }
+
+    @Test("Badge: full, partial or none, by type")
+    func badgeRule() throws {
+        for type in ["show", "season"] {
+            let full = try item(["type": type, "leafCount": 10, "viewedLeafCount": 10])
+            #expect(full.posterWatchBadge == .watched, "\(type)")
+            let partial = try item(["type": type, "viewCount": 3, "leafCount": 10, "viewedLeafCount": 3])
+            #expect(partial.posterWatchBadge == .partlyWatched(episodes: 3, of: 10), "\(type)")
+            #expect(try item(["type": type, "leafCount": 10, "viewedLeafCount": 0]).posterWatchBadge == nil, "\(type)")
+            // No counts from the server: nothing to claim.
+            #expect(try item(["type": type, "viewCount": 3]).posterWatchBadge == nil, "\(type)")
+            #expect(try item(["type": type, "leafCount": 10]).posterWatchBadge == nil, "\(type)")
+            #expect(try item(["type": type, "leafCount": 0, "viewedLeafCount": 0]).posterWatchBadge == nil, "\(type)")
+        }
+        #expect(try item(["type": "movie", "viewCount": 1]).posterWatchBadge == .watched)
+        #expect(try item(["type": "episode", "duration": 600_000, "viewOffset": 150_000]).posterWatchBadge == nil)
+        #expect(try item(["type": "collection", "viewCount": 3]).posterWatchBadge == nil)
+    }
+
+    @Test("Badge share, arc length and label")
+    func badgeShare() throws {
+        let partial = try #require(PosterWatchBadge(watchedEpisodes: 3, totalEpisodes: 10))
+        #expect(partial.share == 0.3)
+        #expect(partial.accessibilityLabel == "3 of 10 episodes watched")
+        // More watched than counted still reads as watched.
+        let full = try #require(PosterWatchBadge(watchedEpisodes: 11, totalEpisodes: 10))
+        #expect(full == .watched)
+        #expect(full.share == nil)
+        #expect(full.accessibilityLabel == "Watched")
+
+        #expect(WatchedBadge.arcLength(share: 0.3) == 0.3)
+        // The first of many episodes shows, and the last one missing leaves a gap.
+        #expect(WatchedBadge.arcLength(share: 1.0 / 200) == 0.05)
+        #expect(WatchedBadge.arcLength(share: 199.0 / 200) == 0.93)
+    }
+
+    @Test("One more watched episode makes a different item")
+    func equalityFollowsCounts() throws {
+        let before = try item(["type": "show", "leafCount": 10, "viewedLeafCount": 3])
+        let after = try item(["type": "show", "leafCount": 10, "viewedLeafCount": 4])
+        #expect(before != after)
+        #expect(before == (try item(["type": "show", "leafCount": 10, "viewedLeafCount": 3])))
+    }
 }
 
 /// Continue Watching hero and compact-row menus (`HomeItemContextMenu`).

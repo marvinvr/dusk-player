@@ -548,7 +548,7 @@ private struct SeasonEpisodePosterArtwork: View {
             imageAspectRatio: 16.0 / 9.0,
             showsPlayOverlay: showsPlayOverlay,
             isUnwatchedEpisodeImage: isUnwatchedEpisodeImage,
-            showsWatchedBadge: isWatched
+            watchBadge: isWatched ? .watched : nil
         )
         .opacity(isUnavailableOffline ? 0.46 : 1)
     }

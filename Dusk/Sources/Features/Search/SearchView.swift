@@ -257,8 +257,7 @@ private extension SearchRootContent {
                                     width: width,
                                     imageAspectRatio: aspectRatio,
                                     availabilityBadge: vm.availabilityBadge(for: item),
-                                    isWatched: item.isWatched,
-                                    showsWatchedBadge: item.showsWatchedBadge,
+                                    watchBadge: item.watchBadge,
                                     playbackItem: item.plexItem,
                                     artworkPlaceholderTitle: item.title
                                 ) {
@@ -355,8 +354,7 @@ private extension SearchRootContent {
                                             width: activeLayout.posterWidth,
                                             imageAspectRatio: aspectRatio,
                                             availabilityBadge: vm.availabilityBadge(for: item),
-                                            isWatched: item.isWatched,
-                                            showsWatchedBadge: item.showsWatchedBadge,
+                                            watchBadge: item.watchBadge,
                                             playbackItem: item.plexItem,
                                             artworkPlaceholderTitle: item.title
                                         ) {

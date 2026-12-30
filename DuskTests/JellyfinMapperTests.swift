@@ -263,6 +263,20 @@ struct JellyfinMapperTests {
         #expect(season.parentID == "4eb7e22c1653ab565cf44daa4176ca56")
     }
 
+    @Test("show badge from the unplayed count, or from Played alone")
+    func showBadge() throws {
+        func badge(_ fields: String) throws -> PosterWatchBadge? {
+            let dto = try JellyfinJSON.decode(JellyfinItemDTO.self, from: Data(#"{"Id": "AB", "Type": "Series", \#(fields)}"#.utf8))
+            return JellyfinItemMapper.map(dto, serverID: nil).posterWatchBadge
+        }
+        #expect(try badge(#""RecursiveItemCount": 10, "UserData": {"UnplayedItemCount": 7}"#) == .partlyWatched(episodes: 3, of: 10))
+        #expect(try badge(#""RecursiveItemCount": 10, "UserData": {"UnplayedItemCount": 0, "Played": true}"#) == .watched)
+        #expect(try badge(#""RecursiveItemCount": 10, "UserData": {"Played": true}"#) == .watched)
+        #expect(try badge(#""RecursiveItemCount": 10, "UserData": {"UnplayedItemCount": 10}"#) == nil)
+        #expect(try badge(#""RecursiveItemCount": 10"#) == nil)
+        #expect(try badge(#""UserData": {"UnplayedItemCount": 7}"#) == nil)
+    }
+
     @Test("ids are normalised and stamped with the server")
     func ids() throws {
         let episode = JellyfinItemMapper.mapEpisode(try item("item-the-office-s01e01"),

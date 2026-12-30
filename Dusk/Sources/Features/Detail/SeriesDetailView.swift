@@ -1049,7 +1049,7 @@ private struct SeriesEpisodeCard: View {
                     // `episodeImageURL` only falls back to the show poster
                     // when the episode has no still of its own.
                     isUnwatchedEpisodeImage: !isWatched && episode.thumb != nil,
-                    showsWatchedBadge: isWatched
+                    watchBadge: isWatched ? .watched : nil
                 )
                 .opacity(isUnavailableOffline ? 0.46 : 1)
                 .contentShape(.contextMenuPreview, artworkShape)

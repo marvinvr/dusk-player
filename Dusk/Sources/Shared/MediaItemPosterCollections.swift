@@ -108,9 +108,8 @@ struct MediaItemPosterCarouselSection<ContextMenuContent: View>: View {
                     progress: progress(item),
                     width: posterWidth,
                     imageAspectRatio: imageAspectRatio,
-                    isWatched: item.posterIsWatched,
                     isUnwatchedEpisodeImage: isUnwatchedEpisodeImage(item),
-                    showsWatchedBadge: item.posterShowsWatchedBadge,
+                    watchBadge: item.posterWatchBadge,
                     playbackItem: item
                 ) {
                     contextMenuContent(item)
@@ -197,8 +196,7 @@ struct MediaItemActionCarouselSection<ContextMenuContent: View>: View {
                     imageAspectRatio: imageAspectRatio,
                     showsPlayOverlay: true,
                     isUnwatchedEpisodeImage: isUnwatchedEpisodeImage(item),
-                    isWatched: item.posterIsWatched,
-                    showsWatchedBadge: item.posterShowsWatchedBadge
+                    watchBadge: item.posterWatchBadge
                 ) {
                     contextMenuContent(item)
                 }
@@ -351,8 +349,7 @@ struct MediaItemPosterGrid<ContextMenuContent: View>: View {
             progress: progress(item),
             width: layout.posterWidth,
             imageAspectRatio: imageAspectRatio,
-            isWatched: item.posterIsWatched,
-            showsWatchedBadge: item.posterShowsWatchedBadge,
+            watchBadge: item.posterWatchBadge,
             playbackItem: item
         ) {
             contextMenuContent(item)

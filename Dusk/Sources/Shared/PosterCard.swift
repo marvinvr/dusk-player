@@ -18,9 +18,9 @@ struct PosterArtwork: View {
     /// every URL failed), so a card is never just an empty square. Not shown
     /// while an image is still loading.
     var placeholderTitle: String? = nil
-    /// A watched movie, episode or video: the checkmark badge in the
-    /// top-trailing corner (`WatchedBadge`). See `MediaItem.posterShowsWatchedBadge`.
-    var showsWatchedBadge: Bool = false
+    /// The checkmark badge in the top-trailing corner (`WatchedBadge`); nil
+    /// shows none. See `MediaItem.posterWatchBadge`.
+    var watchBadge: PosterWatchBadge? = nil
 
     @Environment(\.blursUnwatchedEpisodes) private var blursUnwatchedEpisodes
     #if os(macOS)
@@ -80,8 +80,8 @@ struct PosterArtwork: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if showsWatchedBadge, availabilityBadge?.isEmpty ?? true {
-                WatchedBadge(isOnPoster: !isHorizontalArtwork)
+            if let watchBadge, availabilityBadge?.isEmpty ?? true {
+                WatchedBadge(state: watchBadge, isOnPoster: !isHorizontalArtwork)
                     .padding(WatchedBadge.inset)
             }
         }
@@ -250,11 +250,44 @@ struct PosterArtwork: View {
 
 // MARK: - Watched badge
 
-/// The watched mark on a movie, episode or video's artwork: a white
-/// checkmark on a dark glass disc, inset from the top-trailing corner. Dark
-/// glass with a hairline rim and a soft shadow keeps it legible on bright
-/// and dark art alike; no colour, per STYLE.md.
+/// What `WatchedBadge` says about an item: watched, or, for a show or season,
+/// how many of its episodes are.
+enum PosterWatchBadge: Hashable, Sendable {
+    case watched
+    case partlyWatched(episodes: Int, of: Int)
+
+    /// A show or season's badge from the server's episode counts. Nil when
+    /// nothing is watched or a count is missing.
+    init?(watchedEpisodes: Int?, totalEpisodes: Int?) {
+        guard let watchedEpisodes, let totalEpisodes, totalEpisodes > 0, watchedEpisodes > 0 else { return nil }
+        self = watchedEpisodes >= totalEpisodes
+            ? .watched
+            : .partlyWatched(episodes: watchedEpisodes, of: totalEpisodes)
+    }
+
+    /// Watched share of the episodes, 0...1; nil once fully watched.
+    var share: Double? {
+        switch self {
+        case .watched: nil
+        case .partlyWatched(let episodes, let total): Double(episodes) / Double(total)
+        }
+    }
+
+    var accessibilityLabel: String {
+        switch self {
+        case .watched: "Watched"
+        case .partlyWatched(let episodes, let total): "\(episodes) of \(total) episodes watched"
+        }
+    }
+}
+
+/// The watched mark on a poster or still: a white checkmark on a dark glass
+/// disc, inset from the top-trailing corner. Dark glass with a hairline rim
+/// and a soft shadow keeps it legible on bright and dark art alike; no colour,
+/// per STYLE.md. A partly watched show or season adds a white arc along the
+/// rim, clockwise from the top, as long as its watched share.
 struct WatchedBadge: View {
+    var state: PosterWatchBadge = .watched
     /// On a 2:3 poster rather than a 16:9 still. tvOS posters are narrower
     /// than its episode stills, so they take a smaller badge.
     var isOnPoster = false
@@ -291,9 +324,33 @@ struct WatchedBadge: View {
                     .environment(\.colorScheme, .dark)
             }
             .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+            .overlay {
+                if let share = state.share {
+                    Circle()
+                        .inset(by: arcInset + arcWidth / 2)
+                        .trim(from: 0, to: Self.arcLength(share: share))
+                        .stroke(Color.white, style: StrokeStyle(lineWidth: arcWidth, lineCap: .butt))
+                        .rotationEffect(.degrees(-90))
+                }
+            }
             .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
             .accessibilityElement()
-            .accessibilityLabel("Watched")
+            .accessibilityLabel(state.accessibilityLabel)
+    }
+
+    private var arcWidth: CGFloat {
+        diameter * 0.09
+    }
+
+    /// Keeps a dark edge outside the arc, so it doesn't run into white artwork.
+    private var arcInset: CGFloat {
+        diameter * 0.04
+    }
+
+    /// The drawn part of the rim. One episode of a long show still leaves a
+    /// visible start, and one missing episode a visible gap.
+    static func arcLength(share: Double) -> Double {
+        min(max(share, 0.05), 0.93)
     }
 }
 
@@ -375,12 +432,8 @@ struct PosterCardText: View {
     let title: String
     var subtitle: String?
     var width: CGFloat = 130
-    /// Adds a small checkmark to the subtitle line (a watched episode, a fully
-    /// watched season). Deliberately quiet: same colour and size as the
-    /// subtitle, so a fully watched row doesn't turn into a wall of badges.
-    var isWatched: Bool = false
-    /// Episodes left in a partially watched season, drawn in the checkmark's
-    /// slot and at its size (`UnwatchedCountBadge`). Nil shows nothing.
+    /// Episodes left in a partially watched season, drawn beside the subtitle
+    /// at its size (`UnwatchedCountBadge`). Nil shows nothing.
     var unwatchedCount: Int? = nil
     #if os(macOS)
     @Environment(\.macUIPosterTitleLines) private var macTitleLines
@@ -444,19 +497,14 @@ struct PosterCardText: View {
     @ViewBuilder
     private var subtitleRow: some View {
         let subtitle = subtitle?.nilIfEmpty
-        if subtitle != nil || isWatched || unwatchedCount != nil {
+        if subtitle != nil || unwatchedCount != nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if let subtitle {
                     Text(subtitle)
                         .lineLimit(1)
                 }
 
-                if isWatched {
-                    Image(systemName: "checkmark")
-                        .imageScale(.small)
-                        .fontWeight(.semibold)
-                        .accessibilityLabel("Watched")
-                } else if let unwatchedCount {
+                if let unwatchedCount {
                     UnwatchedCountBadge(count: unwatchedCount)
                         .fontWeight(.semibold)
                 }
@@ -487,11 +535,10 @@ struct PosterCard: View {
     var availabilityBadge: String? = nil
     var isDimmed: Bool = false
     var isUnwatchedEpisodeImage: Bool = false
-    var isWatched: Bool = false
     var unwatchedCount: Int? = nil
     var artworkPlaceholderTitle: String? = nil
-    /// Draws `WatchedBadge` on the artwork instead of the subtitle checkmark.
-    var showsWatchedBadge: Bool = false
+    /// See `PosterArtwork.watchBadge`.
+    var watchBadge: PosterWatchBadge? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -506,14 +553,13 @@ struct PosterCard: View {
                 isDimmed: isDimmed,
                 isUnwatchedEpisodeImage: isUnwatchedEpisodeImage,
                 placeholderTitle: artworkPlaceholderTitle,
-                showsWatchedBadge: showsWatchedBadge
+                watchBadge: watchBadge
             )
 
             PosterCardText(
                 title: title,
                 subtitle: subtitle,
                 width: width,
-                isWatched: isWatched && !showsWatchedBadge,
                 unwatchedCount: unwatchedCount
             )
         }
@@ -522,11 +568,9 @@ struct PosterCard: View {
 }
 
 /// The unwatched-episode count of a partially watched season: the system's
-/// numbered circle symbol, so it takes the watched checkmark's font and colour
-/// from the caller and sits in exactly the same slot. Callers leave out the
-/// checkmark's `.imageScale(.small)`: a filled circle at that scale reads
-/// smaller than the open checkmark stroke and its digit gets illegible. The
-/// symbols stop at 50; longer seasons get the number in a matching capsule.
+/// numbered circle symbol, so it takes its font and colour from the text
+/// beside it. Callers leave out `.imageScale(.small)`: the digit gets
+/// illegible at that scale. The symbols stop at 50; longer seasons get the number in a matching capsule.
 struct UnwatchedCountBadge: View {
     let count: Int
 

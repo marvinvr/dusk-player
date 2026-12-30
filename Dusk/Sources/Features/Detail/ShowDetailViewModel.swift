@@ -247,8 +247,8 @@ final class ShowDetailViewModel {
             }
         }
 
-        // Fully watched seasons show a checkmark next to the title instead of a
-        // full progress bar, so suppress the bar once everything has been viewed.
+        // Fully watched seasons show the watched badge instead of a full
+        // progress bar, so suppress the bar once everything has been viewed.
         guard let total = season.episodeCount,
               let viewed = season.watchedEpisodeCount,
               total > 0,

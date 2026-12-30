@@ -38,7 +38,7 @@ struct HomeWatchlistShelf: View {
                 subtitle: item.hubPosterSubtitle,
                 progress: item.posterProgress,
                 width: width,
-                isWatched: item.posterIsWatched
+                watchBadge: item.posterWatchBadge
             ) {
                 MediaItemContextMenuContent(
                     item: item,

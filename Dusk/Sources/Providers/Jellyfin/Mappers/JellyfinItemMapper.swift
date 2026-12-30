@@ -307,12 +307,15 @@ enum JellyfinItemMapper {
     }
 
     /// Shows: `RecursiveItemCount` episodes. Seasons: the same, or
-    /// `ChildCount`. Watched = total − `UserData.UnplayedItemCount` (02 §6).
+    /// `ChildCount`. Watched = total − `UserData.UnplayedItemCount` (02 §6),
+    /// or all of them when only `Played` says so.
     static func episodeCounts(_ dto: JellyfinItemDTO, kind: MediaKind) -> (episodes: Int?, watched: Int?) {
         guard kind == .show || kind == .season else { return (nil, nil) }
         let total = dto.recursiveItemCount ?? (kind == .season ? dto.childCount : nil)
         guard let total else { return (nil, nil) }
-        guard let unplayed = dto.userData?.unplayedItemCount else { return (total, nil) }
+        guard let unplayed = dto.userData?.unplayedItemCount else {
+            return (total, dto.userData?.played == true ? total : nil)
+        }
         return (total, max(0, total - unplayed))
     }
 

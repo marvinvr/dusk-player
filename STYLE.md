@@ -195,15 +195,17 @@ poster** on every platform. Action buttons use the **native Liquid Glass** style
   primary on the other tvOS detail pages. Movie, Show, Season,
   and Episode all expose a watched toggle; Show/Season mark the whole show/season.
 
-**Watched state stays neutral.** A watched movie, episode or video carries
-`WatchedBadge` on its artwork: a white checkmark on a dark glass disc, inset
-from the top-trailing corner (no colour). A fully watched show or season keeps
-a small checkmark in the card's subtitle colour instead. Partially watched
-items show only the neutral white-on-dark progress bar of `PosterArtwork`;
-unwatched items show nothing. A partially
-watched **season** also gets its unwatched-episode count as the system
-`N.circle.fill` symbol in the checkmark's slot, at its size and colour
-(`UnwatchedCountBadge`), so it never adds clutter. "Show More"
+**Watched state stays neutral.** A watched movie, episode, video, show or
+season carries `WatchedBadge` on its artwork: a white checkmark on a dark glass
+disc, inset from the top-trailing corner (no colour), never a checkmark beside
+the title. A partially watched show or season carries the same badge with a
+solid white arc on its faint rim, clockwise from the top, as long as the
+watched share of its episodes. Partially watched movies, episodes and videos
+show only the neutral white-on-dark progress bar of `PosterArtwork`; unwatched
+items show nothing. A partially watched **season** card on iOS also gets its
+unwatched-episode count as the system `N.circle.fill` symbol beside the
+subtitle, at its size and colour (`UnwatchedCountBadge`). The tvOS season pills
+have no artwork, so they keep the small checkmark and count. "Show More"
 is plain `primary` text on iOS; tvOS has no Show More button: a truncated
 synopsis is itself focusable (neutral platter, no tint) and Select opens the
 full text.
