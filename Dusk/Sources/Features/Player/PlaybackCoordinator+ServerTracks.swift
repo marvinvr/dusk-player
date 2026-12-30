@@ -18,8 +18,9 @@ extension PlaybackCoordinator {
 
     /// HLS contains only the server-selected streams. Rebuild it for track
     /// changes (including bitmap burn-in and Off), retaining manual quality.
-    /// AV1 decoder fallback uses the same flow with uncapped conversion.
-    func rebuildServerStreamSession(reason: String) async {
+    /// AV1 decoder fallback uses the same flow with uncapped conversion, and
+    /// `inOriginalQuality` leaves a manual quality for the uncapped stream.
+    func rebuildServerStreamSession(reason: String, inOriginalQuality: Bool = false) async {
         guard !didFinalizeCurrentSession, !activePlaybackUsesLocalDownload,
               !isSwitchingQuality,
               let details = activeItemDetails, let debugInfo, let itemID,
@@ -32,7 +33,8 @@ extension PlaybackCoordinator {
         let serverID = activePlaybackServerID
         let position = max(0, engine?.currentTime ?? playbackSource?.startPosition ?? TimeInterval(lastReportedTimeMs) / 1000.0)
         let wasPlaying = engine?.state != .paused
-        let playbackDecision: PlaybackDecision = isPlexServerStreamSession ? debugInfo.decision : .serverStream
+        let playbackDecision: PlaybackDecision = isPlexServerStreamSession && !inOriginalQuality
+            ? debugInfo.decision : .serverStream
         let engineType: PlaybackEngineType = isPlexServerStreamSession ? debugInfo.engine : .avPlayer
         // A stutter transcode stays one when a track change rebuilds it.
         let isStutterTranscode = stutterTranscodeAttemptID == debugInfo.attemptID
@@ -42,7 +44,7 @@ extension PlaybackCoordinator {
                 subtitleStreamID: activeSubtitleStreamID ?? "0", serverID: serverID
             )
             let result: ServerStream
-            if case let .transcode(preset) = debugInfo.decision {
+            if case let .transcode(preset) = playbackDecision {
                 result = try await media.transcodeURL(
                     itemID: itemID, mediaIndex: mediaIndex, preset: preset,
                     sessionIdentifier: activePlaybackSessionIdentifier ?? UUID().uuidString,
@@ -71,7 +73,9 @@ extension PlaybackCoordinator {
                     activeAudioStreamID = previousSelection.audioStreamID
                     activeSubtitleStreamID = previousSelection.subtitleStreamID
                 }
-                presentQualitySwitchError("Plex could not prepare the selected tracks.")
+                presentQualitySwitchError(inOriginalQuality
+                    ? "Couldn’t switch to the original quality."
+                    : "Plex could not prepare the selected tracks.")
                 return
             }
             if let previous = activeTranscodeSessionID {

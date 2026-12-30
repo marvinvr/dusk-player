@@ -277,6 +277,64 @@ struct PlaybackFallbackTests {
         #expect(playback.debugInfo?.engine == .avPlayer)
     }
 
+    /// The Atmos remux (HDR needs an HDR display, which a simulator is not),
+    /// direct play when the server declines it, and the server stream of a
+    /// file no engine plays.
+    @Test(arguments: [
+        (#""bitDepth":8,"colorTrc":"bt709""#, "plex.invalid", PlaybackDecision.spatialAudio),
+        (#""bitDepth":8,"colorTrc":"bt709""#, "refuse.plex.invalid", .directPlay),
+        (#""DOVIPresent":true,"DOVIProfile":5,"DOVIBLCompatID":0"#, "video-transcode.plex.invalid", .serverStream),
+    ])
+    func originalAfterAConversionMatchesAFreshStart(
+        videoFields: String, host: String, expected: PlaybackDecision
+    ) async throws {
+        func session() throws -> PlaybackCoordinator {
+            let (playback, _) = try failedHDRRemux(
+                host: host, protocolClass: HDRRemuxDecisionProtocol.self, videoFields: videoFields
+            )
+            playback.rememberedQualityStore.defaults = try #require(UserDefaults(suiteName: "PlaybackFallbackTests"))
+            playback.rememberedQualityStore.remember(.original)
+            return playback
+        }
+        let fresh = try session()
+        defer { fresh.engine?.stop(); fresh.cancelDirectPlayFallbackWatch() }
+        let attemptID = UUID()
+        fresh.currentPlaybackAttemptID = attemptID
+        _ = await fresh.startPlaybackSession(
+            id: MediaItemID(serverID: "hdr-server", itemID: "1"),
+            startPositionOverride: 77, resumeOffsetMilliseconds: nil, selectedMediaID: nil,
+            attemptID: attemptID, preparedDetails: fresh.activeItemDetails
+        )
+
+        let playback = try session()
+        defer { playback.engine?.stop(); playback.cancelDirectPlayFallbackWatch() }
+        let info = try #require(playback.debugInfo)
+        playback.debugInfo = PlaybackDebugInfo(
+            title: "HDR", engine: .avPlayer, decision: .transcode(.p720_3Mbps), media: info.media, part: info.part,
+            attemptID: UUID(), resolverReason: "Converted", sanitizedPlaybackURL: info.sanitizedPlaybackURL
+        )
+        let engine = FailedPlaybackEngine(state: .paused)
+        engine.currentTime = 77
+        playback.engine = engine
+        await playback.chooseQuality(.original)
+
+        #expect(playback.debugInfo?.decision == expected)
+        #expect(playback.debugInfo?.decision == fresh.debugInfo?.decision)
+        #expect(playback.debugInfo?.engine == fresh.debugInfo?.engine)
+        #expect(playback.playbackSource?.url.path == fresh.playbackSource?.url.path)
+        // A server stream names the live tracks where a fresh start leaves
+        // them to the server's selection.
+        let tracks = expected == .serverStream ? [] : ["audioStreamID", "subtitleStreamID"]
+        for name in ["directStream", "directStreamAudio", "maxVideoBitrate"] + tracks {
+            #expect(try fallbackQuery(playback)[name] == fallbackQuery(fresh)[name])
+        }
+        #expect(playback.playbackSource?.startPosition == 77)
+        #expect(playback.playbackSource?.shouldAutoPlay == false)
+        #expect(playback.activeTranscodeSessionID != "failed-remux")
+        #expect(playback.qualitySwitchError == nil)
+        #expect(!playback.isSwitchingQuality)
+    }
+
     private func fallbackQuery(_ playback: PlaybackCoordinator) throws -> [String: String] {
         let url = try #require(playback.playbackSource?.url)
         let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)

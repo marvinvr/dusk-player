@@ -1297,8 +1297,12 @@ Same ladder, same acceptance rules; only the request differs
   plays; an engine error before that restarts the item in the original.
 - Quality is in the player gear menu on iOS and the Quality tab of the tvOS
   settings panel. `Original` means the
-  current media version direct-plays; non-original presets manually request
-  Plex HLS transcoding.
+  stream a fresh start of the current media version gets; non-original presets
+  manually request Plex HLS transcoding.
+- Returning to Original stays in the session (position, pause state, track
+  picks): `switchToOriginalServerStream` makes the startup remux decision
+  (`requestStartupRemux`) and swaps to the HDR/Atmos remux, or to the server
+  stream when the file needs one; otherwise `switchQuality` direct-plays.
 - `PlaybackQualityMenu` builds the choices. The basic list names resolutions
   only: the original as the source's own ("4K", subtitle "Original"), then one
   preset per lower resolution (1080p 8, 720p 3, 480p 1.5 Mbps, or the highest

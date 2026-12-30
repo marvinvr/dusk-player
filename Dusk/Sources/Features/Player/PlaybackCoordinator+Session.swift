@@ -1100,8 +1100,6 @@ extension PlaybackCoordinator {
         }
 
         let media = details.media[mediaIndex]
-        let currentTime = engine?.currentTime ?? playbackSource?.startPosition ?? 0
-        let shouldAutoPlay = engine?.state != .paused
         let attemptID = UUID()
 
         do {
@@ -1113,6 +1111,9 @@ extension PlaybackCoordinator {
             let videoEnhancementRequest: VideoEnhancementRequest
 
             if preset.isOriginal {
+                if await switchToOriginalServerStream(
+                    details: details, itemID: itemID, mediaIndex: mediaIndex, media: media, part: part
+                ) { return }
                 guard let directPlayURL = self.media.directPlayURL(
                     for: part,
                     serverID: activePlaybackServerID
@@ -1206,6 +1207,9 @@ extension PlaybackCoordinator {
                 videoEnhancementRequest = .disabled
             }
 
+            // Read after the server answered: the old stream played on meanwhile.
+            let currentTime = engine?.currentTime ?? playbackSource?.startPosition ?? 0
+            let shouldAutoPlay = engine?.state != .paused
             activateReplacementAttempt(
                 transitionLabel: "switching quality",
                 attemptID: attemptID,

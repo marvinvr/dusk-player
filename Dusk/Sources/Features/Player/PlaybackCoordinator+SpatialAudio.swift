@@ -756,6 +756,106 @@ extension PlaybackCoordinator {
         return true
     }
 
+    /// Original chosen while a converted quality plays: the stream a fresh
+    /// start of the title gets when that is not the file itself (the HDR/Atmos
+    /// remux, or the server stream of a file no engine plays), at the live
+    /// position and with the viewer's own track picks. Returns false when the
+    /// file direct-plays; the caller does that.
+    func switchToOriginalServerStream(
+        details: MediaDetails,
+        itemID: String,
+        mediaIndex: Int,
+        media: MediaVersion,
+        part: MediaPart
+    ) async -> Bool {
+        let requiresServerStream = StreamResolver.evaluate(
+            media: media, forceAVPlayer: preferences.forceAVPlayer, forceVLCKit: preferences.forceVLCKit
+        ).requiresServerTranscode
+        let rememberedTracks = activeShowTrackScope.flatMap { showTrackPreferenceStore.preferences(for: $0) }
+        let chosenAudio = part.streams.first { $0.kind == .audio && $0.id == manuallySelectedAudioStreamID }
+            ?? rememberedTracks?.audioStream(in: part)
+        let audioPick = chosenAudio ?? PlayerViewModel.preferredRemuxAudioStream(
+            inPart: part, preferredLanguage: preferences.defaultAudioLanguage
+        )
+        var subtitleStreamID = StreamResolver.containsAV1(media)
+            ? activeSubtitleStreamID
+            : ShowTrackPreferences.remuxSubtitleStreamID(activeSubtitleStreamID, in: part)
+        if requiresServerStream, !StreamResolver.containsAV1(media),
+           let stream = part.streams.first(where: { $0.kind == .subtitle && $0.id == subtitleStreamID }),
+           !StreamResolver.canRideRemux(subtitle: stream) {
+            subtitleStreamID = nil
+        }
+        let convertsAudio = chosenAudio.map {
+            (StreamResolver.containsAV1(media)
+                ? !StreamResolver.canCopyAV1Audio($0)
+                : !StreamResolver.canCopyIntoRemux(audio: $0)) &&
+                (ShowTrackPreferences.hasHDRVideo(in: part) || PlayerViewModel.isLocallyUndecodableAudioCodec($0.codec))
+        } == true
+        let sessionIdentifier = activePlaybackSessionIdentifier ?? UUID().uuidString
+        activePlaybackSessionIdentifier = sessionIdentifier
+        let expectedPresentationID = playerPresentationID
+        let serverID = activePlaybackServerID
+
+        let (remux, audioStreamID) = await requestStartupRemux(
+            itemID: itemID, mediaIndex: mediaIndex, media: media, part: part,
+            audioPick: audioPick, triesLosslessSibling: chosenAudio == nil,
+            subtitleStreamID: subtitleStreamID, convertsAudio: convertsAudio,
+            restoresServerSelection: chosenAudio == nil && manuallySelectedSubtitleStreamID == nil
+                && rememberedTracks?.hasMatch(in: part) != true,
+            sessionIdentifier: sessionIdentifier, serverID: serverID
+        )
+        guard !Task.isCancelled, !didFinalizeCurrentSession,
+              playerPresentationID == expectedPresentationID, self.itemID == itemID else {
+            if let remux { stopTranscodeSessionInBackground(remux.transcodeSessionID, serverID: serverID) }
+            return true
+        }
+
+        guard let remux else {
+            // VLCKit decodes a hev1 file; a server stream would copy it again.
+            guard requiresServerStream, !StreamResolver.containsHEV1Video(media) else { return false }
+            activeAudioStreamID = audioStreamID
+            activeSubtitleStreamID = subtitleStreamID
+            isSwitchingQuality = false // The rebuild takes it over.
+            await rebuildServerStreamSession(reason: "User selected Original; the file needs a server stream", inOriginalQuality: true)
+            return true
+        }
+
+        if let oldTranscodeSessionID = activeTranscodeSessionID {
+            stopTranscodeSessionInBackground(oldTranscodeSessionID, serverID: serverID)
+        }
+        activeTranscodeSessionID = remux.transcodeSessionID
+        activeAudioStreamID = audioStreamID
+        activeSubtitleStreamID = subtitleStreamID
+        remuxAudioConversion = remux.convertsAudio
+            ? RemuxAudioConversion(
+                audioStreamID: audioStreamID, restoresDolbyAtmos: remux.restoresDolbyAtmos,
+                codec: remux.convertedAudioCodec ?? AudioTarget.surroundEAC3.codec,
+                channels: remux.convertedAudioChannels
+            )
+            : nil
+        // A new remux gets the startup recovery ladder, as on a fresh start.
+        didRemuxReachPlayback = false
+        liveRemuxRecoveryAttempts = 0
+        activateReplacementAttempt(
+            transitionLabel: "returning to the original",
+            attemptID: UUID(),
+            details: details,
+            itemID: itemID,
+            media: media,
+            part: part,
+            playbackURL: remux.url,
+            sanitizedURL: self.media.sanitizedPlaybackURLString(for: remux.url),
+            playbackDecision: .spatialAudio,
+            engineType: .avPlayer,
+            resolverReason: remux.reason,
+            videoEnhancementRequest: .disabled,
+            startPosition: engine?.currentTime ?? playbackSource?.startPosition ?? 0,
+            shouldAutoPlay: engine?.state != .paused,
+            hdrRemuxFallback: remux.fallback
+        )
+        return true
+    }
+
     /// Moves a remux session to plain direct play (the resolver's engine) at
     /// the live position. With `keepsExplicitTracks`, the viewer's current
     /// Plex stream choices are carried over instead of re-running automatic
