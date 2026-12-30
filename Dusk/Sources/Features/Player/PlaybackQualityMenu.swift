@@ -91,7 +91,7 @@ extension MediaVersion {
                 ?? [height, video?.height].compactMap { $0 }.first { $0 > 0 }
         }
         let frameHeight = max(short, long * 9 / 16)
-        return [2160, 1440, 1080, 720, 576, 480, 360, 240].first { frameHeight * 10 >= $0 * 9 } ?? frameHeight
+        return [2160, 1440, 1080, 720, 576, 480, 360, 320, 240].first { frameHeight * 10 >= $0 * 9 } ?? frameHeight
     }
 
     var sourceBitrateKbps: Int? {

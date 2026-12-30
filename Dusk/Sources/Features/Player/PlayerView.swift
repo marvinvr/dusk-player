@@ -1011,7 +1011,7 @@ private struct PlayerSessionView: View {
                     onSelect: { preset in
                         viewModel.showQualityPicker = false
                         Task {
-                            await playback.switchQuality(to: preset)
+                            await playback.chooseQuality(preset)
                         }
                     },
                     onDismiss: {

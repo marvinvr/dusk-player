@@ -485,6 +485,11 @@ extension PlaybackDecision {
         return false
     }
 
+    var qualityPreset: PlaybackQualityPreset? {
+        if case let .transcode(preset) = self { return preset }
+        return nil
+    }
+
     var isSpatialAudio: Bool {
         if case .spatialAudio = self { return true }
         return false
@@ -501,7 +506,7 @@ extension PlaybackDecision {
     }
 }
 
-enum PlaybackQualityPreset: String, CaseIterable, Identifiable, Sendable {
+enum PlaybackQualityPreset: String, CaseIterable, Codable, Identifiable, Sendable {
     case original
     case p1080_20Mbps
     case p1080_12Mbps

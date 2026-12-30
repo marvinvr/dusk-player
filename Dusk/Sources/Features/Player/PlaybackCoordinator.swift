@@ -115,6 +115,7 @@ final class PlaybackCoordinator {
     /// selects an AirPlay route during an active local session.
     var isPreparingAirPlay = false
     @ObservationIgnored var showTrackPreferenceStore = ShowTrackPreferenceStore()
+    @ObservationIgnored var rememberedQualityStore = RememberedPlaybackQualityStore()
     @ObservationIgnored var activeShowTrackScope: ShowTrackPreferenceStore.Scope?
     /// Plex stream selections that must survive local → AirPlay handoffs. Engine
     /// ids are implementation-local, so the player maps them back to these ids.

@@ -525,10 +525,9 @@ struct PlayerTVInfoPanel: View {
         panelRow(
             id: id, title: title, subtitle: subtitle, isSelected: isSelected, isDisabled: context.isChangingQuality
         ) {
-            guard context.qualityMenu?.selected != preset else { return }
-            onClose()
+            if context.qualityMenu?.selected != preset { onClose() }
             Task {
-                await playback.switchQuality(to: preset)
+                await playback.chooseQuality(preset)
             }
         }
     }

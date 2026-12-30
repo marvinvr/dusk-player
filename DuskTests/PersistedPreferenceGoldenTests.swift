@@ -39,6 +39,11 @@ struct PersistedPreferenceGoldenTests {
         #expect(AutoSkipIntroMode.allCases.map(\.rawValue) == ["off", "always", "alwaysExceptFirstEpisode"])
         #expect(PlayerSeekInterval.allCases.map(\.rawValue) == [5, 10, 15, 30, 45, 60])
         #expect(ContinuousPlayCountdown.allCases.map(\.rawValue) == [3, 5, 10, 15])
+        #expect(RememberedPlaybackQualityStore.key == "rememberedPlaybackQuality")
+        #expect(PlaybackQualityPreset.allCases.map(\.rawValue) == [
+            "original", "p1080_20Mbps", "p1080_12Mbps", "p1080_10Mbps", "p1080_8Mbps", "p720_4Mbps",
+            "p720_3Mbps", "p720_2Mbps", "p480_1_5Mbps", "p320_720Kbps", "p240_320Kbps",
+        ])
     }
 
     @Test func appAndDownloadPreferenceRawValues() {

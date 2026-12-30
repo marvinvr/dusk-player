@@ -278,7 +278,8 @@ so the whole live HUD is derived from one instant.
 - The ladder is: direct play → server stream (HLS with `directStream=1`,
   video copied without re-encoding when the profile allows) → error surface.
   It never triggers for local downloads or sessions already on a server
-  stream/transcode, and it must not change the direct-play-first startup rule:
+  stream/transcode (except a remembered quality that never started, see
+  "Manual Transcoding"), and it must not change the direct-play-first startup rule:
   the server rung is entered only on resolver `requiresServerTranscode` or an
   actual direct-play failure. The ladder stays **within one server**; moving to
   another server is the candidate walk above, not a rung.
@@ -1282,8 +1283,18 @@ Same ladder, same acceptance rules; only the request differs
   Group Activities capability enabled in the Apple Developer portal.
 
 ## Manual Transcoding
-- Playback never starts with video transcoding because of a stored quality
-  preference. `maxResolution` only chooses among existing Plex media versions.
+- There is no quality setting. `maxResolution` only chooses among existing
+  Plex media versions.
+- `chooseQuality(_:)`, the menus' entry point, remembers the choice on the
+  device (`RememberedPlaybackQuality`: preset and time) and new playbacks
+  start in it for 24 hours. It is a limit: `startingPreset(for:now:)` converts
+  only a source above 1.5 times the chosen bitrate, or, with the bitrate
+  unknown, one of a higher resolution. Choosing Original forgets it. Automatic
+  switches call `switchQuality(to:)` directly and are never remembered.
+- `startPlaybackSession` asks for the remembered quality ahead of the remux
+  ladder, never for downloads, Live TV or AirPlay. When the server declines it,
+  the original starts as usual. The failure watch stays armed until the stream
+  plays; an engine error before that restarts the item in the original.
 - Quality is in the player gear menu on iOS and the Quality tab of the tvOS
   settings panel. `Original` means the
   current media version direct-plays; non-original presets manually request

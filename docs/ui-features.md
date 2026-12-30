@@ -1794,9 +1794,9 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   itself (StoreKit products, status rules, the iOS/iPadOS prompt schedule, alternate
   icons) is documented in `supporter.md`; tvOS only exposes supporter purchases
   through Settings.
-- Player Quality lives in the in-player gear menu, not global Settings. It is a
-  per-session manual action and must not create a persisted default that starts
-  future sessions transcoded.
+- Player Quality lives in the in-player gear menu, not global Settings. A choice
+  applies to the current title and caps new playbacks for 24 hours (see
+  `playback.md` → "Manual Transcoding"); there is no setting or UI text for it.
 - "Download Subtitles" also lives in the in-player gear menu (iOS item below
   Subtitle Size, tvOS button beside the Subtitles menu), behind
   `PlayerControlsContext.canDownloadSubtitles` — `MediaService.canDownloadSubtitles(serverID:)`

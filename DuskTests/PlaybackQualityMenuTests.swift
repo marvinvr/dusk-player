@@ -31,6 +31,7 @@ struct PlaybackQualityMenuTests {
         (3840, 2160, 2160), (3840, 1600, 2160), (2560, 1440, 1440),
         (1920, 1080, 1080), (1920, 800, 1080), (1440, 1080, 1080), (1080, 1920, 1080),
         (1280, 720, 720), (1280, 534, 720), (720, 576, 576), (720, 480, 480), (640, 360, 360),
+        (568, 320, 320), (426, 240, 240),
     ])
     func resolutionClassCountsWidthAndHeight(width: Int, height: Int, expected: Int) {
         #expect(Self.media(width, height, kbps: nil).resolutionHeight == expected)
@@ -80,5 +81,48 @@ struct PlaybackQualityMenuTests {
         #expect(PlaybackQualityPreset.audioFallback(for: Self.media(1280, 720, kbps: 1_000)) == .p720_2Mbps)
         #expect(PlaybackQualityPreset.audioFallback(for: Self.media(320, 180, kbps: 100)) == .p240_320Kbps)
         #expect(PlaybackQualityPreset.audioFallback(for: Self.media(nil, nil, kbps: 5_000)) == .p720_4Mbps)
+    }
+}
+
+@Suite("Remembered player quality")
+struct RememberedPlaybackQualityTests {
+    private let chosenAt = Date(timeIntervalSince1970: 1_800_000_000)
+    private let hour: TimeInterval = 3_600
+    private var fourK: MediaVersion { PlaybackQualityMenuTests.media(3840, 2160, kbps: 60_000) }
+
+    private func start(_ media: MediaVersion, after hours: Double = 1) -> PlaybackQualityPreset? {
+        RememberedPlaybackQuality(preset: .p720_3Mbps, chosenAt: chosenAt)
+            .startingPreset(for: media, now: chosenAt.addingTimeInterval(hours * hour))
+    }
+
+    @Test func appliesFor24HoursFromTheChoice() {
+        #expect(start(fourK, after: 0) == .p720_3Mbps)
+        #expect(start(fourK, after: 23.9) == .p720_3Mbps)
+        #expect(start(fourK, after: 24) == nil)
+        // A clock set back does not extend it.
+        #expect(start(fourK, after: -1) == nil)
+    }
+
+    @Test func convertsOnlyWhenItSavesEnoughBitrate() {
+        #expect(start(PlaybackQualityMenuTests.media(1280, 720, kbps: 4_000)) == nil)
+        #expect(start(PlaybackQualityMenuTests.media(1280, 720, kbps: 4_500)) == nil)
+        #expect(start(PlaybackQualityMenuTests.media(1280, 720, kbps: 4_501)) == .p720_3Mbps)
+        #expect(start(PlaybackQualityMenuTests.media(720, 480, kbps: 1_500)) == nil)
+    }
+
+    @Test func unknownBitrateComparesTheResolution() {
+        #expect(start(PlaybackQualityMenuTests.media(1920, 800, kbps: nil)) == .p720_3Mbps)
+        #expect(start(PlaybackQualityMenuTests.media(1280, 720, kbps: nil)) == nil)
+        #expect(start(PlaybackQualityMenuTests.media(nil, nil, kbps: nil)) == nil)
+    }
+
+    @Test func originalForgetsTheChoice() throws {
+        let suite = "RememberedPlaybackQualityTests"
+        let store = RememberedPlaybackQualityStore(defaults: try #require(UserDefaults(suiteName: suite)))
+        defer { store.defaults.removePersistentDomain(forName: suite) }
+        store.remember(.p720_3Mbps, now: chosenAt)
+        #expect(store.quality == RememberedPlaybackQuality(preset: .p720_3Mbps, chosenAt: chosenAt))
+        store.remember(.original)
+        #expect(store.quality == nil)
     }
 }

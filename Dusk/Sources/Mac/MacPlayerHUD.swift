@@ -506,8 +506,7 @@ struct MacPlayerHUD: View {
         if context.hasQualityControl, let menu = context.qualityMenu {
             func action(_ preset: PlaybackQualityPreset, title: String, subtitle: String?, isOn: Bool) -> MacPlayerMenuItem {
                 .action(title, subtitle: subtitle, isOn: isOn) {
-                    guard preset != context.qualityMenu?.selected else { return }
-                    Task { await playback.switchQuality(to: preset) }
+                    Task { await playback.chooseQuality(preset) }
                 }
             }
             items.append(.submenu(

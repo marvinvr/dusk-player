@@ -23,8 +23,8 @@ boundaries.
   stored in the Plex account or the Jellyfin user, not in a Dusk-private sync
   store.
 - Playback starts direct when using server-hosted media. Manual transcoding is a
-  per-session player Quality action only; no stored quality setting may start
-  video transcoding automatically. An explicitly selected AirPlay route may use
+  player Quality action; there is no quality setting. The last choice caps new
+  playbacks on the device for 24 hours, then they start direct again. An explicitly selected AirPlay route may use
   Plex HLS to satisfy the receiver's format constraints; this is an output-route
   requirement, not a persisted playback-quality default.
 - SwiftUI UI should be shared where practical and platform-aware where needed.
