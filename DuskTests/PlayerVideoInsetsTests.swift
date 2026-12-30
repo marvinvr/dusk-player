@@ -40,4 +40,18 @@ struct PlayerVideoInsetsTests {
         )
         #expect(insets == EdgeInsets())
     }
+
+    #if os(iOS)
+    @Test func raisedOverlaysSitAboveTheReportedControls() {
+        let inset = PlayerOverlayLayout.raisedBottomInset(controlsTopY: 932, screenBottomY: 1032)
+        #expect(inset == 108)
+        let portrait = PlayerOverlayLayout.raisedBottomInset(controlsTopY: 760, screenBottomY: 874)
+        #expect(portrait == 122)
+    }
+
+    @Test func raisedOverlaysFallBackUntilTheControlsReport() {
+        let inset = PlayerOverlayLayout.raisedBottomInset(controlsTopY: nil, screenBottomY: 1032)
+        #expect(inset == PlayerOverlayLayout.skipMarkerRaisedBottomInset)
+    }
+    #endif
 }

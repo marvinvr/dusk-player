@@ -8,8 +8,7 @@ enum PlayerOverlayLayout {
     static var controlsHorizontalPadding: CGFloat { DuskPosterMetrics.isPad ? 40 : 16 }
     // Bottom-trailing overlays (Skip Intro button, Up Next poster) have two
     // resting heights: low near the screen edge while the HUD is hidden, and
-    // raised above the play bar while the controls are up. Keep the raised
-    // inset in sync with the controls' bottom bar height.
+    // raised above the play bar while the controls are up.
     #if os(tvOS)
     // Derived from the play bar's own geometry so the overlays clear the
     // action row and share the bar's trailing edge (see `PlayerTVHUDLayout`).
@@ -36,7 +35,10 @@ enum PlayerOverlayLayout {
     }
     static let bottomTrailingIgnoredSafeAreaEdges: Edge.Set = .all
     #else
+    /// Only until the HUD has reported its top edge; from then on the overlays
+    /// sit `bottomTrailingControlsGap` above it (`raisedBottomInset`).
     static let skipMarkerRaisedBottomInset: CGFloat = 108
+    static let bottomTrailingControlsGap: CGFloat = 8
     static let skipMarkerRestingBottomInset: CGFloat = 48
     static let bottomTrailingHorizontalPadding: CGFloat = controlsHorizontalPadding
     static let skipMarkerRepositionAnimation: Animation = .snappy(duration: 0.35)
@@ -56,7 +58,8 @@ enum PlayerOverlayLayout {
 
     /// The bottom controls' top edge in global coordinates, reported by the
     /// HUD (`reportsBottomControlsTop()`) so the session can keep subtitles
-    /// above it while the controls show (#111). The highest one wins.
+    /// (#111) and, on iOS, the bottom-trailing overlays above it while the
+    /// controls show. The highest one wins.
     struct BottomControlsTopKey: PreferenceKey {
         static let defaultValue: CGFloat? = nil
 
@@ -69,6 +72,16 @@ enum PlayerOverlayLayout {
     static func skipMarkerBottomInset(controlsVisible: Bool) -> CGFloat {
         controlsVisible ? skipMarkerRaisedBottomInset : skipMarkerRestingBottomInset
     }
+
+    #if os(iOS)
+    /// Raised inset of the bottom-trailing overlays, measured from the screen
+    /// bottom: just above the controls' real top edge, wherever the safe area
+    /// and the device's HUD insets put it.
+    static func raisedBottomInset(controlsTopY: CGFloat?, screenBottomY: CGFloat) -> CGFloat {
+        guard let controlsTopY, screenBottomY > controlsTopY else { return skipMarkerRaisedBottomInset }
+        return max(screenBottomY - controlsTopY + bottomTrailingControlsGap, skipMarkerRestingBottomInset)
+    }
+    #endif
 
     /// Where the picture sits on iOS. Fit keeps it inside the safe area, so a
     /// wide film letterboxes clear of the Dynamic Island and the rounded
@@ -676,6 +689,20 @@ private struct PlayerSessionView: View {
     }
     #endif
 
+    /// Bottom inset of the Skip button and the Up Next poster. The HUD stays
+    /// mounted while hidden, so its top edge is known before it shows.
+    private var bottomTrailingInset: CGFloat {
+        #if os(iOS)
+        if viewModel.showControls {
+            return PlayerOverlayLayout.raisedBottomInset(
+                controlsTopY: bottomControlsTopY,
+                screenBottomY: engineViewFrame.maxY + videoInsets.bottom
+            )
+        }
+        #endif
+        return PlayerOverlayLayout.skipMarkerBottomInset(controlsVisible: viewModel.showControls)
+    }
+
     var body: some View {
         @Bindable var vm = viewModel
 
@@ -785,6 +812,7 @@ private struct PlayerSessionView: View {
                         presentation: poster,
                         media: media,
                         controlsVisible: viewModel.showControls,
+                        bottomInset: bottomTrailingInset,
                         isSelected: isTVBottomTrailingControlSelected,
                         onPlayNow: { playback.playUpNextPosterNow() },
                         onDismiss: { playback.dismissUpNextPoster(userInitiated: true) },
@@ -1297,7 +1325,7 @@ private struct PlayerSessionView: View {
         }
         .id(marker.id)
         .padding(.horizontal, PlayerOverlayLayout.bottomTrailingHorizontalPadding)
-        .padding(.bottom, PlayerOverlayLayout.skipMarkerBottomInset(controlsVisible: viewModel.showControls))
+        .padding(.bottom, bottomTrailingInset)
         .animation(PlayerOverlayLayout.skipMarkerRepositionAnimation, value: viewModel.showControls)
         .ignoresSafeArea(edges: PlayerOverlayLayout.bottomTrailingIgnoredSafeAreaEdges)
     }

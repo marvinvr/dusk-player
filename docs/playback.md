@@ -3375,7 +3375,10 @@ inspection can separately confirm AV1 video copy and retained PQ/HLG metadata.
 - The poster and the Skip Intro button share
   `PlayerOverlayLayout.skipMarkerBottomInset(controlsVisible:)`: they rest near
   the bottom edge while the HUD is hidden and animate up above the play bar when
-  the controls come up. On tvOS both insets, the trailing gutter and the
+  the controls come up. On iOS the raised inset is measured, not fixed: 8 pt
+  above the HUD's reported top edge (`PlayerOverlayLayout.raisedBottomInset`),
+  so it follows the safe area and the bar in every orientation and window. On
+  tvOS both insets, the trailing gutter and the
   transition come from `PlayerTVHUDLayout` (`bottomTrailing*`): the overlays
   share the bar's trailing edge and clear the action row, like AVKit's
   contextual actions. AVKit's own `contextualActions` / content proposals are

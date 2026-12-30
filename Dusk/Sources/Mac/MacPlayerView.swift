@@ -322,6 +322,7 @@ private struct MacPlayerSessionView: View {
                         presentation: poster,
                         media: media,
                         controlsVisible: viewModel.showControls,
+                        bottomInset: PlayerOverlayLayout.skipMarkerBottomInset(controlsVisible: viewModel.showControls),
                         onPlayNow: { playback.playUpNextPosterNow() },
                         onDismiss: { playback.dismissUpNextPoster(userInitiated: true) },
                         onCoveredHeightChange: { upNextPosterCoveredHeight = $0 }

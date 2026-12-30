@@ -21,6 +21,8 @@ struct PlayerUpNextPosterView: View {
     let presentation: UpNextPosterPresentation
     let media: MediaService
     let controlsVisible: Bool
+    /// Distance from the screen bottom at the current controls visibility.
+    let bottomInset: CGFloat
     /// tvOS only: the card is "selected" while `PlayerTVHUDController` routes
     /// Select to it (HUD hidden, or moved onto with Up from the action row). It is deliberately
     /// not focusable — a focusable card here would take the remote away from
@@ -54,7 +56,7 @@ struct PlayerUpNextPosterView: View {
                 }
             }
             .padding(.horizontal, PlayerOverlayLayout.bottomTrailingHorizontalPadding)
-            .padding(.bottom, PlayerOverlayLayout.skipMarkerBottomInset(controlsVisible: controlsVisible))
+            .padding(.bottom, bottomInset)
         }
         .animation(PlayerOverlayLayout.skipMarkerRepositionAnimation, value: controlsVisible)
         .ignoresSafeArea(edges: PlayerOverlayLayout.bottomTrailingIgnoredSafeAreaEdges)
@@ -64,7 +66,7 @@ struct PlayerUpNextPosterView: View {
     }
 
     private var coveredHeight: CGFloat {
-        cardHeight + PlayerOverlayLayout.skipMarkerBottomInset(controlsVisible: controlsVisible)
+        cardHeight + bottomInset
     }
 
     // MARK: - Card

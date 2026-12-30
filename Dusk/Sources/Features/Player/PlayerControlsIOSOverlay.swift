@@ -39,7 +39,7 @@ struct PlayerControlsIOSOverlay: View {
                 }
                 .padding(.horizontal, PlayerOverlayLayout.controlsHorizontalPadding)
                 .padding(.top, controlsTopSafeAreaInset + topBarExtraPadding)
-                .padding(.bottom, DuskPosterMetrics.isPad ? 28 : 8)
+                .padding(.bottom, 8)
             }
             // Moving a mouse/trackpad pointer anywhere over the visible controls
             // keeps them up instead of letting them fade mid-reach. Never reveals

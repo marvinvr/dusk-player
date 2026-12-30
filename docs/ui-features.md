@@ -239,7 +239,7 @@ in Dusk. Read this with `docs/codebase-map.md`, `STYLE.md`, `docs/data-layer.md`
   one 20 pt page edge for Home rows, the Home hero and Search, card gap 16,
   card → caption 8, ~131 pt grid posters 16 apart, a 24 pt A–Z lane with the
   index 8 pt off the edge, grid 20 pt under the chips, detail edge 32; the
-  player HUD 40 pt in from the sides and 28 pt above the home indicator,
+  player HUD 40 pt in from the sides and 8 pt above the safe area,
   `PlayerOverlayLayout`). Its `titleFont` / `subtitleFont` are thin
   forwards to `DuskFont.cardTitle` / `DuskFont.cardSubtitle`, so card text is styled
   by the type scale, not by the metrics struct.
